@@ -5,7 +5,9 @@ VENV ?= .venv
 .PHONY: setup test train il arena tb clean
 
 setup:                ## venv作成 + 依存導入 + editable install
-	python3.13 -m venv $(VENV)
+	# この環境の python3.13 は ensurepip 非搭載のため virtualenv を使う
+	# (未導入なら: python3 -m pip install --user virtualenv)
+	virtualenv -p python3.13 $(VENV)
 	$(VENV)/bin/pip install --upgrade pip
 	$(VENV)/bin/pip install -r requirements.txt
 	$(VENV)/bin/pip install -e .

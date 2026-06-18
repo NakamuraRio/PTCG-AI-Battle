@@ -1,20 +1,26 @@
-"""環境パッケージ。make_env で名前から環境を生成。"""
+"""環境パッケージ。
+
+- dummy: SDK/データ不要のスモーク用（PPO配線テスト）
+- ptcg : 実シミュレータSDK(cg)を包んだ自己対戦ドライバ
+"""
 from __future__ import annotations
 from .dummy_env import DummyPTCGEnv
 
 
 def make_env(name: str = "dummy", **kwargs):
-    """名前で環境を生成。
-
-    - "dummy": SDK/データ不要のスモーク用対戦環境
-    - "ptcg" : 実シミュレータSDKを sdk_adapter 経由でラップ（要データ取得）
-    """
     if name == "dummy":
         return DummyPTCGEnv(**kwargs)
-    if name == "ptcg":
-        from .ptcg_env import PTCGEnv
-        return PTCGEnv(**kwargs)
-    raise ValueError(f"unknown env: {name!r}")
+    raise ValueError(f"unknown gym-style env: {name!r}（実環境は play_game を使用）")
 
 
-__all__ = ["make_env", "DummyPTCGEnv"]
+# 実SDK自己対戦API（重い import を避けるため遅延公開）
+def __getattr__(name):  # PEP 562
+    if name in {"PTCGGame", "play_game", "random_policy", "load_deck",
+                "Decision", "GameResult", "Policy"}:
+        from . import ptcg_env
+        return getattr(ptcg_env, name)
+    raise AttributeError(name)
+
+
+__all__ = ["make_env", "DummyPTCGEnv", "PTCGGame", "play_game",
+           "random_policy", "load_deck", "Decision", "GameResult"]
