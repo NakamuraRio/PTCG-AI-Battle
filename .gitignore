@@ -1,0 +1,36 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# ---- venv ----
+.venv/
+venv/
+env/
+
+# ---- 学習成果物・データ（容量大／再生成可のため非追跡） ----
+data/raw/*
+!data/raw/.gitkeep
+models/*
+!models/.gitkeep
+runs/*
+!runs/.gitkeep
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# ---- ノートブック ----
+.ipynb_checkpoints/
+
+# ---- 認証情報（絶対にコミットしない） ----
+kaggle.json
+*.key
+
+# ---- OS / エディタ ----
+.DS_Store
+.idea/
+.vscode/

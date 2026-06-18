@@ -1,0 +1,24 @@
+# 模倣学習(Behavioral Cloning) 設定 — 提供高評価リプレイでpolicyを温める
+seed: 42
+device: auto
+
+env:
+  name: dummy
+  obs_dim: 64
+  num_actions: 16
+
+policy:
+  hidden_dim: 256
+  num_layers: 2
+
+il:
+  replay_glob: "data/raw/replays/*.json"  # 実リプレイのパス（取得後に調整）
+  epochs: 10
+  batch_size: 512
+  lr: 1.0e-3
+  val_split: 0.1
+
+log:
+  dir: runs
+  save_dir: models
+  init_ckpt: models/il_init.pt   # PPOはこの初期重みからスタート可能

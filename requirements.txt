@@ -1,0 +1,15 @@
+# 中核: 自作PPOのため重量級RLフレームワークは入れない
+torch>=2.2          # CUDA対応ビルド。RTX A6000(48GB)x2 を活用
+gymnasium>=0.29     # 環境API標準
+numpy>=1.26
+pandas>=2.1         # カードCSV/リプレイ処理
+pyyaml>=6.0         # configs/*.yaml
+trueskill>=0.4.5    # ローカルμ/σ推定（コンペのレーティングと整合）
+tensorboard>=2.16   # 学習ログ可視化
+tqdm>=4.66
+
+# 任意: 参考実装比較用（マスク付きPPOの正解挙動チェック）。不要ならコメントアウト可
+sb3-contrib>=2.2
+
+# 開発
+pytest>=8.0
