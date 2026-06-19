@@ -68,19 +68,88 @@ make train          # PPO自己対戦スモーク（dummy）
 make arena          # ベースライン対戦 + rating
 ```
 
-## ディレクトリ
+## ディレクトリ（デッキ中心レイアウト）
+共通の強化学習コードは `src/ptcg_rl/`（デッキ非依存のユーティリティ）にまとめ、
+**デッキごとの成果物は `decks/<deck>/` に集約**する。デッキは `ver01`, `ver02`, … と作っていく。
+
 | パス | 役割 |
 |------|------|
-| `src/ptcg_rl/envs/` | Gymnasium環境（`dummy_env` / SDKアダプタ / `ptcg_env`） |
-| `src/ptcg_rl/data/` | カードCSVローダ・リプレイパーサ |
-| `src/ptcg_rl/agents/` | マスク付きActor-Critic・ランダム・推論エージェント |
-| `src/ptcg_rl/training/` | PPO自己対戦・リーグ・IL(BC) |
-| `src/ptcg_rl/eval/` | arena対戦・TrueSkill rating |
-| `scripts/` | 学習/評価/データDLのCLI |
+| `decks/<deck>/deck.csv` | **このデッキのカードIDリスト**（唯一コミットされる入力。例: `decks/ver01/deck.csv`） |
+| `decks/<deck>/runs/` | TensorBoardログ（学習進捗）※生成物・非追跡 |
+| `decks/<deck>/models/` | チェックポイント（`policy_latest.pt` 等）※生成物・非追跡 |
+| `decks/<deck>/replays/` | 試合リプレイ（公式SDK HTML / JSON）※生成物・非追跡 |
+| `src/ptcg_rl/envs/` | Gymnasium環境（`dummy_env` / SDKアダプタ / `ptcg_env`）＝共通 |
+| `src/ptcg_rl/agents/` | ポインタ型Actor-Critic・ランダム・推論エージェント＝共通 |
+| `src/ptcg_rl/training/` | PPO自己対戦・リーグ・IL(BC)＝共通 |
+| `src/ptcg_rl/eval/` | 監視・arena・TrueSkill rating・cabt公式リプレイ＝共通 |
+| `scripts/` | 学習/評価/リプレイ生成のCLI＝共通 |
+| `configs/` | 共通の学習設定YAML（今は全デッキ共通。将来デッキ別に分岐可） |
 | `submission/` | Kaggle提出用の軽量推論エージェント |
-| `configs/` | 学習設定YAML |
+
+> 学習方法は当面すべてのデッキで共通（`configs/ppo_selfplay.yaml`）。デッキごとに
+> 変えたくなったら `decks/<deck>/` に専用設定を置き `--config` で渡せばよい。
 
 ## 実SDK導入時の次ステップ
 1. `bash scripts/download_data.sh` でデータ取得（`data/README.md`）。
 2. `envs/sdk_adapter.py` の `load_sdk/encode_observation/legal_action_mask` を実SDKに接続。
 3. `configs/*.yaml` の `env.name` を `ptcg` に切替。学習・評価コードは変更不要。
+
+---
+
+# 学習の実行と監視
+
+## 新しいデッキを始める
+```bash
+mkdir -p decks/ver02
+$EDITOR decks/ver02/deck.csv     # カードIDを1行1枚で60行（既存 decks/ver01/deck.csv を参考に）
+```
+
+## 学習を回す
+```bash
+# 依存導入（初回のみ）
+make setup
+
+# decks/ver01/deck.csv でPPO自己対戦を開始（成果物は decks/ver01/ に集約）
+.venv/bin/python scripts/train_selfplay.py --deck ver01 --steps 2000000
+# 主要オプション: --games-per-iter 32 --eval-every 5 --eval-games 60 --init <ckpt> --resume <ckpt>
+# Makefile経由: make selfplay DECK=ver01 STEPS=2000000
+```
+学習成果物（`decks/<deck>/runs`・`models`・`replays`）は `.gitignore` 済み（`deck.csv` のみ追跡）。
+
+## 監視（2層）
+**定量（TensorBoard, port 6006）** — 一定間隔で自動記録。`decks` を指すと全デッキを並べて比較できる:
+```bash
+.venv/bin/tensorboard --logdir decks --port 6006   # http://localhost:6006
+# Makefile経由: make tb        （run名は ver01/runs, ver02/runs … と表示）
+```
+TBのグループ(カード)は番号順に並ぶ。上から見れば良い:
+- `1_成績`: **最初に見る**。勝率(vs ランダム)・TrueSkill μ・サイド取得数_平均・試合ターン数_平均・未使用カード数
+- `2_カード使用回数`: カード別の1ゲーム平均使用数（公式英語名）。どのグッズ/サポート/ポケモンを使えているか
+- `3_行動タイプ比率`: PLAY/ATTACH/ATTACK/EVOLVE/END… の比率＝どんな打ち回しか（行動名はSDK標準=英語）
+- `4_学習PPO`: policy_loss/value_loss/entropy/approx_KL（学習の健全性。ML標準=英語）
+- `5_その他`: 補助情報（普段は見なくてよい）
+
+**定性（リプレイ）** — 学習中、評価間隔ごとに代表1ゲームを `decks/<deck>/replays/` へ保存
+（直近 `replay_keep` 件にローテ＝氾濫防止。古い `.html`/`.json` は対で自動削除）。
+```bash
+# A) 公式SDK(cabt)描画のHTMLを生成（最新モデル vs ランダム）
+.venv/bin/python scripts/cabt_replay.py --deck ver01 --opp random
+#    -> decks/ver01/replays/cabt_random.html をブラウザで開く
+#    （公式レンダラ assets/cabt_renderer.js があれば official 描画、無ければ自作ビューア）
+#    Makefile経由: make replay DECK=ver01 OPP=random
+
+# B) 学習中に保存された JSON をブラウザHTMLへ変換
+.venv/bin/python scripts/view_replay_html.py decks/ver01/replays/step_00050000.json
+
+# C) CLIでテキスト要約（ターン進行・カード使用・サイド・勝敗）
+.venv/bin/python scripts/show_replay.py decks/ver01/replays/step_00050000.json
+#    Makefile経由: make show DECK=ver01
+```
+`*.json` は SDK の `visualize_data()` 出力そのもの。コンペ公式ビューア（Kaggleリーダーボードの
+Agents→Open Visualizer）でも再生可能。
+
+## 監視の頻度を調整（ログ量の管理）
+`configs/ppo_selfplay.yaml` の `monitor`:
+- `eval_every`: 評価＆リプレイ保存を行う更新間隔（大きくすると出力が減る）
+- `eval_games`: 評価対戦数（戦績の安定度）
+- `replay_keep`: 保持するリプレイ件数（古いものは自動削除）

@@ -13,3 +13,7 @@ sb3-contrib>=2.2
 
 # 開発
 pytest>=8.0
+
+# 公式リプレイHTML(cabt環境)用。重い依存(jax/transformers等)を含むので注意。
+# official描画には別途 assets/cabt_renderer.js が必要（pip版にレンダラJSは非同梱）。
+kaggle-environments>=1.30

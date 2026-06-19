@@ -61,6 +61,8 @@ class GameResult:
     steps: int
     turns: int
     decisions: list[Decision] = field(default_factory=list)
+    replay: str | None = None       # capture_replay=True 時の visualize_data() 出力
+    final_obs: dict | None = None    # 終端観測（サイド枚数等の集計用）
 
     def reward_for(self, player: int) -> float:
         if self.winner < 0:
@@ -106,6 +108,10 @@ class PTCGGame:
         self.obs_dict = self._game.battle_select(list(indices))
         return self.obs_dict
 
+    def visualize(self) -> str:
+        """SDKの可視化用データ（全手番のJSONリプレイ文字列）を返す。finish前に呼ぶ。"""
+        return self._game.visualize_data()
+
     def finish(self) -> None:
         if self._started:
             self._game.battle_finish()
@@ -114,7 +120,7 @@ class PTCGGame:
 
 def play_game(policy0: Policy, policy1: Policy, deck0: list[int],
               deck1: Optional[list[int]] = None, max_steps: int = 20000,
-              record: bool = True) -> GameResult:
+              record: bool = True, capture_replay: bool = False) -> GameResult:
     """2方策で1ゲームを完走させ、決定記録と勝敗を返す。"""
     game = PTCGGame(deck0, deck1)
     policies = (policy0, policy1)
@@ -141,6 +147,9 @@ def play_game(policy0: Policy, policy1: Policy, deck0: list[int],
 
     winner = game.winner()
     turns = int(game.current["turn"]) if game.current else 0
+    final_obs = game.obs_dict
+    replay = game.visualize() if capture_replay else None
     game.finish()
     return GameResult(winner=winner, reason=None, steps=steps, turns=turns,
-                      decisions=decisions if record else [])
+                      decisions=decisions if record else [],
+                      replay=replay, final_obs=final_obs)

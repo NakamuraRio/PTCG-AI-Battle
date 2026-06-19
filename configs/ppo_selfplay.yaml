@@ -1,23 +1,17 @@
-# PPO自己対戦 設定
+# PPO自己対戦 設定（PTCG実環境・固定デッキ）
 seed: 42
 device: auto            # auto -> cuda 利用可なら cuda
 
-env:
-  name: dummy           # dummy | ptcg (実SDK導入後に ptcg へ)
-  obs_dim: 64           # dummy_env の観測次元（実環境では sdk_adapter が決定）
-  num_actions: 16       # 行動空間サイズ（実環境では合法手マスクで動的に制約）
-
 policy:
-  hidden_dim: 256
-  num_layers: 2
+  hidden_dim: 128
+  card_emb: 32
 
 ppo:
-  total_steps: 200000
-  rollout_len: 1024     # 1更新あたりの収集ステップ
-  num_envs: 8
-  epochs: 4
+  total_steps: 2000000    # 総決定数（環境ステップ）
+  games_per_iter: 16      # 1反復で収集する自己対戦数
+  epochs: 3
   minibatch_size: 256
-  gamma: 0.99
+  gamma: 0.997            # 長手数のため高め
   gae_lambda: 0.95
   clip_eps: 0.2
   ent_coef: 0.01
@@ -25,12 +19,7 @@ ppo:
   max_grad_norm: 0.5
   lr: 3.0e-4
 
-league:                 # 自己対戦の方策崩壊を防ぐ対戦相手プール
-  snapshot_every: 20000 # Nステップ毎に現方策を凍結しプールへ追加
-  pool_size: 10         # 保持する過去スナップショット数
-  opponent_sampling: prioritized_quality  # uniform | latest | prioritized_quality
-
-log:
-  dir: runs
-  save_dir: models
-  save_every: 50000
+monitor:
+  eval_every: 5           # この更新回数ごとに評価＋リプレイ保存
+  eval_games: 40          # 評価対戦数（対ランダム、手番交互）
+  replay_keep: 8          # 保持するリプレイJSON件数（古いものは削除）

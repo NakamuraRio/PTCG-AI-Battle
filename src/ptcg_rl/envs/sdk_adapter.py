@@ -113,4 +113,9 @@ def option_card_id(option: dict, state: dict, acting_player: int) -> int:
         c = _card_at(state, pi, in_area, in_index)
         if c:
             return int(c.get("id", 0))
+    # ATTACK(13)/RETREAT(12): 行為主体はバトル場のポケモン
+    if t in (13, 12):
+        c = _card_at(state, pi, 4, 0)  # 4 = ACTIVE
+        if c:
+            return int(c.get("id", 0))
     return 0

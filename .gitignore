@@ -14,10 +14,11 @@ env/
 # ---- 学習成果物・データ（容量大／再生成可のため非追跡） ----
 data/raw/*
 !data/raw/.gitkeep
-models/*
-!models/.gitkeep
-runs/*
-!runs/.gitkeep
+# デッキ中心レイアウト: deck.csv だけ追跡し、生成物（ログ/モデル/リプレイ）は無視
+decks/*/runs/
+decks/*/models/
+decks/*/replays/
+decks/_archive/
 *.pt
 *.pth
 *.ckpt
@@ -34,3 +35,7 @@ kaggle.json
 .DS_Store
 .idea/
 .vscode/
+
+# 公式リプレイ出力・レンダラ資産
+results/
+assets/*.js

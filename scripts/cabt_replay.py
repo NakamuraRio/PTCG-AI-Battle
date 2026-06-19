@@ -1,0 +1,68 @@
+#!/usr/bin/env python
+"""公式 cabt 環境で対戦し、HTMLリプレイを保存する（チームメイト方式と同方法）。
+
+デッキ中心レイアウト: --deck <名> で decks/<名>/ を入出力ルートにする。
+  入力デッキ : decks/<deck>/deck.csv
+  既定モデル : decks/<deck>/models/policy_latest.pt（あれば自動利用）
+  出力HTML   : decks/<deck>/replays/cabt_<opp>.html（-oで上書き可）
+
+例:
+  python scripts/cabt_replay.py --deck ver01 --opp random
+  python scripts/cabt_replay.py --deck ver01 --opp self --model <任意の重み.pt>
+公式レンダラ assets/cabt_renderer.js があれば official 描画、無ければ自作ビューアにフォールバック。
+"""
+from __future__ import annotations
+import argparse
+import random
+from pathlib import Path
+
+import torch
+from ptcg_rl.envs import load_deck, random_policy
+from ptcg_rl.agents.pointer_policy import PointerActorCritic
+from ptcg_rl.eval import cabt_replay as C
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--deck", default="ver01", help="デッキ名。decks/<deck>/ を入出力に使う")
+    ap.add_argument("--decks-dir", default="decks", help="デッキ群のルート")
+    ap.add_argument("--model", default=None,
+                    help="学習済み重み。無指定なら decks/<deck>/models/policy_latest.pt")
+    ap.add_argument("--deck-file", default=None, help="デッキCSVの明示パス")
+    ap.add_argument("--opp", default="self", choices=["self", "random"], help="相手")
+    ap.add_argument("-o", "--output", default=None, help="出力HTMLパス（既定: decks/<deck>/replays/）")
+    ap.add_argument("--hidden", type=int, default=128)
+    ap.add_argument("--renderer", default=None, help="公式レンダラJS(cabt_renderer.js)のパス")
+    args = ap.parse_args()
+
+    deck_root = Path(args.decks_dir) / args.deck
+    deck_file = args.deck_file or str(deck_root / "deck.csv")
+    if args.model is None:
+        cand = deck_root / "models" / "policy_latest.pt"
+        args.model = str(cand) if cand.exists() else None
+    if args.output is None:
+        args.output = str(deck_root / "replays" / f"cabt_{args.opp}.html")
+
+    deck = load_deck(deck_file)
+    net = PointerActorCritic(hidden=args.hidden)
+    if args.model:
+        net.load_state_dict(torch.load(args.model, map_location="cpu"))
+    net.eval()
+
+    a0 = C.make_cabt_agent(net, deck, device="cpu", deterministic=True)
+    if args.opp == "random":
+        rp = random_policy(random.Random(0))
+        a1 = lambda obs: (list(deck) if obs.get("select") is None else rp(obs))
+    else:
+        a1 = C.make_cabt_agent(net, deck, device="cpu", deterministic=True)
+
+    env = C.run_cabt(a0, a1)
+    info = C.save_cabt_html(env, args.output, renderer_js=args.renderer)
+    print(f"保存: {info['html']}  (renderer={info['renderer']}, steps={info['steps']})")
+    if info["renderer"] == "fallback":
+        print("※ 公式レンダラ未配置のため自作ビューアで描画。official描画には "
+              "assets/cabt_renderer.js を配置してください。")
+
+
+if __name__ == "__main__":
+    main()
