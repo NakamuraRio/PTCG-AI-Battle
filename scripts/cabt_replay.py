@@ -9,7 +9,8 @@
 例:
   python scripts/cabt_replay.py --deck ver01 --opp random
   python scripts/cabt_replay.py --deck ver01 --opp self --model <任意の重み.pt>
-公式レンダラ assets/cabt_renderer.js があれば official 描画、無ければ自作ビューアにフォールバック。
+公式ビジュアライザ assets/cabt_visualizer.html（scripts/build_cabt_visualizer.sh で生成）が
+あれば Kaggle 同様の official 描画HTML、無ければ可視化JSONにフォールバックする。
 """
 from __future__ import annotations
 import argparse
@@ -32,7 +33,10 @@ def main() -> None:
     ap.add_argument("--opp", default="self", choices=["self", "random"], help="相手")
     ap.add_argument("-o", "--output", default=None, help="出力HTMLパス（既定: decks/<deck>/replays/）")
     ap.add_argument("--hidden", type=int, default=128)
-    ap.add_argument("--renderer", default=None, help="公式レンダラJS(cabt_renderer.js)のパス")
+    ap.add_argument("--visualizer", default=None,
+                    help="公式ビジュアライザ(単一HTML)のパス。既定 assets/cabt_visualizer.html")
+    ap.add_argument("--renderer", default=None,
+                    help="[後方互換] 関数レンダラJS(cabt_renderer.js)のパス")
     args = ap.parse_args()
 
     deck_root = Path(args.decks_dir) / args.deck
@@ -56,12 +60,18 @@ def main() -> None:
     else:
         a1 = C.make_cabt_agent(net, deck, device="cpu", deterministic=True)
 
+    names = [f"{args.deck}", "random" if args.opp == "random" else f"{args.deck}(self)"]
     env = C.run_cabt(a0, a1)
-    info = C.save_cabt_html(env, args.output, renderer_js=args.renderer)
-    print(f"保存: {info['html']}  (renderer={info['renderer']}, steps={info['steps']})")
-    if info["renderer"] == "fallback":
-        print("※ 公式レンダラ未配置のため自作ビューアで描画。official描画には "
-              "assets/cabt_renderer.js を配置してください。")
+    info = C.save_cabt_html(env, args.output, visualizer_html=args.visualizer,
+                            renderer_js=args.renderer, agent_names=names)
+    print(f"保存: {info['output']}  (renderer={info['renderer']}, steps={info['steps']})")
+    if info["renderer"] == "official":
+        print("→ ブラウザで開くとKaggle同様にステップ送りで盤面を再生できます。")
+    elif info["renderer"] == "json":
+        print("※ 公式ビジュアライザ未配置のため official 描画(HTML)は生成できません。"
+              "保存した .json は KaggleリーダーボードのAgents→Open Visualizer で再生できます。\n"
+              "  ローカルでHTML描画したい場合は bash scripts/build_cabt_visualizer.sh で\n"
+              "  assets/cabt_visualizer.html を生成してから再実行してください。")
 
 
 if __name__ == "__main__":

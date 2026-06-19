@@ -129,24 +129,26 @@ TBのグループ(カード)は番号順に並ぶ。上から見れば良い:
 - `4_学習PPO`: policy_loss/value_loss/entropy/approx_KL（学習の健全性。ML標準=英語）
 - `5_その他`: 補助情報（普段は見なくてよい）
 
-**定性（リプレイ）** — 学習中、評価間隔ごとに代表1ゲームを `decks/<deck>/replays/` へ保存
-（直近 `replay_keep` 件にローテ＝氾濫防止。古い `.html`/`.json` は対で自動削除）。
+**定性（リプレイ）** — 学習中、評価間隔ごとに代表1ゲームの可視化JSONを
+`decks/<deck>/replays/step_*.json` へ保存（直近 `replay_keep` 件にローテ＝氾濫防止）。
+この `*.json` は SDK の `visualize_data()` 出力そのもので、**公式フォーマット**。
+リプレイ描画は公式 cabt 環境に一本化した（自作HTMLビューアは廃止）。
 ```bash
-# A) 公式SDK(cabt)描画のHTMLを生成（最新モデル vs ランダム）
+# A) 公式SDK(cabt)でHTML描画（最新モデル vs ランダム）
 .venv/bin/python scripts/cabt_replay.py --deck ver01 --opp random
-#    -> decks/ver01/replays/cabt_random.html をブラウザで開く
-#    （公式レンダラ assets/cabt_renderer.js があれば official 描画、無ければ自作ビューア）
 #    Makefile経由: make replay DECK=ver01 OPP=random
+#    公式レンダラ assets/cabt_renderer.js があれば official 描画のHTMLを生成。
+#    未配置なら official 描画は不可で、公式フォーマットの .json を保存する。
 
-# B) 学習中に保存された JSON をブラウザHTMLへ変換
-.venv/bin/python scripts/view_replay_html.py decks/ver01/replays/step_00050000.json
+# B) 保存済みJSONを公式ビューアで再生
+#    Kaggleリーダーボードの Agents → Open Visualizer に *.json を読み込ませる。
 
 # C) CLIでテキスト要約（ターン進行・カード使用・サイド・勝敗）
 .venv/bin/python scripts/show_replay.py decks/ver01/replays/step_00050000.json
 #    Makefile経由: make show DECK=ver01
 ```
-`*.json` は SDK の `visualize_data()` 出力そのもの。コンペ公式ビューア（Kaggleリーダーボードの
-Agents→Open Visualizer）でも再生可能。
+> ローカルでHTML描画したい場合は、公式レンダラ `assets/cabt_renderer.js` を配置すれば
+> `scripts/cabt_replay.py` が official 描画のHTMLを出力する。
 
 ## 監視の頻度を調整（ログ量の管理）
 `configs/ppo_selfplay.yaml` の `monitor`:

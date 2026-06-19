@@ -36,6 +36,7 @@ kaggle.json
 .idea/
 .vscode/
 
-# 公式リプレイ出力・レンダラ資産
+# 公式リプレイ出力・レンダラ資産（ビルド成果物。scripts/build_cabt_visualizer.sh で再生成）
 results/
 assets/*.js
+assets/cabt_visualizer.html

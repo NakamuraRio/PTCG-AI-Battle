@@ -241,7 +241,7 @@ class PPOPTCGTrainer:
                 log.info("[評価] step %d | 勝率%.2f μ%.0f サイド取得%.2f 平均ターン%.1f "
                          "| リプレイ=%s",
                          gs, ev["winrate"], mu, ev["mean_prizes_taken"],
-                         ev["mean_turns"], rinfo["html"])
+                         ev["mean_turns"], rinfo["json"])
         self.save(str(save_dir_p / "policy_latest.pt"))
         self.save_full(str(save_dir_p / "resume_latest.pt"))
         if self.tb:

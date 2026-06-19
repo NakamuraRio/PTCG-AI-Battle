@@ -113,19 +113,21 @@ def summarize_behavior(beh: dict) -> dict[str, float]:
 
 def save_replay(net, deck: list[int], path: str, device: str = "cpu",
                 opponent_policy: Optional[Policy] = None, keep: int = 8) -> dict:
-    """代表1ゲーム(学習方策 vs 相手)のリプレイJSONを保存し、直近keep件にローテ。"""
+    """代表1ゲーム(学習方策 vs 相手)の可視化JSONを保存し、直近keep件にローテ。
+
+    SDKの visualize_data() 出力（=公式の可視化フォーマット）をそのまま保存する。
+    公式 cabt ビューア(Kaggleの Open Visualizer)や scripts/show_replay.py で
+    再生・要約できる。HTML描画は公式 scripts/cabt_replay.py に一本化した。
+    """
     learner = NeuralPolicy(net, device, deterministic=True)
     opp = opponent_policy or learner   # 既定は自己対戦（ミラー）
     res = play_game(learner, opp, deck, capture_replay=True)
-    from .replay_html import render_html
-    import json as _json
-    steps = _json.loads(res.replay or "[]")
-    out = Path(path).with_suffix(".html")
+    out = Path(path).with_suffix(".json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render_html(steps, title=out.stem), encoding="utf-8")
+    out.write_text(res.replay or "[]", encoding="utf-8")
     _rotate(out.parent, keep)
     return {"winner": res.winner, "turns": res.turns,
-            "decisions": len(res.decisions), "html": str(out)}
+            "decisions": len(res.decisions), "json": str(out)}
 
 
 def card_usage_report(usage: dict, deck: list[int], games: int = 1) -> list[dict]:
