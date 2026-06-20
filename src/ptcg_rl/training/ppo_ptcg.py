@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
+import signal
 import time
 import numpy as np
 import torch
@@ -182,6 +183,15 @@ class PPOPTCGTrainer:
         replay_dir = replay_dir or str(Path(log_dir) / "replays")
         save_dir_p = Path(save_dir)
         t0 = time.time()
+        _stop = False
+
+        def _handle_stop(sig, frame):
+            nonlocal _stop
+            _stop = True
+            log.info("停止シグナル受信（sig=%d）。現在のイテレーション完了後に保存して終了します...", sig)
+
+        _prev_sigterm = signal.signal(signal.SIGTERM, _handle_stop)
+        _prev_sigint = signal.signal(signal.SIGINT, _handle_stop)
         log.info(
             "学習ログの凡例:\n"
             "  [反復] step=累計ステップ(=方策が下した決定数) / 更新=PPO更新の回数\n"
@@ -192,58 +202,63 @@ class PPOPTCGTrainer:
             "         KL(approx_KL)=更新前後の方策の変化量(大きすぎ=更新が荒い兆候)\n"
             "  [評価] 勝率=対ランダムの勝率 / μ=TrueSkill推定スキル(初期600)\n"
             "         サイド取得=平均で取れたサイド枚数(6で勝ち) / 平均ターン=試合長\n"
-            "  ※カード使用回数・行動タイプの内訳は TensorBoard(port6006) で確認")
-        while self.global_step < total_steps:
-            data, st = self.collect(games_per_iter)
-            losses = self.update(data)
-            gs = self.global_step
-            # 4_学習(PPO): 学習の健全性（ML標準用語は英語のまま）
-            self.tb.log_scalar("4_学習PPO/policy_loss", losses["pg"], gs)
-            self.tb.log_scalar("4_学習PPO/value_loss", losses["vf"], gs)
-            self.tb.log_scalar("4_学習PPO/entropy", losses["ent"], gs)
-            self.tb.log_scalar("4_学習PPO/approx_KL", losses["kl"], gs)
-            # 5_その他: 補助情報（普段は見なくてよい）
-            self.tb.log_scalar("5_その他/自己対戦_先攻勝率",
-                               st["win_p0"] / max(games_per_iter, 1), gs)
-            self.tb.log_scalar("5_その他/収集ターン数_平均", st["mean_turns"], gs)
-            self.tb.log_scalar("5_その他/収集サンプル数", st["samples"], gs)
-            self.tb.log_scalar("5_その他/steps_per_sec",
-                               gs / max(time.time() - t0, 1e-6), gs)
-            log.info("[反復] step %d 更新%d | ターン%.1f "
-                     "方策損失%.4f 価値損失%.4f エントロピー%.3f KL%.4f",
-                     gs, self.updates, st["mean_turns"], losses["pg"], losses["vf"],
-                     losses["ent"], losses["kl"])
-            if self.updates % eval_every == 0:
-                ev = monitor.evaluate(self.net, self.deck, eval_games, device=self.device)
-                rating.update("agent", "random",
-                              1 if ev["winrate"] > 0.5 else (-1 if ev["winrate"] < 0.5 else 0))
-                mu = rating.mu("agent")
-                # 1_成績: まず見るべき指標（強さと勝ち筋）
-                self.tb.log_scalar("1_成績/勝率(vs ランダム)", ev["winrate"], gs)
-                self.tb.log_scalar("1_成績/TrueSkill μ", mu, gs)
-                self.tb.log_scalar("1_成績/サイド取得数_平均", ev["mean_prizes_taken"], gs)
-                self.tb.log_scalar("1_成績/試合ターン数_平均", ev["mean_turns"], gs)
-                # 2_カード使用回数(1ゲーム平均): TensorBoardのみ（ログには出さない）
-                rows = monitor.card_usage_report(ev["card_usage"], self.deck, eval_games)
-                for r in rows:
-                    self.tb.log_scalar(f"2_カード使用回数/{r['name']}", r["per_game"], gs)
-                unused = [r["name"] for r in rows if r["count"] == 0]
-                self.tb.log_scalar("1_成績/未使用カード数", len(unused), gs)
-                # 3_行動タイプ比率: TensorBoardのみ（行動名はSDK標準=英語）
-                for name, frac in monitor.summarize_behavior(ev["behavior"]).items():
-                    self.tb.log_scalar(f"3_行動タイプ比率/{name}", frac, gs)
-                rinfo = monitor.save_replay(
-                    self.net, self.deck, f"{replay_dir}/step_{gs:08d}.json",
-                    device=self.device, keep=replay_keep)
-                self.save(str(save_dir_p / "policy_latest.pt"))
-                self.save(str(save_dir_p / f"policy_step_{gs:08d}.pt"))
-                self.save_full(str(save_dir_p / "resume_latest.pt"))
-                log.info("[評価] step %d | 勝率%.2f μ%.0f サイド取得%.2f 平均ターン%.1f "
-                         "| リプレイ=%s",
-                         gs, ev["winrate"], mu, ev["mean_prizes_taken"],
-                         ev["mean_turns"], rinfo["json"])
-        self.save(str(save_dir_p / "policy_latest.pt"))
-        self.save_full(str(save_dir_p / "resume_latest.pt"))
-        if self.tb:
-            self.tb.close()
-        log.info("学習完了。保存先 -> %s", save_dir_p / "policy_latest.pt")
+            "  ※カード使用回数・行動タイプの内訳は TensorBoard(port6006) で確認\n"
+            "  Ctrl-C / SIGTERM で現在イテレーション完了後にグレースフル停止します")
+        try:
+            while self.global_step < total_steps and not _stop:
+                data, st = self.collect(games_per_iter)
+                losses = self.update(data)
+                gs = self.global_step
+                # 4_学習(PPO): 学習の健全性（ML標準用語は英語のまま）
+                self.tb.log_scalar("4_学習PPO/policy_loss", losses["pg"], gs)
+                self.tb.log_scalar("4_学習PPO/value_loss", losses["vf"], gs)
+                self.tb.log_scalar("4_学習PPO/entropy", losses["ent"], gs)
+                self.tb.log_scalar("4_学習PPO/approx_KL", losses["kl"], gs)
+                # 5_その他: 補助情報（普段は見なくてよい）
+                self.tb.log_scalar("5_その他/自己対戦_先攻勝率",
+                                   st["win_p0"] / max(games_per_iter, 1), gs)
+                self.tb.log_scalar("5_その他/収集ターン数_平均", st["mean_turns"], gs)
+                self.tb.log_scalar("5_その他/収集サンプル数", st["samples"], gs)
+                self.tb.log_scalar("5_その他/steps_per_sec",
+                                   gs / max(time.time() - t0, 1e-6), gs)
+                log.info("[反復] step %d 更新%d | ターン%.1f "
+                         "方策損失%.4f 価値損失%.4f エントロピー%.3f KL%.4f",
+                         gs, self.updates, st["mean_turns"], losses["pg"], losses["vf"],
+                         losses["ent"], losses["kl"])
+                if self.updates % eval_every == 0:
+                    ev = monitor.evaluate(self.net, self.deck, eval_games, device=self.device)
+                    rating.update("agent", "random",
+                                  1 if ev["winrate"] > 0.5 else (-1 if ev["winrate"] < 0.5 else 0))
+                    mu = rating.mu("agent")
+                    # 1_成績: まず見るべき指標（強さと勝ち筋）
+                    self.tb.log_scalar("1_成績/勝率(vs ランダム)", ev["winrate"], gs)
+                    self.tb.log_scalar("1_成績/TrueSkill μ", mu, gs)
+                    self.tb.log_scalar("1_成績/サイド取得数_平均", ev["mean_prizes_taken"], gs)
+                    self.tb.log_scalar("1_成績/試合ターン数_平均", ev["mean_turns"], gs)
+                    # 2_カード使用回数(1ゲーム平均): TensorBoardのみ（ログには出さない）
+                    rows = monitor.card_usage_report(ev["card_usage"], self.deck, eval_games)
+                    for r in rows:
+                        self.tb.log_scalar(f"2_カード使用回数/{r['name']}", r["per_game"], gs)
+                    unused = [r["name"] for r in rows if r["count"] == 0]
+                    self.tb.log_scalar("1_成績/未使用カード数", len(unused), gs)
+                    # 3_行動タイプ比率: TensorBoardのみ（行動名はSDK標準=英語）
+                    for name, frac in monitor.summarize_behavior(ev["behavior"]).items():
+                        self.tb.log_scalar(f"3_行動タイプ比率/{name}", frac, gs)
+                    rinfo = monitor.save_replay(
+                        self.net, self.deck, f"{replay_dir}/step_{gs:08d}.json",
+                        device=self.device, keep=replay_keep)
+                    self.save(str(save_dir_p / "policy_latest.pt"))
+                    self.save(str(save_dir_p / f"policy_step_{gs:08d}.pt"))
+                    self.save_full(str(save_dir_p / "resume_latest.pt"))
+                    log.info("[評価] step %d | 勝率%.2f μ%.0f サイド取得%.2f 平均ターン%.1f "
+                             "| リプレイ=%s",
+                             gs, ev["winrate"], mu, ev["mean_prizes_taken"],
+                             ev["mean_turns"], rinfo["json"])
+        finally:
+            signal.signal(signal.SIGTERM, _prev_sigterm)
+            signal.signal(signal.SIGINT, _prev_sigint)
+            self.save(str(save_dir_p / "policy_latest.pt"))
+            self.save_full(str(save_dir_p / "resume_latest.pt"))
+            if self.tb:
+                self.tb.close()
+            log.info("学習完了。保存先 -> %s", save_dir_p / "policy_latest.pt")

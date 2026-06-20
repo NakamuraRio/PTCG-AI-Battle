@@ -1,46 +1,65 @@
-"""Kaggle提出用エージェント（軽量推論のみ）。
+"""Kaggle提出エージェント（PointerActorCritic 推論のみ）。
 
-学習コードに依存せず torch + numpy だけで動く。提出環境の入出力規約は
-コンペのSDK仕様に合わせて agent_fn を調整する（現状は契約の雛形）。
-非常時は必ず合法手のフォールバックを返す。
+Kaggle の agent() 規約:
+  - obs.select is None のとき: デッキ (60枚のカードID list) を返す
+  - それ以外: 選択肢のインデックス list を返す
+    (長さは obs.select.minCount 以上 maxCount 以下、重複なし)
 """
 from __future__ import annotations
-import numpy as np
+import os
+import sys
 
-try:
-    import torch
-    from ptcg_rl.agents.policy import MaskedActorCritic  # 提出時は重みのみで再構成も可
-    _TORCH = True
-except Exception:  # noqa: BLE001
-    _TORCH = False
+# SDK (cg/) と ptcg_rl/ を提出パッケージのルートから参照できるように設定
+_AGENT_DIR = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("PTCG_SDK_DIR", _AGENT_DIR)
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
 
-_CKPT = "models/policy_latest.pt"
+import random
+import torch
+from ptcg_rl.agents.pointer_policy import PointerActorCritic, collate, sample_action
+import ptcg_rl.features as F
+
+_MODEL_PATH = os.path.join(_AGENT_DIR, "models", "policy_latest.pt")
+_DECK_PATH  = os.path.join(_AGENT_DIR, "deck.csv")
 _net = None
 
 
-def _lazy_load(obs_dim: int, num_actions: int):
+def _load_net() -> PointerActorCritic:
     global _net
-    if _net is None and _TORCH:
-        _net = MaskedActorCritic(obs_dim, num_actions)
-        try:
-            _net.load_state_dict(torch.load(_CKPT, map_location="cpu"))
-        except Exception:  # noqa: BLE001
-            _net = None  # 重み無し -> フォールバック
-        else:
-            _net.eval()
+    if _net is not None:
+        return _net
+    _net = PointerActorCritic()
+    _net.load_state_dict(torch.load(_MODEL_PATH, map_location="cpu"))
+    _net.eval()
     return _net
 
 
-def agent_fn(observation, action_mask):
-    """観測と合法手マスク -> 行動index。"""
-    obs = np.asarray(observation, dtype=np.float32)
-    mask = np.asarray(action_mask, dtype=bool)
-    net = _lazy_load(obs.shape[-1], mask.shape[-1])
-    if net is not None:
-        import torch
-        o = torch.as_tensor(obs).unsqueeze(0)
-        m = torch.as_tensor(mask).unsqueeze(0)
-        action, _, _ = net.act(o, m, deterministic=True)
-        return int(action.item())
-    legal = np.flatnonzero(mask)            # フォールバック: 合法手ランダム
-    return int(np.random.choice(legal)) if legal.size else 0
+def _read_deck() -> list[int]:
+    with open(_DECK_PATH) as f:
+        return [int(line.strip()) for line in f if line.strip()][:60]
+
+
+def agent(obs_dict: dict) -> list[int]:
+    """Kaggle コンペ規約に準拠したエージェント関数。"""
+    # 初期デッキ選択フェーズ
+    if obs_dict.get("select") is None:
+        return _read_deck()
+
+    sel = obs_dict["select"]
+    n_opts  = len(sel.get("option", []))
+    min_cnt = int(sel.get("minCount", 1))
+    max_cnt = int(sel.get("maxCount", 1))
+
+    try:
+        net = _load_net()
+        fo = F.encode_observation(obs_dict)
+        batch = collate([fo], "cpu")
+        with torch.no_grad():
+            logits, _ = net(batch)
+            chosen, _ = sample_action(logits[0], batch.opt_mask[0], min_cnt, max_cnt)
+        return chosen
+    except Exception:
+        # 万が一の fallback: 合法手からランダム
+        k = min(max_cnt, n_opts)
+        return random.sample(range(n_opts), k) if n_opts >= k else list(range(n_opts))

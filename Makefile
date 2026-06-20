@@ -1,12 +1,13 @@
 # 開発タスクの入口。`make <target>` で実行。
-PY ?= python
+PY ?= .venv/bin/python
 VENV ?= .venv
 
 # デッキ中心レイアウト: 成果物は decks/<DECK>/{runs,models,replays} にまとまる。
 # 既定デッキは ver01。別デッキは `make selfplay DECK=ver02` のように上書き。
-DECK ?= ver01
+DECK  ?= ver01
+SESS  ?= ptcg-$(DECK)
 
-.PHONY: setup test selfplay tb replay show train il arena clean
+.PHONY: setup test selfplay selfplay-bg selfplay-resume-bg attach tb tb-bg replay show train il arena submit clean
 
 setup:                ## venv作成 + 依存導入 + editable install
 	# この環境の python3.13 は ensurepip 非搭載のため virtualenv を使う
@@ -19,8 +20,30 @@ setup:                ## venv作成 + 依存導入 + editable install
 test:                 ## 全テスト（dummy_envでグリーン）
 	$(PY) -m pytest
 
-selfplay:             ## デッキ別PPO自己対戦。DECK/STEPSで上書き可（例: make selfplay DECK=ver02）
+selfplay:             ## デッキ別PPO自己対戦（フォアグラウンド）。DECK/STEPSで上書き可
 	$(PY) scripts/train_selfplay.py --deck $(DECK) --steps $(or $(STEPS),2000000)
+
+selfplay-bg:          ## screenバックグラウンド学習（SSH切断耐性あり）。DECK/STEPSで上書き可
+	screen -dmS $(SESS) bash -c \
+	    "cd $(CURDIR) && .venv/bin/python scripts/train_selfplay.py --deck $(DECK) --steps $(or $(STEPS),2000000) > decks/$(DECK)/train.log 2>&1" \
+	&& echo "バックグラウンド学習を開始: セッション=$(SESS)" \
+	|| { echo "セッション $(SESS) は起動中。次を実行: screen -r $(SESS)"; exit 1; }
+	@echo "  再接続 : screen -r $(SESS)  (または: make attach DECK=$(DECK))"
+	@echo "  デタッチ: Ctrl-a -> d"
+	@echo "  ログ確認: tail -f decks/$(DECK)/train.log"
+	@echo "  停止   : screen -S $(SESS) -X stuff ''"
+
+selfplay-resume-bg:   ## resume_latest.pt からscreenバックグラウンド再開。STEPS=追加ステップ数
+	screen -dmS $(SESS) bash -c \
+	    "cd $(CURDIR) && .venv/bin/python scripts/train_selfplay.py --deck $(DECK) --resume decks/$(DECK)/models/resume_latest.pt --steps $(or $(STEPS),2000000) > decks/$(DECK)/train.log 2>&1" \
+	&& echo "バックグラウンド再開: セッション=$(SESS)  (--steps=$(or $(STEPS),2000000) は追加ステップ数)" \
+	|| { echo "セッション $(SESS) は起動中。次を実行: screen -r $(SESS)"; exit 1; }
+	@echo "  再接続 : screen -r $(SESS)  (または: make attach DECK=$(DECK))"
+	@echo "  デタッチ: Ctrl-a -> d"
+	@echo "  ログ確認: tail -f decks/$(DECK)/train.log"
+
+attach:               ## 学習中のscreenセッションに再接続。DECK指定可
+	screen -r $(SESS)
 
 replay:               ## 公式SDK(cabt)でHTMLリプレイ生成（DECK指定。OPP=self|random）
 	$(PY) scripts/cabt_replay.py --deck $(DECK) --opp $(or $(OPP),random)
@@ -37,8 +60,21 @@ il:                   ## 模倣学習(BC)でpolicy温め
 arena:                ## ベースライン対戦 + rating
 	$(PY) scripts/run_arena.py --a random --b random --games 50
 
-tb:                   ## TensorBoardで全デッキの学習進捗を比較（port 6006）
+tb:                   ## TensorBoardで全デッキの学習進捗を比較（port 6006、フォアグラウンド）
 	$(VENV)/bin/tensorboard --logdir decks --port 6006
+
+tb-bg:                ## TensorBoardをscreenバックグラウンドで起動（port 6006）
+	screen -dmS ptcg-tb bash -c \
+	    "cd $(CURDIR) && .venv/bin/tensorboard --logdir decks --port 6006" \
+	&& echo "TensorBoard: http://localhost:6006  (セッション: ptcg-tb)" \
+	|| echo "TensorBoard は起動中: screen -r ptcg-tb"
+
+submit:               ## 提出zip生成。DECK/VER/NAME/MODEL で指定 (例: make submit DECK=ver01 VER=v1 NAME=ppo-selfplay)
+	$(PY) scripts/build_submission.py \
+	    --deck $(DECK) \
+	    --version $(or $(VER),v1) \
+	    --name $(or $(NAME),submission) \
+	    $(if $(MODEL),--model $(MODEL),)
 
 clean:
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
