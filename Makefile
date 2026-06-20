@@ -4,10 +4,13 @@ VENV ?= .venv
 
 # デッキ中心レイアウト: 成果物は decks/<DECK>/{runs,models,replays} にまとまる。
 # 既定デッキは ver01。別デッキは `make selfplay DECK=ver02` のように上書き。
-DECK  ?= ver01
-SESS  ?= ptcg-$(DECK)
+DECK      ?= ver01
+SESS      ?= ptcg-$(DECK)
+SESS_PBRS ?= ptcg-pbrs-$(DECK)
 
-.PHONY: setup test selfplay selfplay-bg selfplay-resume-bg attach tb tb-bg replay show train il arena submit clean
+.PHONY: setup test selfplay selfplay-bg selfplay-resume-bg attach \
+        selfplay-pbrs selfplay-pbrs-bg selfplay-pbrs-resume-bg \
+        tb tb-bg replay show train il arena submit clean
 
 setup:                ## venv作成 + 依存導入 + editable install
 	# この環境の python3.13 は ensurepip 非搭載のため virtualenv を使う
@@ -44,6 +47,28 @@ selfplay-resume-bg:   ## resume_latest.pt からscreenバックグラウンド�
 
 attach:               ## 学習中のscreenセッションに再接続。DECK指定可
 	screen -r $(SESS)
+
+selfplay-pbrs:        ## PBRS付きPPO自己対戦（フォアグラウンド）。DECK/STEPSで上書き可
+	$(PY) scripts/train_selfplay_pbrs.py --deck $(DECK) --steps $(or $(STEPS),2000000)
+
+selfplay-pbrs-bg:     ## PBRS付き screenバックグラウンド学習。DECK/STEPSで上書き可
+	screen -dmS $(SESS_PBRS) bash -c \
+	    "cd $(CURDIR) && .venv/bin/python scripts/train_selfplay_pbrs.py --deck $(DECK) --steps $(or $(STEPS),2000000) > decks/$(DECK)/train_pbrs.log 2>&1" \
+	&& echo "PBRS学習を開始: セッション=$(SESS_PBRS)" \
+	|| { echo "セッション $(SESS_PBRS) は起動中。次を実行: screen -r $(SESS_PBRS)"; exit 1; }
+	@echo "  再接続 : screen -r $(SESS_PBRS)"
+	@echo "  デタッチ: Ctrl-a -> d"
+	@echo "  ログ確認: tail -f decks/$(DECK)/train_pbrs.log"
+	@echo "  停止   : screen -S $(SESS_PBRS) -X stuff ''"
+
+selfplay-pbrs-resume-bg: ## PBRS付き resume_latest.pt からscreenバックグラウンド再開。STEPS=追加ステップ数
+	screen -dmS $(SESS_PBRS) bash -c \
+	    "cd $(CURDIR) && .venv/bin/python scripts/train_selfplay_pbrs.py --deck $(DECK) --resume decks/$(DECK)/models/resume_latest.pt --steps $(or $(STEPS),2000000) > decks/$(DECK)/train_pbrs.log 2>&1" \
+	&& echo "PBRS再開: セッション=$(SESS_PBRS)  (--steps=$(or $(STEPS),2000000) は追加ステップ数)" \
+	|| { echo "セッション $(SESS_PBRS) は起動中。次を実行: screen -r $(SESS_PBRS)"; exit 1; }
+	@echo "  再接続 : screen -r $(SESS_PBRS)"
+	@echo "  デタッチ: Ctrl-a -> d"
+	@echo "  ログ確認: tail -f decks/$(DECK)/train_pbrs.log"
 
 replay:               ## 公式SDK(cabt)でHTMLリプレイ生成（DECK指定。OPP=self|random）
 	$(PY) scripts/cabt_replay.py --deck $(DECK) --opp $(or $(OPP),random)

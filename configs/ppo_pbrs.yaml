@@ -1,0 +1,40 @@
+# PPO + PBRS 設定（ppo_selfplay.yaml をベースに pbrs セクションを追加）
+# 使用スクリプト: scripts/train_selfplay_pbrs.py
+seed: 42
+device: auto            # auto -> cuda 利用可なら cuda
+
+policy:
+  hidden_dim: 128
+  card_emb: 32
+
+ppo:
+  total_steps: 2000000
+  games_per_iter: 16
+  epochs: 3
+  minibatch_size: 256
+  gamma: 0.997            # 長手数のため高め
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 3.0e-4
+
+monitor:
+  eval_every: 5
+  eval_games: 40
+  replay_keep: 8
+
+pbrs:
+  # サイド差ポテンシャル係数
+  # KO 1回あたりの整形報酬 ≈ 0.05 × (1/6) ≈ 0.008（終端報酬 ±1 の約 0.8%）
+  # 3回 KO 勝利の累計 ≈ 0.025（終端報酬の約 2.5%）
+  prize_coef: 0.05
+
+  # 手札枚数ポテンシャル係数
+  # 1枚あたり ≈ 0.02 × (1/12) ≈ 0.0017 / ターン（ドロー促進に十分な勾配）
+  hand_coef: 0.02
+
+  # ドロー枚数ボーナス係数
+  # maxCount まで引いたとき +0.01、minCount しか引かなかったとき 0
+  draw_bonus_coef: 0.01
