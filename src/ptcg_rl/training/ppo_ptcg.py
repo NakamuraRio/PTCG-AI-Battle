@@ -26,6 +26,21 @@ from ..utils.logging import get_logger, TBLogger
 log = get_logger("ppo_ptcg")
 
 
+def _save_replay_vs_opponent(net, deck: list[int], path: str,
+                              opp_name: Optional[str], device: str, keep: int) -> dict:
+    """指定対戦相手（ルールベース or ミラー）との1戦リプレイを保存する。"""
+    from ..eval import monitor
+    if opp_name is None:
+        return monitor.save_replay(net, deck, path, device=device, keep=keep)
+    try:
+        from ..eval.rule_based_opponents import load_opponent
+        opp_deck, opp_policy = load_opponent(opp_name)
+        return monitor.save_replay(net, deck, path, opponent_policy=opp_policy,
+                                   opp_deck=opp_deck, device=device, keep=keep)
+    except Exception:
+        return monitor.save_replay(net, deck, path, device=device, keep=keep)
+
+
 @dataclass
 class Transition:
     fo: F.FeaturizedObs
@@ -167,7 +182,7 @@ class PPOPTCGTrainer:
         self.global_step = int(ck.get("global_step", 0))
         self.updates = int(ck.get("updates", 0))
 
-    def fit(self, total_steps: int, games_per_iter: int = 16,
+    def fit(self, total_steps: int, games_per_iter: int = 16,  # noqa: PLR0912
             log_dir: str = "runs/exp", save_dir: str = "models/exp",
             replay_dir: Optional[str] = None,
             eval_every: int = 5, eval_games: int = 40, replay_keep: int = 8) -> None:
@@ -226,34 +241,65 @@ class PPOPTCGTrainer:
                          gs, self.updates, st["mean_turns"], losses["pg"], losses["vf"],
                          losses["ent"], losses["kl"])
                 if self.updates % eval_every == 0:
-                    ev = monitor.evaluate(self.net, self.deck, eval_games, device=self.device)
-                    rating.update("agent", "random",
-                                  1 if ev["winrate"] > 0.5 else (-1 if ev["winrate"] < 0.5 else 0))
+                    # 全対戦相手（ルールベース4種）と対戦評価
+                    opp_results = monitor.evaluate_all_opponents(
+                        self.net, self.deck,
+                        games_per_opp=max(eval_games // 4, 10),
+                        device=self.device,
+                    )
+                    # 平均勝率を TrueSkill 更新に使用
+                    valid = {k: v for k, v in opp_results.items() if "error" not in v}
+                    mean_wr = (sum(v["winrate"] for v in valid.values()) / len(valid)
+                               if valid else 0.0)
+                    rating.update("agent", "opponents",
+                                  1 if mean_wr > 0.5 else (-1 if mean_wr < 0.5 else 0))
                     mu = rating.mu("agent")
-                    # 1_成績: まず見るべき指標（強さと勝ち筋）
-                    self.tb.log_scalar("1_成績/勝率(vs ランダム)", ev["winrate"], gs)
+                    # 1_成績: まず見るべき指標（各デッキ別勝率 + 平均）
+                    self.tb.log_scalar("1_成績/勝率(平均_vs_ルールベース4種)", mean_wr, gs)
                     self.tb.log_scalar("1_成績/TrueSkill μ", mu, gs)
-                    self.tb.log_scalar("1_成績/サイド取得数_平均", ev["mean_prizes_taken"], gs)
-                    self.tb.log_scalar("1_成績/試合ターン数_平均", ev["mean_turns"], gs)
-                    # 2_カード使用回数(1ゲーム平均): TensorBoardのみ（ログには出さない）
-                    rows = monitor.card_usage_report(ev["card_usage"], self.deck, eval_games)
+                    for opp_name, res in opp_results.items():
+                        if "error" not in res:
+                            self.tb.log_scalar(
+                                f"1_成績/勝率_vs_{opp_name}", res["winrate"], gs)
+                    # サイド・ターンは全対戦相手の平均
+                    if valid:
+                        mean_prizes = sum(v["mean_prizes_taken"] for v in valid.values()) / len(valid)
+                        mean_turns = sum(v["mean_turns"] for v in valid.values()) / len(valid)
+                        self.tb.log_scalar("1_成績/サイド取得数_平均", mean_prizes, gs)
+                        self.tb.log_scalar("1_成績/試合ターン数_平均", mean_turns, gs)
+                    # 2_カード使用回数(1ゲーム平均): 全対戦の合計から集計
+                    from collections import Counter as _Counter
+                    merged_usage: dict = {}
+                    total_games = 0
+                    for res in valid.values():
+                        for cid, cnt in res.get("card_usage", {}).items():
+                            merged_usage[cid] = merged_usage.get(cid, 0) + cnt
+                        total_games += res.get("games", 0)
+                    rows = monitor.card_usage_report(merged_usage, self.deck, max(total_games, 1))
                     for r in rows:
                         self.tb.log_scalar(f"2_カード使用回数/{r['name']}", r["per_game"], gs)
                     unused = [r["name"] for r in rows if r["count"] == 0]
                     self.tb.log_scalar("1_成績/未使用カード数", len(unused), gs)
-                    # 3_行動タイプ比率: TensorBoardのみ（行動名はSDK標準=英語）
-                    for name, frac in monitor.summarize_behavior(ev["behavior"]).items():
-                        self.tb.log_scalar(f"3_行動タイプ比率/{name}", frac, gs)
-                    rinfo = monitor.save_replay(
+                    # 3_行動タイプ比率: 全対戦合算
+                    merged_beh: dict = {}
+                    for res in valid.values():
+                        for bt, cnt in res.get("behavior", {}).items():
+                            merged_beh[bt] = merged_beh.get(bt, 0) + cnt
+                    for bname, frac in monitor.summarize_behavior(merged_beh).items():
+                        self.tb.log_scalar(f"3_行動タイプ比率/{bname}", frac, gs)
+                    # リプレイは最初の対戦相手（mega_lucario）との1戦を保存
+                    first_opp = next(iter(valid), None) if valid else None
+                    rinfo = _save_replay_vs_opponent(
                         self.net, self.deck, f"{replay_dir}/step_{gs:08d}.json",
-                        device=self.device, keep=replay_keep)
+                        opp_name=first_opp, device=self.device, keep=replay_keep)
                     self.save(str(save_dir_p / "policy_latest.pt"))
                     self.save(str(save_dir_p / f"policy_step_{gs:08d}.pt"))
                     self.save_full(str(save_dir_p / "resume_latest.pt"))
-                    log.info("[評価] step %d | 勝率%.2f μ%.0f サイド取得%.2f 平均ターン%.1f "
-                             "| リプレイ=%s",
-                             gs, ev["winrate"], mu, ev["mean_prizes_taken"],
-                             ev["mean_turns"], rinfo["json"])
+                    opp_summary = " ".join(
+                        f"{k[:4]}:{v['winrate']:.2f}" for k, v in opp_results.items()
+                        if "error" not in v)
+                    log.info("[評価] step %d | 平均勝率%.2f μ%.0f [%s] | リプレイ=%s",
+                             gs, mean_wr, mu, opp_summary, rinfo["json"])
         finally:
             signal.signal(signal.SIGTERM, _prev_sigterm)
             signal.signal(signal.SIGINT, _prev_sigint)

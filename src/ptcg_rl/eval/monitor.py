@@ -67,9 +67,13 @@ def _prizes_taken(final_obs: dict | None, side: int) -> int:
 
 
 def evaluate(net, deck: list[int], games: int = 40,
-             opponent_policy: Optional[Policy] = None, device: str = "cpu",
-             seed: int = 0) -> dict:
-    """学習方策(貪欲)を対戦相手とgames回対戦して戦績・挙動を集計。"""
+             opponent_policy: Optional[Policy] = None,
+             opp_deck: Optional[list[int]] = None,
+             device: str = "cpu", seed: int = 0) -> dict:
+    """学習方策(貪欲)を対戦相手とgames回対戦して戦績・挙動を集計。
+
+    opp_deck: 対戦相手のデッキ（None の場合は our deck と同じ）
+    """
     learner = NeuralPolicy(net, device, deterministic=True)
     opp = opponent_policy or random_policy(random.Random(seed))
     w = l = d = 0
@@ -80,9 +84,9 @@ def evaluate(net, deck: list[int], games: int = 40,
     for i in range(games):
         side = i % 2  # 手番を交互に
         if side == 0:
-            res = play_game(learner, opp, deck)
+            res = play_game(learner, opp, deck, deck1=opp_deck)
         else:
-            res = play_game(opp, learner, deck)
+            res = play_game(opp, learner, opp_deck or deck, deck1=deck)
         if res.winner < 0:
             d += 1
         elif res.winner == side:
@@ -104,6 +108,31 @@ def evaluate(net, deck: list[int], games: int = 40,
     }
 
 
+def evaluate_all_opponents(net, deck: list[int], games_per_opp: int = 20,
+                           device: str = "cpu", seed: int = 0) -> dict[str, dict]:
+    """全ルールベース対戦相手と対戦し、対戦相手名 → 評価結果の辞書を返す。
+
+    各対戦相手のデッキと方策をロードして evaluate() を呼ぶ。
+    ロードに失敗した場合はスキップ（setup_opponents.py が未実行の場合など）。
+    """
+    from .rule_based_opponents import load_all_opponents
+    results: dict[str, dict] = {}
+    try:
+        opponents = load_all_opponents()
+    except Exception as e:
+        return {"_error": {"winrate": 0.0, "error": str(e)}}
+    for name, (opp_deck, opp_policy) in opponents.items():
+        try:
+            results[name] = evaluate(
+                net, deck, games=games_per_opp,
+                opponent_policy=opp_policy, opp_deck=opp_deck,
+                device=device, seed=seed,
+            )
+        except Exception as e:
+            results[name] = {"winrate": 0.0, "games": 0, "error": str(e)}
+    return results
+
+
 def summarize_behavior(beh: dict) -> dict[str, float]:
     """行動タイプ count -> 比率（名前付き）。"""
     total = sum(beh.values()) or 1
@@ -112,16 +141,17 @@ def summarize_behavior(beh: dict) -> dict[str, float]:
 
 
 def save_replay(net, deck: list[int], path: str, device: str = "cpu",
-                opponent_policy: Optional[Policy] = None, keep: int = 8) -> dict:
+                opponent_policy: Optional[Policy] = None,
+                opp_deck: Optional[list[int]] = None,
+                keep: int = 8) -> dict:
     """代表1ゲーム(学習方策 vs 相手)の可視化JSONを保存し、直近keep件にローテ。
 
+    opp_deck: 対戦相手のデッキ（None の場合は our deck と同じ）
     SDKの visualize_data() 出力（=公式の可視化フォーマット）をそのまま保存する。
-    公式 cabt ビューア(Kaggleの Open Visualizer)や scripts/show_replay.py で
-    再生・要約できる。HTML描画は公式 scripts/cabt_replay.py に一本化した。
     """
     learner = NeuralPolicy(net, device, deterministic=True)
     opp = opponent_policy or learner   # 既定は自己対戦（ミラー）
-    res = play_game(learner, opp, deck, capture_replay=True)
+    res = play_game(learner, opp, deck, deck1=opp_deck, capture_replay=True)
     out = Path(path).with_suffix(".json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(res.replay or "[]", encoding="utf-8")

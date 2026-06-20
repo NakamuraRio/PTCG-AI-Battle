@@ -22,6 +22,8 @@ from ptcg_rl.envs import load_deck, random_policy
 from ptcg_rl.agents.pointer_policy import PointerActorCritic
 from ptcg_rl.eval import cabt_replay as C
 
+RULE_BASED_OPPS = ["mega_lucario", "ionos", "dragapult", "mega_abomasnow"]
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -30,7 +32,9 @@ def main() -> None:
     ap.add_argument("--model", default=None,
                     help="学習済み重み。無指定なら decks/<deck>/models/policy_latest.pt")
     ap.add_argument("--deck-file", default=None, help="デッキCSVの明示パス")
-    ap.add_argument("--opp", default="self", choices=["self", "random"], help="相手")
+    ap.add_argument("--opp", default="mega_lucario",
+                    choices=["self", "random"] + RULE_BASED_OPPS,
+                    help=f"相手: self|random|{' |'.join(RULE_BASED_OPPS)}")
     ap.add_argument("-o", "--output", default=None, help="出力HTMLパス（既定: decks/<deck>/replays/）")
     ap.add_argument("--hidden", type=int, default=128)
     ap.add_argument("--visualizer", default=None,
@@ -54,13 +58,27 @@ def main() -> None:
     net.eval()
 
     a0 = C.make_cabt_agent(net, deck, device="cpu", deterministic=True)
+
     if args.opp == "random":
         rp = random_policy(random.Random(0))
         a1 = lambda obs: (list(deck) if obs.get("select") is None else rp(obs))
-    else:
+        opp_label = "random"
+    elif args.opp == "self":
         a1 = C.make_cabt_agent(net, deck, device="cpu", deterministic=True)
+        opp_label = f"{args.deck}(self)"
+    else:
+        # ルールベース対戦相手
+        from ptcg_rl.eval.rule_based_opponents import load_opponent
+        opp_deck, opp_policy = load_opponent(args.opp)
 
-    names = [f"{args.deck}", "random" if args.opp == "random" else f"{args.deck}(self)"]
+        def a1(obs: dict) -> list:
+            if obs.get("select") is None:
+                return list(opp_deck)
+            return opp_policy(obs)
+
+        opp_label = args.opp
+
+    names = [f"{args.deck}", opp_label]
     env = C.run_cabt(a0, a1)
     info = C.save_cabt_html(env, args.output, visualizer_html=args.visualizer,
                             renderer_js=args.renderer, agent_names=names)

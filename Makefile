@@ -70,8 +70,11 @@ selfplay-pbrs-resume-bg: ## PBRS付き resume_latest.pt からscreenバックグ
 	@echo "  デタッチ: Ctrl-a -> d"
 	@echo "  ログ確認: tail -f decks/$(DECK)/train_pbrs.log"
 
-replay:               ## 公式SDK(cabt)でHTMLリプレイ生成（DECK指定。OPP=self|random）
-	$(PY) scripts/cabt_replay.py --deck $(DECK) --opp $(or $(OPP),random)
+setup-opponents:      ## 公式サンプルエージェントを opponents/ から抽出（要: kaggle kernels pull 済み）
+	$(PY) scripts/setup_opponents.py
+
+replay:               ## 公式SDK(cabt)でHTMLリプレイ生成（DECK指定。OPP=self|random|mega_lucario|ionos|dragapult|mega_abomasnow）
+	$(PY) scripts/cabt_replay.py --deck $(DECK) --opp $(or $(OPP),mega_lucario)
 
 show:                 ## 直近リプレイをCLI要約（DECK指定、FILE=...で個別指定可）
 	$(PY) scripts/show_replay.py $(or $(FILE),$(shell ls -t decks/$(DECK)/replays/*.json 2>/dev/null | head -1))
