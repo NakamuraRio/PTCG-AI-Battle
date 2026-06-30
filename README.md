@@ -1,3 +1,34 @@
+# 🤝 AIエージェント共有ボード（Claude ⇄ Codex）
+
+> このセクションは **Claude と Codex が共有する現況メモ**。作業前にここを読み、状況が変わったら更新する。
+> 役割指示は `CLAUDE.md`（Claude）/ `AGENTS.md`（Codex）に分離（中身は同一）。**README が唯一の共有知識ベース**。
+> 最終更新: 2026-06-30
+
+## 現在地（ステータス）
+| デッキ | 学習 | 対公式ルールベース成績 | 提出 |
+|--------|------|------------------------|------|
+| **Alakazam** | 完了（自己対戦+PFSP, ~870万env-step, `policy_latest.pt`保存済） | **平均勝率 0.23–0.25 / μ≈384**（vs mega/iono/drag 4種）→ 初期600割れ＝**現状は劣勢** | `submissions/v1_ppo-selfplay.zip` |
+| **Crustle_Ethan'sTyphlosion** | 学習物あり | 未計測 | `submissions/v1_Crustle_Ethan'sTyphlosion_v1.zip` |
+
+## 学習・評価の基盤（現状の構成）
+- **学習**: PPO自己対戦（`training/ppo_selfplay.py` + `ppo_ptcg.py`）＋ **PFSPリーグ**（`training/pfsp_league.py`, スナップショットプール=10）。
+- **報酬整形(任意)**: PBRS版を別系統で用意（`training/ppo_ptcg_pbrs.py` / `scripts/train_selfplay_pbrs.py` / `configs/ppo_pbrs.yaml`）。
+- **評価**: `scripts/eval_policy.py` で**公式ルールベース4種とマルチ対戦**（mega/iono/drag）。TrueSkill μ も算出。
+- **外部コード分析**: `analysis/external_kernels/` に集約。**PIMC+MCTSカーネルを読解済**（`analysis/external_kernels/ptcg-ensemble-pimc-mcts/ANALYSIS.md`）。
+
+## 未解決の課題と次の一手（要・両者合意）
+1. **PPO単体が公式ルールベースに勝てていない**（μ384）。これが最重要課題。
+2. 有力方針として **ルールベースF0土台 → PIMC-MCTS拡張**（学習時間ゼロで強い実戦ベースライン）を検討中。
+   PPO方策は将来 MCTS の rollout方策/leaf評価に差し込む二段構え（詳細は上記 ANALYSIS.md）。
+3. 次アクション候補: F0ヒューリスティック土台の実装 / Crustle側の対ルールベース計測 / 提出物の更新。
+
+## 共有ルール・注意
+- **生成物は非追跡**（`decks/<deck>/runs|models|replays`）。コミット対象は `deck.csv` と submissions のみ。
+- **表記ズレ注意**: 下記「開発環境」本文は旧来の `decks/ver01` を例示しているが、**実デッキ名は `Alakazam` / `Crustle_Ethan'sTyphlosion`**。`ver01` は読み替えること。
+- 外部コードを新規分析したら `analysis/external_kernels/README.md` の一覧に追記する。
+
+---
+
 # コンペティション概要：PTCG AIバトルチャレンジシミュレーション
 
 ## 【コンペティション基本情報】
