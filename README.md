@@ -23,7 +23,6 @@
 3. 次アクション候補: F0ヒューリスティック土台の実装 / Crustle側の対ルールベース計測 / 提出物の更新。
 
 ## 共有ルール・注意
-- **生成物は非追跡**（`decks/<deck>/runs|models|replays`）。コミット対象は `deck.csv` と submissions のみ。
 - **表記ズレ注意**: 下記「開発環境」本文は旧来の `decks/ver01` を例示しているが、**実デッキ名は `Alakazam` / `Crustle_Ethan'sTyphlosion`**。`ver01` は読み替えること。
 - 外部コードを新規分析したら `analysis/external_kernels/README.md` の一覧に追記する。
 

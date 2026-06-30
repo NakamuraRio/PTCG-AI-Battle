@@ -3,23 +3,47 @@ seed: 42
 device: auto            # auto -> cuda 利用可なら cuda
 
 policy:
-  hidden_dim: 128
-  card_emb: 32
+  hidden_dim: 256
+  card_emb: 64
 
 ppo:
   total_steps: 2000000    # 総決定数（環境ステップ）
-  games_per_iter: 16      # 1反復で収集する自己対戦数
+  games_per_iter: 64      # 1反復で収集する対戦数（自己対戦 or PFSP）
   epochs: 3
   minibatch_size: 256
   gamma: 0.997            # 長手数のため高め
   gae_lambda: 0.95
   clip_eps: 0.2
-  ent_coef: 0.01
+  ent_coef: 0.003
   vf_coef: 0.5
   max_grad_norm: 0.5
   lr: 3.0e-4
 
 monitor:
   eval_every: 5           # この更新回数ごとに評価＋リプレイ保存
-  eval_games: 40          # 評価対戦数（対ランダム、手番交互）
+  eval_games: 40          # 評価対戦数（4種ルールベース、手番交互）
   replay_keep: 8          # 保持するリプレイJSON件数（古いものは削除）
+
+# ---- フェーズ3: PFSP（Prioritized Fictitious Self-Play）----
+# 有効にすると自己対戦に加えて多様な対戦相手とも対戦し、局所最適への収束を防ぐ。
+# ルールベース4種に勝てるようになったら enabled: true に変更する。
+league:
+  enabled: true           # true で PFSP 有効（まず false で基準を確認）
+  pool_size: 10           # 過去スナップショットの最大保持数
+  snapshot_every: 20000   # スナップショット追加間隔（ステップ数）
+  self_play_ratio: 0.7    # 純粋自己対戦の割合（0.7=7割自己対戦でポジティブ信号を確保）
+  alpha: 0.5              # PFSP重み指数（1.0→0.5で苦手への集中を緩和）
+  eps: 0.1                # 探索下限（全相手に最低この確率は割り当てる）
+  opponents:
+    rule_based: true      # 公式ルールベース4種を追加（要: setup_opponents.py）
+    random: false         # ランダムエージェントも追加（基礎学習には不要）
+
+# ---- フェーズ4: BC KL 正則化（Forgetting 対策）----
+# PPO学習でBCが獲得したカードコンボ知識が崩れる場合に有効にする。
+# まずフェーズ1でBC単体の実力を測定し、フェーズ2のKL_vs_BCログで崩れを確認してから設定する。
+kl_reg:
+  bc_checkpoint: null     # BCチェックポイントのパス（null で無効）
+                          # 例: "decks/Alakazam/models/bc_init.pt"
+  kl_coef: 0.01           # β（KL正則化の強さ。0で完全無効）
+  kl_coef_end: 0.001      # linear_decay 時の最終β（kl_coef より小さい値を設定）
+  kl_decay_steps: 1000000 # βをkl_coef→kl_coef_endへ線形減衰させるステップ数（0=constant）

@@ -41,6 +41,8 @@ def main() -> None:
     ap.add_argument("--init", default=None, help="初期重みのみ読込。stepは0から")
     ap.add_argument("--resume", default=None,
                     help="完全再開: 重み+optimizer+step を復元。--steps は追加分")
+    ap.add_argument("--run-name", default="pbrs",
+                    help="TensorBoard の run 識別名（デフォルト: 'pbrs'）")
     args = ap.parse_args()
 
     deck_root = Path(args.decks_dir) / args.deck
@@ -83,14 +85,21 @@ def main() -> None:
           f"hand_coef={ppo['pbrs_hand_coef']}  "
           f"draw_bonus_coef={ppo['pbrs_draw_bonus_coef']}")
 
+    run_name = args.run_name
+    run_log_dir = deck_root / "runs" / run_name
+    run_replay_dir = deck_root / "replays" / run_name
+    print(f"[run]  {run_name}  "
+          f"(TB: decks/{args.deck}/runs/{run_name}/ | "
+          f"replay: decks/{args.deck}/replays/{run_name}/)")
+
     mon = cfg.get("monitor", {})
     print(f"[deck] {args.deck}  入出力ルート: {deck_root}/")
     trainer.fit(
         total_steps=total_steps,
         games_per_iter=args.games_per_iter or int(ppo.get("games_per_iter", 16)),
-        log_dir=str(deck_root / "runs"),
+        log_dir=str(run_log_dir),
         save_dir=str(deck_root / "models"),
-        replay_dir=str(deck_root / "replays"),
+        replay_dir=str(run_replay_dir),
         eval_every=args.eval_every or int(mon.get("eval_every", 5)),
         eval_games=args.eval_games or int(mon.get("eval_games", 40)),
         replay_keep=int(mon.get("replay_keep", 8)),
