@@ -47,6 +47,7 @@ class PFSPLeague:
         eps: float = 0.1,
         self_play_ratio: float = 0.5,
         seed: Optional[int] = None,
+        net_kwargs: Optional[dict] = None,
     ) -> None:
         """
         Args:
@@ -55,6 +56,8 @@ class PFSPLeague:
             eps:       各相手への最低サンプリング確率の下限（探索保証）。
             self_play_ratio: 純粋自己対戦を選ぶ確率（0.5=半分は自己対戦）。
             seed:      再現性のためのシード。
+            net_kwargs: neural スナップショット復元用の PointerActorCritic 引数
+                        （hidden / card_emb）。メイン net と一致させること。
         """
         self.pool_size = pool_size
         self.alpha = alpha
@@ -63,6 +66,7 @@ class PFSPLeague:
         self._opponents: list[Opponent] = []
         self._rng = np.random.default_rng(seed)
         self._snap_count = 0      # スナップショット命名用カウンタ
+        self._net_kwargs = net_kwargs or {}
 
     def __len__(self) -> int:
         return len(self._opponents)
@@ -175,7 +179,7 @@ class PFSPLeague:
         if opp.kind == "neural":
             try:
                 from ..agents.pointer_policy import PointerActorCritic, NeuralPolicy
-                net = PointerActorCritic()
+                net = PointerActorCritic(**self._net_kwargs)
                 net.load_state_dict(opp.payload)
                 # deterministic=False で探索性を保つ（固定スナップショット相手を貪欲にしない）
                 return NeuralPolicy(net, device="cpu", deterministic=False), opp.deck

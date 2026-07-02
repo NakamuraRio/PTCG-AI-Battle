@@ -2,25 +2,35 @@
 
 > このセクションは **Claude と Codex が共有する現況メモ**。作業前にここを読み、状況が変わったら更新する。
 > 役割指示は `CLAUDE.md`（Claude）/ `AGENTS.md`（Codex）に分離（中身は同一）。**README が唯一の共有知識ベース**。
-> 最終更新: 2026-06-30
+> 最終更新: 2026-07-02
+> 詳細な経緯・数値・診断は **[PROGRESS.md](PROGRESS.md)** に時系列で集約。ここは要約のみ。
 
-## 現在地（ステータス）
-| デッキ | 学習 | 対公式ルールベース成績 | 提出 |
-|--------|------|------------------------|------|
-| **Alakazam** | 完了（自己対戦+PFSP, ~870万env-step, `policy_latest.pt`保存済） | **平均勝率 0.23–0.25 / μ≈384**（vs mega/iono/drag 4種）→ 初期600割れ＝**現状は劣勢** | `submissions/v1_ppo-selfplay.zip` |
-| **Crustle_Ethan'sTyphlosion** | 学習物あり | 未計測 | `submissions/v1_Crustle_Ethan'sTyphlosion_v1.zip` |
+## 現在地（ステータス — Alakazam）
+教師(rule-base本体)=平均**58%**(drag32/iono52/luca63/abom86) を当面の上限目標に、IL→PPOで教師超えを狙う。
+
+| 段階 | 平均勝率(vs ルールベース4種, 100戦) | 状態 |
+|------|------|------|
+| BC v1（純BC） | ~16.8% | 旧 |
+| BC v2（STOP+DAgger+MARWIL） | 19.8% | 旧シード `bc_init.pt`。特徴量の情報天井(top1≈86%)で頭打ち |
+| **BC v3（Soft Rule-Score Distillation）** | **51.8%**(luca65/iono42/drag23/abom77) | ★教師の89%。`bc_soft_distill_v3.pt`。History GRUで天井突破 |
+| v3 PPO（BC v3→自己対戦RL） | 学習中 | `soft_ppo_best.pt`。教師超えを狙う。TBタグは旧PPOと整合済 |
 
 ## 学習・評価の基盤（現状の構成）
-- **学習**: PPO自己対戦（`training/ppo_selfplay.py` + `ppo_ptcg.py`）＋ **PFSPリーグ**（`training/pfsp_league.py`, スナップショットプール=10）。
-- **報酬整形(任意)**: PBRS版を別系統で用意（`training/ppo_ptcg_pbrs.py` / `scripts/train_selfplay_pbrs.py` / `configs/ppo_pbrs.yaml`）。
-- **評価**: `scripts/eval_policy.py` で**公式ルールベース4種とマルチ対戦**（mega/iono/drag）。TrueSkill μ も算出。
-- **外部コード分析**: `analysis/external_kernels/` に集約。**PIMC+MCTSカーネルを読解済**（`analysis/external_kernels/ptcg-ensemble-pimc-mcts/ANALYSIS.md`）。
+- **本命ライン = v3 Soft Distillation**（`src/ptcg_rl/soft_distill_v3/`, 旧BC/PPOと完全分離）:
+  rule-base の全option scoreを soft 蒸留＋候補cross-attention＋**History GRU**（公開ログ最大96イベント）＋count head。
+  生成`make gen-soft-expert` → BC`make bc-soft-bg` → 評価`make eval-soft` → PPO`make soft-ppo-bg`。
+- **旧ライン（v2, 非推奨）**: PPO自己対戦＋PFSP（`training/ppo_ptcg.py`）＋BC温め（`training/bc_pointer.py`, DAgger`train_bc_dagger.py`）。4M step で ピーク0.42→最終0.23（不安定）。
+- **評価**: `make eval`（旧`PointerActorCritic`用）/ `make eval-soft`（v3用）。いずれも公式ルールベース4種と100戦、日本語テーブル表示。
+- **外部コード分析**: `analysis/external_kernels/` に集約（PIMC+MCTSカーネル読解済）。
 
-## 未解決の課題と次の一手（要・両者合意）
-1. **PPO単体が公式ルールベースに勝てていない**（μ384）。これが最重要課題。
-2. 有力方針として **ルールベースF0土台 → PIMC-MCTS拡張**（学習時間ゼロで強い実戦ベースライン）を検討中。
-   PPO方策は将来 MCTS の rollout方策/leaf評価に差し込む二段構え（詳細は上記 ANALYSIS.md）。
-3. 次アクション候補: F0ヒューリスティック土台の実装 / Crustle側の対ルールベース計測 / 提出物の更新。
+## 診断で判明した根本ボトルネックと打開
+1. **特徴量(観測)の情報天井**（最重要・実証済）: v2 BCは top1一致率≈86%で頭打ち、DAggerを重ねても不変。rule-baseが使う永続ログ由来の履歴を観測が持たないため。→ **v3の History GRU で履歴を観測に載せ、19.8%→51.8%に突破**。
+2. **旧PPOの報酬信号希薄＋拡散停滞**: 終端±1のみ＋自己対戦70%で方策損失≈0、entropy上昇・ターン60。→ v3 PPOは自己対戦0.4:ルールベース0.6・ent_coef低め・KLアンカー減衰で対策。
+
+## 次の一手
+1. **v3 PPO を回して教師超え(58%+)を狙う**（実行中）。TBの `1_成績/勝率(平均_vs_ルールベース4種)` で旧PPOと比較。
+2. **dragapult 残差**（v3で23% vs 教師32%）の詰め: 相性特有情報の特徴量追加 / disagreement-weighted DAgger。
+3. 教師へ届かなければ PIMC-MCTS Expert Iteration。
 
 ## 共有ルール・注意
 - **表記ズレ注意**: 下記「開発環境」本文は旧来の `decks/ver01` を例示しているが、**実デッキ名は `Alakazam` / `Crustle_Ethan'sTyphlosion`**。`ver01` は読み替えること。

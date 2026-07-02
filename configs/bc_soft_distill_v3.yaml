@@ -1,0 +1,41 @@
+# Soft Rule-Score Distillation BC v3
+# 旧 data/expert/Alakazam, bc_init.pt, PointerActorCritic とは非互換・完全分離。
+seed: 42
+device: auto
+
+data:
+  expert_glob: "data/expert_soft_v3/Alakazam/shard_*.pt"
+  games: 3000
+  epsilon: 0.05
+  history_events: 96
+  shard_size: 20000
+
+model:
+  hidden_dim: 256
+  card_emb_dim: 64
+  history_dim: 128
+  type_emb_dim: 16
+  n_heads: 4
+  n_entity_layers: 2
+  dropout: 0.1
+
+train:
+  epochs: 20
+  batch_size: 512          # A6000 48GB。GPU利用率を上げるため増量（CPU時は--batch-sizeで縮小）
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  val_split: 0.1
+
+  # 状態内robust scaleで正規化したrule-score分布
+  teacher_temperature: 0.7
+  teacher_clip: 10.0
+
+  soft_weight: 1.0
+  equiv_weight: 0.5
+  count_weight: 0.5
+  value_weight: 0.1
+
+output:
+  checkpoint: "decks/Alakazam/models/bc_soft_distill_v3.pt"
+  tensorboard: "decks/Alakazam/runs/bc_soft_distill_v3"

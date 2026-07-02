@@ -37,6 +37,8 @@ def main() -> None:
                     help=f"相手: self|random|{' |'.join(RULE_BASED_OPPS)}")
     ap.add_argument("-o", "--output", default=None, help="出力HTMLパス（既定: decks/<deck>/replays/）")
     ap.add_argument("--hidden", type=int, default=128)
+    ap.add_argument("--card-emb", type=int, default=32,
+                    help="カード埋め込みサイズ（学習時と一致必須。BCは64）")
     ap.add_argument("--visualizer", default=None,
                     help="公式ビジュアライザ(単一HTML)のパス。既定 assets/cabt_visualizer.html")
     ap.add_argument("--renderer", default=None,
@@ -52,7 +54,7 @@ def main() -> None:
         args.output = str(deck_root / "replays" / f"cabt_{args.opp}.html")
 
     deck = load_deck(deck_file)
-    net = PointerActorCritic(hidden=args.hidden)
+    net = PointerActorCritic(hidden=args.hidden, card_emb=args.card_emb)
     if args.model:
         net.load_state_dict(torch.load(args.model, map_location="cpu"))
     net.eval()

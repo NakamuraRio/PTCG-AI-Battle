@@ -1,17 +1,27 @@
 """PPO自己対戦＋監視の最小スモーク。実SDK未取得なら自動スキップ。"""
+import glob
 import os
 import pytest
 
 from ptcg_rl.envs import sdk_adapter
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DECK = os.path.join(REPO, "configs", "deck.csv")
+
+
+def _find_deck():
+    """実在する deck.csv を解決（configs/ → decks/<deck>/ の順）。無ければ None。"""
+    cands = [os.path.join(REPO, "configs", "deck.csv")]
+    cands += sorted(glob.glob(os.path.join(REPO, "decks", "*", "deck.csv")))
+    return next((c for c in cands if os.path.exists(c)), None)
+
+
+DECK = _find_deck()
 
 
 def _ready() -> bool:
     try:
         sdk_adapter.load_sdk()
-        return os.path.exists(DECK)
+        return DECK is not None
     except Exception:
         return False
 
@@ -64,6 +74,7 @@ def test_evaluate_and_replay(tmp_path):
     assert ev["games"] == 4
     info = monitor.save_replay(tr.net, tr.deck, str(tmp_path / "step_00000001.json"),
                                device="cpu", keep=4)
-    assert info["html"].endswith(".html") and os.path.exists(info["html"])
-    assert os.path.getsize(info["html"]) > 100
-    assert not os.path.exists(str(tmp_path / "step_00000001.json"))  # JSONは出さない
+    # 公式可視化フォーマットの JSON を保存する（Kaggle Visualizer にそのまま投入可）
+    assert info["json"].endswith(".json") and os.path.exists(info["json"])
+    assert os.path.getsize(info["json"]) > 2  # "[]" より大きい実データ
+    assert info["winner"] in (-1, 0, 1)

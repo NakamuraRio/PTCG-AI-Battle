@@ -73,6 +73,18 @@ def collate(obs_list: list[F.FeaturizedObs], device: str = "cpu") -> Batch:
                  opt_cont.to(device), opt_mask.to(device))
 
 
+def net_kwargs_of(net: "PointerActorCritic") -> dict:
+    """既存 net から hidden / card_emb を復元する。
+
+    別所で同一アーキの PointerActorCritic を再構築（BC正則化 net・PFSPスナップショット）
+    する際、state_dict をロードできるよう次元を一致させるために使う。
+    """
+    return {
+        "hidden": net.value[0].in_features,
+        "card_emb": net.card_emb.embedding_dim,
+    }
+
+
 class PointerActorCritic(nn.Module):
     def __init__(self, hidden: int = 128, card_emb: int = 32, type_emb: int = 16,
                  n_heads: int = 4) -> None:
@@ -130,34 +142,72 @@ def set_logprob_entropy(logits: torch.Tensor, valid: torch.Tensor,
     return lp, first_ent
 
 
+def env_action(chosen: list[int], stop_index: int) -> list[int]:
+    """chosen（STOPを含みうる順序付き選択）から環境に渡す実 option index 列を返す。
+
+    STOP は合成トークンで環境の option には存在しないため、game.step 前に必ず除去する。
+    logprob 再計算(set_logprob_entropy)には STOP を含む chosen をそのまま使うこと。
+    """
+    if stop_index < 0:
+        return list(chosen)
+    return [c for c in chosen if c != stop_index]
+
+
 @torch.no_grad()
 def sample_action(logits: torch.Tensor, valid: torch.Tensor,
                   min_count: int, max_count: int,
+                  stop_index: int = -1,
                   deterministic: bool = False) -> tuple[list[int], torch.Tensor]:
     """logitsから合法な選択集合をサンプル。戻り: (chosen順序付き, log_prob)。
 
-    v1方針: 選ぶ枚数 k = clamp(max(min_count,1), 1, max_count, n有効)。
-    （minCount=0でも1つは選ぶ簡略化。多くの決定はmaxCount=1で単一選択に帰着）
+    - stop_index < 0（従来経路・minCount>0や固定枚数）: 枚数 k=clamp(max(min_count,1),
+      max_count, n) を選ぶ。既存挙動とバイト互換（PPO/PBRSの非STOP決定はここを通る）。
+    - stop_index >= 0（minCount==0の可変0..N決定）: 実option∪STOPから逐次選択し、STOPを
+      選んだ時点で打ち切る。max_count 枚に達したら自動終了。chosen には打ち切りSTOPも含める
+      （set_logprob_entropy と厳密整合／環境へは env_action で除去）。
     """
     n = int(valid.sum().item())
     if n == 0:
         return [], logits.new_zeros(())
-    k = max(min_count, 1)
-    k = min(k, max_count, n)
+
+    def pick(masked: torch.Tensor) -> int:
+        if deterministic:
+            return int(masked.argmax().item())
+        return int(torch.distributions.Categorical(logits=masked).sample().item())
+
     avail = valid.clone()
     chosen: list[int] = []
     lp = logits.new_zeros(())
-    for _ in range(k):
+
+    if stop_index < 0:  # 従来経路（固定枚数 / minCount>0）
+        k = min(max(min_count, 1), max_count, n)
+        for _ in range(k):
+            masked = logits.masked_fill(~avail, _NEG)
+            ls = torch.log_softmax(masked, -1)
+            c = pick(masked)
+            lp = lp + ls[c]
+            chosen.append(c)
+            avail = avail.clone()
+            avail[c] = False
+        return chosen, lp
+
+    # STOP対応経路（minCount==0）: STOPは常に選択可能（min_count=0のため整合）
+    real = 0
+    while True:
         masked = logits.masked_fill(~avail, _NEG)
         ls = torch.log_softmax(masked, -1)
-        if deterministic:
-            c = int(masked.argmax().item())
-        else:
-            c = int(torch.distributions.Categorical(logits=masked).sample().item())
+        c = pick(masked)
         lp = lp + ls[c]
         chosen.append(c)
+        if c == stop_index:          # 打ち切り/見送り
+            break
         avail = avail.clone()
         avail[c] = False
+        real += 1
+        if real >= max_count:        # 上限に到達 → STOPを踏まず終了
+            break
+        if int(avail.sum().item()) == 0:  # 実optionを取り尽くした
+            break
     return chosen, lp
 
 
@@ -178,7 +228,9 @@ class NeuralPolicy:
         fo = F.encode_observation(obs_dict)
         b = collate([fo], self.device)
         logits, _ = self.net(b)
+        stop_index = F.stop_index_of(fo)
         chosen, _ = sample_action(logits[0], b.opt_mask[0],
                                   sel["minCount"], sel["maxCount"],
+                                  stop_index=stop_index,
                                   deterministic=self.deterministic)
-        return chosen
+        return env_action(chosen, stop_index)

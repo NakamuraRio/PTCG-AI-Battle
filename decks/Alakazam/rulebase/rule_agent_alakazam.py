@@ -85,6 +85,10 @@ pre_turn_log: list[Log] = []
 current_turn_log: list[Log] = []
 card_counts: defaultdict[int, int] = defaultdict(int)
 serial_set: set[int] = set()
+# Soft Rule-Score Distillation 用の非破壊な計測口。
+# agent() の返り値・既存挙動は変えず、直近決定の全 option score と選択結果を公開する。
+last_option_scores: list[float] = []
+last_option_output: list[int] = []
 
 
 def has_blocking_energy(pokemon: Pokemon) -> bool:
@@ -356,7 +360,7 @@ def op_active_has_blocker(op_state) -> bool:
 
 
 def agent(obs_dict: dict) -> list[int]:
-    global pre_turn_log, current_turn_log
+    global pre_turn_log, current_turn_log, last_option_scores, last_option_output
 
     obs = to_observation_class(obs_dict)
     if obs.select is None:
@@ -1835,4 +1839,6 @@ def agent(obs_dict: dict) -> list[int]:
                 or context not in (SelectContext.TO_BENCH, SelectContext.SETUP_BENCH_POKEMON)):
                 output.append(sorted_scores[i][0])
 
+    last_option_scores = [float(x) for x in scores]
+    last_option_output = list(output)
     return output

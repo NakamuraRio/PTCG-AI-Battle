@@ -1,4 +1,5 @@
 """featurizer のスモーク。実SDK必須なので未取得なら自動スキップ。"""
+import glob
 import os
 import random
 import pytest
@@ -6,13 +7,22 @@ import pytest
 from ptcg_rl.envs import sdk_adapter
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DECK = os.path.join(REPO, "configs", "deck.csv")
+
+
+def _find_deck():
+    """実在する deck.csv を解決（configs/ → decks/<deck>/ の順）。無ければ None。"""
+    cands = [os.path.join(REPO, "configs", "deck.csv")]
+    cands += sorted(glob.glob(os.path.join(REPO, "decks", "*", "deck.csv")))
+    return next((c for c in cands if os.path.exists(c)), None)
+
+
+DECK = _find_deck()
 
 
 def _sdk_ready() -> bool:
     try:
         sdk_adapter.load_sdk()
-        return os.path.exists(DECK)
+        return DECK is not None
     except Exception:
         return False
 
@@ -38,8 +48,13 @@ def test_encode_shapes_consistent_over_game():
         assert fo.global_feats.shape == (F.GLOBAL_DIM,)
         assert fo.entity_cont.shape[1] == F.ENTITY_CONT_DIM
         assert fo.entity_card_ids.shape[0] == fo.entity_cont.shape[0] >= 1
-        assert fo.option_cont.shape == (len(sel["option"]), F.OPTION_CONT_DIM)
-        assert fo.option_type_ids.shape[0] == fo.n_options == len(sel["option"])
+        # minCount==0 の決定では末尾に STOP トークンが1つ付与される（n_real+1）
+        n_real = len(sel["option"])
+        has_stop = int(sel["minCount"]) == 0 and int(sel["maxCount"]) >= 1
+        n_exp = n_real + (1 if has_stop else 0)
+        assert fo.option_cont.shape == (n_exp, F.OPTION_CONT_DIM)
+        assert fo.option_type_ids.shape[0] == fo.n_options == n_exp
+        assert F.stop_index_of(fo) == (n_real if has_stop else -1)
         # cardId は埋め込み範囲内
         assert int(fo.entity_card_ids.max()) < F.NUM_CARD_IDS
         assert int(fo.option_card_ids.max(initial=0)) < F.NUM_CARD_IDS

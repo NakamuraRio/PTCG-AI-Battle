@@ -1,17 +1,27 @@
 """実SDK自己対戦ドライバのスモーク。SDK/デッキ未取得なら自動スキップ。"""
+import glob
 import os
 import pytest
 
 from ptcg_rl.envs import sdk_adapter
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DECK = os.path.join(REPO, "configs", "deck.csv")
+
+
+def _find_deck():
+    """実在する deck.csv を解決（configs/ → decks/<deck>/ の順）。無ければ None。"""
+    cands = [os.path.join(REPO, "configs", "deck.csv")]
+    cands += sorted(glob.glob(os.path.join(REPO, "decks", "*", "deck.csv")))
+    return next((c for c in cands if os.path.exists(c)), None)
+
+
+DECK = _find_deck()
 
 
 def _sdk_ready() -> bool:
     try:
         sdk_adapter.load_sdk()
-        return os.path.exists(DECK)
+        return DECK is not None
     except Exception:
         return False
 

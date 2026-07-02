@@ -1,6 +1,65 @@
 # 学習操作リファレンス
 
-学習の実行・再開・監視・分析に関するコマンドと指標の説明。
+学習・評価・監視・提出のコマンド集。**このファイルは「今動く最新コマンドだけ」を載せる**（過去の履歴・経緯は README / [PROGRESS.md](PROGRESS.md) / git log を参照）。最終更新: 2026-07-02。
+
+デッキ中心レイアウト: 成果物は `decks/<DECK>/{models,replays/<RUN>,runs/<RUN>}` にまとまる。多くは `make <target> DECK=<デッキ名>` で呼ぶ。Makefile の全ターゲットは `grep '##' Makefile` で一覧できる。
+
+---
+
+## 現状スナップショット（2026-07-02）
+
+**本命ライン = Soft Distillation v3**（`src/ptcg_rl/soft_distill_v3/`, 旧BC/PPOと完全分離）。
+
+| 項目 | 値 |
+|---|---|
+| 教師(rule-base本体) | フーディン vs サンプル4種 **総合58%**（drag32 / iono52 / luca63 / abom86） |
+| **BC v3（Soft Distill）** | **平均51.8%**（luca65/iono42/drag23/abom77）= 教師の89%。`bc_soft_distill_v3.pt` |
+| v3 PPO（BC v3→自己対戦RL） | 学習中。`soft_ppo_best.pt` / `soft_ppo_latest.pt`。教師超え(58%+)を狙う |
+| 旧ライン（v2, 非推奨） | PointerActorCritic。BC v2=19.8%、PPO 4M step でピーク0.42→最終0.23（不安定） |
+
+**方針**: ゼロPPOはルールベースに勝てず、v2 BCも特徴量の情報天井(top1≈86%)で頭打ち。→ **v3 = rule-base の全option scoreを soft蒸留＋History GRU で履歴を観測化**し天井を突破（詳細は PROGRESS.md）。以降のワークフローは v3 を主に記述する。
+
+---
+
+## v3 Soft Distillation ワークフロー（本命・現行）
+
+```bash
+# 1) 教師データ生成（rule-base の option score 付き。data/expert_soft_v3/ に分離保存）
+make gen-soft-expert DECK=Alakazam GAMES=3000
+
+# 2) BC v3 学習（GPU背景）→ decks/<DECK>/models/bc_soft_distill_v3.pt
+make bc-soft-bg DECK=Alakazam
+tail -f decks/Alakazam/train_soft_v3.log
+
+# 3) BC v3 評価（4相手×100戦, 日本語テーブル）
+make eval-soft DECK=Alakazam GAMES=100 OUT=results/alakazam_soft_v3.json
+
+# 4) v3 PPO（BC v3で初期化＋KLアンカー, 自己対戦0.4:ルールベース0.6）
+make soft-ppo-bg DECK=Alakazam STEPS=2000000          # 新規
+make soft-ppo-bg DECK=Alakazam INIT=decks/Alakazam/models/soft_ppo_latest.pt  # 続きから
+tail -f decks/Alakazam/train_soft_ppo.log
+
+# 5) v3 PPO 評価（ベスト重み）
+make eval-soft DECK=Alakazam GAMES=100 \
+    CHECKPOINT=decks/Alakazam/models/soft_ppo_best.pt OUT=results/alakazam_soft_ppo.json
+```
+
+- v3のアーキ・次元は checkpoint に内包されるため `--hidden` 等の指定は不要。
+- セッション名: BC=`ptcg-softbc-<DECK>`、PPO=`ptcg-softppo-<DECK>`。
+- TBタグは旧PPOと整合済（`1_成績/勝率(平均_vs_ルールベース4種)` 等）→ 旧PPO runと同一グラフで比較可。
+
+---
+
+## 旧ライン（v2 PointerActorCritic, 非推奨）
+
+BC温め（DAgger+MARWIL）→ PPO(KLアンカー)。v3が上回ったため参考のみ。
+
+```bash
+make gen-expert DECK=Alakazam GAMES=3000
+make bc-dagger DECK=Alakazam ITERS=4 GAMES=400 PTEACHER=0.25 MARWIL=0.5   # → bc_init.pt
+make bcrl-bg DECK=Alakazam RUN=pfsp_bcrl STEPS=2000000                    # BC→PPO
+make eval DECK=Alakazam AGENT=policy CHECKPOINT=decks/Alakazam/models/policy_latest.pt
+```
 
 ---
 
@@ -8,71 +67,39 @@
 
 | やりたいこと | コマンド |
 |---|---|
-| 新規学習をバックグラウンドで開始 | `make selfplay-bg DECK=Alakazam STEPS=2000000` |
-| 学習を追加で再開する | `make selfplay-resume-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000` |
+| **[v3] BC学習（背景）** | `make bc-soft-bg DECK=Alakazam` |
+| **[v3] BC/PPO評価** | `make eval-soft DECK=Alakazam GAMES=100 CHECKPOINT=<...>.pt OUT=<...>.json` |
+| **[v3] PPO学習（背景）** | `make soft-ppo-bg DECK=Alakazam STEPS=2000000`（続行は `INIT=<...>_latest.pt`） |
+| [v2] 新規学習をバックグラウンド開始 | `make selfplay-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000` |
+| 学習を追加再開（増分ステップ） | `make selfplay-resume-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000` |
 | 学習セッションに再接続 | `make attach DECK=Alakazam RUN=pfsp_256` |
 | セッションから抜ける（学習は継続） | `Ctrl-a → d` |
 | ログをリアルタイムで見る | `tail -f decks/Alakazam/train.log` |
-| 現時点の実力を評価する | `make eval-policy DECK=Alakazam` |
-| ルールベース4種＋ミラーのリプレイを一括生成 | `make replay-all DECK=Alakazam` |
-| 特定の相手とのリプレイを生成 | `make replay DECK=Alakazam OPP=ionos` |
-| 最新リプレイをテキストで要約 | `make show DECK=Alakazam` |
-| 特定 run のリプレイを確認 | `make show DECK=Alakazam RUN=pfsp_256` |
-| TensorBoard をバックグラウンドで起動 | `make tb-bg` |
-| TensorBoard に接続 | ブラウザで `http://localhost:6006` |
-| 残りステップ数を確認 | `python3 -c "import torch; d=torch.load('decks/Alakazam/models/resume_latest.pt',map_location='cpu'); print(d['global_step'],'steps完了')"` |
-
----
-
-## 現在の設定（configs/ppo_selfplay.yaml）
-
-```yaml
-policy:
-  hidden_dim: 256      # ← 128から拡張（2026-06-23）
-  card_emb: 64         # ← 32から拡張（2026-06-23）
-
-ppo:
-  games_per_iter: 64   # ← 32から拡張（1反復のデータ量を2倍）
-  ent_coef: 0.003      # ← 0.01から削減（エントロピー過剰を抑制）
-  lr: 3.0e-4
-
-league:
-  enabled: true        # PFSP有効
-  self_play_ratio: 0.7 # 7割自己対戦・3割ルールベース
-  alpha: 0.5           # 苦手相手への集中度（1.0は過集中）
-  eps: 0.1
-  opponents:
-    rule_based: true
-```
+| 残りステップ数を確認 | （下記「step数の確認」） |
+| チェックポイントの実力を評価 | `make eval AGENT=policy DECK=Alakazam` |
+| ルールベース土台の実力を評価 | `make eval AGENT=rulebase DECK=Alakazam` |
+| リプレイを一括生成（4種+ミラー） | `make replay-all DECK=Alakazam` |
+| 特定の相手とのリプレイ | `make replay DECK=Alakazam OPP=dragapult` |
+| 最新リプレイをテキスト要約 | `make show DECK=Alakazam` |
+| TensorBoard を起動 | `make tb-bg` → ブラウザで `http://localhost:6006` |
+| 提出zipを生成 | `make submit DECK=Alakazam VER=v1 NAME=ppo-selfplay` |
 
 ---
 
 ## 学習の開始・再開
 
-### 新規学習（ゼロから）
-
-アーキテクチャを変更した場合は必ずゼロから開始する。`RUN` は手法の識別名で、TensorBoard での比較に使う。
+`RUN` は手法の識別名（TensorBoard の run 比較・screen セッション名に反映）。省略時はスクリプトが config から自動命名する。`STEPS` は **総ステップ**（新規）または **追加ステップ**（再開）。
 
 ```bash
+# 新規（ゼロから）。アーキテクチャを変えたら必ず新規で始める
 make selfplay-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000
-```
 
-### 追加学習（resume_latest.pt から続き）
-
-`STEPS` は「追加で何ステップか」（絶対値ではなく増分）。
-
-```bash
+# 追加学習（resume_latest.pt から同じ曲線を継続。STEPS=増分）
 make selfplay-resume-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000
-```
 
-### 現在の step 数を確認
-
-```bash
-python3 -c "
-import torch
-d = torch.load('decks/Alakazam/models/resume_latest.pt', map_location='cpu')
-print(f'完了 {d[\"global_step\"]:,} steps')
-"
+# PBRS（報酬整形）版。ログは train_pbrs.log に分離
+make selfplay-pbrs-bg DECK=Alakazam RUN=pbrs STEPS=2000000
+make selfplay-pbrs-resume-bg DECK=Alakazam RUN=pbrs STEPS=2000000
 ```
 
 ### 別デッキを学習する
@@ -83,124 +110,121 @@ mkdir -p decks/<デッキ名>
 make selfplay-bg DECK=<デッキ名> STEPS=2000000
 ```
 
----
-
-## バックグラウンド実行（screen）
-
-`selfplay-bg` / `selfplay-resume-bg` は `screen` セッション内で動くため、SSH 切断後も学習が継続される。
+### step 数の確認
 
 ```bash
-# セッション一覧
-screen -ls
-
-# セッションに再接続（RUN を指定した場合はセッション名に RUN が含まれる）
-make attach DECK=Alakazam RUN=pfsp_256
-# または直接:
-screen -r ptcg-Alakazam-pfsp_256
-
-# セッションから抜ける（学習は止まらない）
-Ctrl-a → d
-
-# 学習をグレースフルに停止（現イテレーション完了後にチェックポイント保存して終了）
-screen -S ptcg-Alakazam-pfsp_256 -X stuff $'\003'
+.venv/bin/python -c "import torch; d=torch.load('decks/Alakazam/models/resume_latest.pt',map_location='cpu'); print(f'完了 {d[\"global_step\"]:,} steps / 更新{d[\"updates\"]}回')"
 ```
 
 ---
 
-## ログの確認
+## バックグラウンド運用（screen）
 
-### テキストログ（リアルタイム）
+`*-bg` 系は `screen` 内で動くため SSH 切断後も学習が続く。
+
+```bash
+screen -ls                                   # セッション一覧
+make attach DECK=Alakazam RUN=pfsp_256       # 再接続（= screen -r ptcg-Alakazam-pfsp_256）
+# Ctrl-a → d                                 # デタッチ（学習は止まらない）
+screen -S ptcg-Alakazam-pfsp_256 -X stuff $'\003'   # グレースフル停止（保存して終了）
+```
+
+セッション名の規則: `ptcg-<DECK>-<RUN>`（PBRSは `ptcg-pbrs-<DECK>-<RUN>`、TensorBoardは `ptcg-tb`）。
+
+---
+
+## 監視
+
+### ログの読み方
 
 ```bash
 tail -f decks/Alakazam/train.log
 ```
 
-出力例：
 ```
-[反復] step 6500000 更新1200 | ターン17.2 方策損失-0.0031 価値損失0.0472 エントロピー0.855 KL0.0105
-[評価] step 6520000 | 平均勝率0.30 μ384 [mega:0.50 iono:0.20 drag:0.10 mega:0.40] | リプレイ=...
+[反復] step 8695714 更新952 | ターン17.2 方策損失0.0023 価値損失0.0388 エントロピー0.906 KL0.0180
+[評価] step 8520000 | 平均勝率0.30 μ384 [mega:0.50 iono:0.20 drag:0.10 mega:0.40] | リプレイ=...
 ```
 
-#### `[反復]` 行
-
-| 項目 | 意味 | 健全な状態 |
+| 項目 | 意味 | 健全な目安 |
 |---|---|---|
 | `step` | 累計決定数 | 単調増加 |
-| `エントロピー` | 行動のばらつき | 学習が進むと低下（目標: 0.5〜0.7） |
-| `価値損失` | 勝敗予測の誤差 | 学習初期は高く、徐々に低下 |
-| `KL` | 更新前後の方策変化量 | 0.01〜0.05 が目安 |
+| `エントロピー` | 行動のばらつき | 進むと低下（目標0.5〜0.7。現状0.9台で高止まり＝課題） |
+| `価値損失` | 勝敗予測の誤差 | 徐々に低下 |
+| `KL` | 更新前後の方策変化 | 0.01〜0.05 |
+| `平均勝率` | ルールベース4種への平均（評価行） | 高いほど良い |
+| `μ` | TrueSkill スキル推定（**本命指標**） | 持続的な上昇を信頼 |
 
-#### `[評価]` 行
+### TensorBoard ダッシュボード
 
-| 項目 | 意味 |
+```bash
+make tb-bg     # → http://localhost:6006
+```
+
+`--logdir decks` で全デッキ・全 run を一括比較。`Filter runs` に `Alakazam/` を入れると同デッキ内比較。
+
+| グループ | 見るべきメトリクス |
 |---|---|
-| `平均勝率` | ルールベース4種への平均勝率 |
-| `μ` | TrueSkill スキル推定値（**本命指標**） |
-| `mega / iono / drag` | 各ルールベースへの個別勝率（10試合サンプルのため高分散） |
+| `1_成績` | `TrueSkill μ`（本命）/ `サイド取得数_平均`。右肩上がりの持続が成長 |
+| `3_行動タイプ比率` | `END` が50%+なら有効行動を学べていない。`ATTACK` 上昇は正常 |
+| `4_学習PPO` | `entropy` 急落→探索崩壊 / `approx_KL` 0.1超続き→lr過大 |
+| `5_その他/PFSP勝率EMA_*` | 各ルールベースEMA勝率。0.3〜0.6 収束で均衡 |
 
----
+### μ の読み方
 
-## TrueSkill μ の読み方
-
-**μ は評価を積み重ねるほど収束する**。初期は高くぶれやすく、100 回以上蓄積されると安定する。
-
-| μ の目安 | 意味 |
+| μ 目安 | 意味 |
 |---|---|
 | 600 | 初期値（未評価） |
 | 500〜600 | ルールベースの一部と互角 |
-| 400〜500 | ルールベースに平均 30〜40% 程度勝てる |
-| 383〜390 | **現在の Alakazam pfsp_256**（平均 28〜30% 勝率） |
-| 375 | 純粋自己対戦 2M steps の水準 |
+| 400〜500 | ルールベースに平均30〜40%勝てる |
+| 〜390 | 現状の Alakazam pfsp_256（劣勢） |
 
-**μ の単発スパイクはノイズ**（10 試合サンプルの分散）。複数評価にわたる持続的な上昇だけを信頼する。
+単発スパイクは10試合サンプルのノイズ。複数評価にわたる持続的上昇だけを信頼する。
 
 ---
 
-## TensorBoard（グラフ）
+## 評価
+
+チェックポイント評価とルールベース評価は **`make eval` の統一窓口** で切り替える。`AGENT=policy`（既定）で学習チェックポイント、`AGENT=rulebase` でルールベース土台を、いずれもサンプルルールベース4種と対戦させて勝率を測る。`GAMES` 既定は policy=40 / rulebase=100。
 
 ```bash
-make tb-bg    # バックグラウンドで起動
-# → http://localhost:6006
+# 学習チェックポイントの評価（既定: policy_latest.pt）
+make eval DECK=Alakazam                          # AGENT=policy が既定
+make eval DECK=Alakazam GAMES=80                 # 試合数を増やして精度UP
+make eval DECK=Alakazam CHECKPOINT=decks/Alakazam/models/policy_step_08000000.pt
+
+# ルールベース土台の評価（チェックポイント不要）
+make eval AGENT=rulebase DECK=Alakazam           # 4種 各100戦
+make eval AGENT=rulebase DECK=Alakazam GAMES=30 OUT=results/alakazam_rule_vs_rule.json
 ```
 
-`--logdir decks` で全デッキ・全 run を一括比較できる。`Filter runs` で `Alakazam/` を絞り込むと同デッキ内の run 比較ができる。
-
-#### グループ構成
-
-**`1_成績`** — 最優先で見る
-
-| メトリクス | 説明 |
-|---|---|
-| `TrueSkill μ` | **本命指標**。右上がりの持続が成長の証拠 |
-| `勝率(vs ランダム)` | 早期に飽和するので参考程度 |
-| `サイド取得数_平均` | 高いほど優勢に戦えている |
-
-**`3_行動タイプ比率`** — 打ち回しの健全性チェック
-
-`END` が 50%+ なら有効行動を学べていないサイン。`ATTACK` が上昇していれば正常。
-
-**`4_学習PPO`** — 異常検知
-
-| メトリクス | 異常の目安 |
-|---|---|
-| `entropy` | 急激にゼロ → 探索崩壊 |
-| `approx_KL` | 0.1 超え続き → lr が高すぎ |
-
-**`5_その他/PFSP勝率EMA_*`** — PFSP の均衡確認
-
-各ルールベースとの EMA 勝率。0.3〜0.6 に収束していれば均衡が取れている。
+- `AGENT=policy`: 起動ログの `アーキテクチャ : hidden=256, card_emb=64` を必ず確認（学習時と不一致だとランダム同等の結果になる）。
+- `AGENT=rulebase`: cgエンジン上で実戦と同一ロジックの試合を回す（400戦≈20秒）。`decks/<DECK>/rulebase/rule_agent_*.py` を読む。
+- 有効な相手名: `dragapult` / `ionos` / `mega_lucario` / `mega_abomasnow`。相手を絞るときは直接 `scripts/eval_rulebase.py --opponents dragapult,ionos` を呼ぶ。
 
 ---
 
-## run 名（RUN）によるバージョン管理
+## 対戦リプレイ
 
-| RUN 省略時の自動名 | 条件 |
-|---|---|
-| `selfplay` | league.enabled: false |
-| `pfsp` | league.enabled: true |
-| `kl_reg` | bc_checkpoint 設定済み |
+```bash
+make replay-all DECK=Alakazam                  # 4種+ミラーを一括生成
+make replay DECK=Alakazam OPP=dragapult        # OPP=self|random|mega_lucario|ionos|dragapult|mega_abomasnow
+make show DECK=Alakazam                         # 直近リプレイをCLI要約
+make show DECK=Alakazam RUN=pfsp_256            # 特定 run に絞り込み
+```
 
-RUN を明示するとセッション名にも反映される（例: `ptcg-Alakazam-pfsp_256`）。TensorBoard ログとリプレイは run ごとに分離。チェックポイントは run 間で共有。
+HTML は `decks/Alakazam/replays/` に生成。`step_*.json` は公式フォーマットなので Kaggle の **Agents → Open Visualizer** にそのままアップして再生できる。
+
+---
+
+## 提出
+
+```bash
+make submit DECK=Alakazam VER=v1 NAME=ppo-selfplay                 # policy_latest.pt を同梱
+make submit DECK=Alakazam VER=v1 NAME=ppo MODEL=decks/Alakazam/models/policy_step_08000000.pt
+```
+
+`submissions/<VER>_<NAME>.zip` が生成される（例: `submissions/v1_ppo-selfplay.zip`。main.py + deck.csv + SDK を同梱）。
 
 ---
 
@@ -208,150 +232,54 @@ RUN を明示するとセッション名にも反映される（例: `ptcg-Alaka
 
 | ファイル | 内容 | 用途 |
 |---|---|---|
-| `decks/Alakazam/models/resume_latest.pt` | 重み + optimizer + step 数 | `--resume` で完全復元（再開はこれを使う） |
-| `decks/Alakazam/models/policy_latest.pt` | 重みのみ | 評価・提出用 |
-| `decks/Alakazam/models/policy_step_XXXXXXXX.pt` | 各評価時点のスナップショット | ロールバック・比較用 |
+| `decks/<DECK>/models/resume_latest.pt` | 重み + optimizer + step | `--resume` で完全復元（再開はこれ） |
+| `decks/<DECK>/models/policy_latest.pt` | 重みのみ | 評価・提出用 |
+| `decks/<DECK>/models/policy_step_XXXXXXXX.pt` | 各評価時点のスナップショット | ロールバック・比較 |
 
-チェックポイントは `eval_every`（デフォルト: 5 更新）ごとに自動保存される。
-
-**注意**: `hidden_dim` / `card_emb` を変更すると旧チェックポイントはロードできない。ゼロからやり直しになる。
+`eval_every`（既定5更新）ごとに自動保存。`hidden_dim`/`card_emb` を変えると旧チェックポイントはロード不可（新規学習になる）。
 
 ---
 
-## 対戦リプレイの生成・確認
+## 現在の設定（configs/ppo_selfplay.yaml）
 
-### リプレイ一括生成（ルールベース4種 + ミラー）
-
-```bash
-make replay-all DECK=Alakazam
+```yaml
+policy:   { hidden_dim: 256, card_emb: 64 }
+ppo:      { games_per_iter: 64, ent_coef: 0.003, lr: 3.0e-4, eval_every: 5 }
+league:   { enabled: true, self_play_ratio: 0.7, alpha: 0.5, eps: 0.1, rule_based: true }
 ```
 
-`decks/Alakazam/replays/` に各対戦相手との HTML が生成される。ブラウザで開くと公式 cabt ビジュアライザで再生できる。
+- `self_play_ratio: 0.7` … 7割自己対戦でポジティブ信号を確保、3割ルールベース
+- `alpha: 0.5` … 苦手相手への集中度（1.0は過集中で停滞）
+- PBRS版は `configs/ppo_pbrs.yaml`（`gamma: 0.997`, `ent_coef: 0.01`）、BC温め用は `configs/il_pretrain.yaml`
 
-### 特定の相手とのリプレイ
+### チューニングの勘所
 
-```bash
-make replay DECK=Alakazam OPP=mega_lucario     # 最も勝率の高い相手
-make replay DECK=Alakazam OPP=ionos            # 最も苦手な相手
-make replay DECK=Alakazam OPP=dragapult
-make replay DECK=Alakazam OPP=mega_abomasnow
-make replay DECK=Alakazam OPP=self             # ミラー（自己対戦）
-```
-
-### テキスト要約（ブラウザ不要）
-
-```bash
-make show DECK=Alakazam              # 全 run から直近のリプレイ
-make show DECK=Alakazam RUN=pfsp_256 # 特定 run のリプレイ
-```
-
-### Kaggle 公式ビューアで再生
-
-`decks/Alakazam/replays/step_*.json` は公式フォーマットなので、Kaggle リーダーボードの **Agents → Open Visualizer** にそのままアップロードして再生できる。
+| 症状 | 対処 |
+|---|---|
+| μ が動かない / entropy 0.9+ で高止まり | `self_play_ratio` を上げ序盤の正信号を確保。`alpha` を下げ苦手集中を緩和 |
+| mega系には勝てるが iono/drag に勝てない | 追加学習。`alpha` を 0.7 に戻して苦手へ集中 |
+| entropy が 0.5 以下に急落（探索崩壊） | `ent_coef` を 0.005〜0.01 に増加 |
+| approx_KL が 0.1 を超え続ける | `lr` を下げる |
 
 ---
 
-## ポリシー評価
+## セットアップ・スモーク
 
 ```bash
-# ルールベース4種に対する勝率を計測
-make eval-policy DECK=Alakazam
-
-# 試合数を増やして精度を上げる
-make eval-policy DECK=Alakazam GAMES=80
-
-# 特定のチェックポイントを指定
-make eval-policy DECK=Alakazam CHECKPOINT=decks/Alakazam/models/policy_step_06500000.pt
+make setup            # venv作成 + 依存導入 + editable install
+make test             # 全テスト（dummy_env でグリーン）
+make setup-opponents  # 公式サンプルエージェントを opponents/ に展開（評価・PFSPに必須）
+make train            # PPO配線スモーク（dummy環境, 4000step）
+make il               # BC温めスモーク（dummy環境）
+make arena            # ベースライン対戦 + rating スモーク
 ```
-
-**注意**: `hidden_dim` / `card_emb` が学習時と違う場合はエラーになる（旧チェックポイントを新アーキテクチャの eval で評価しようとする場合など）。その場合は `--hidden-dim 128 --card-emb 32` のように明示する。
 
 ---
 
-## 学習フロー（ロードマップ）
+## よくあるエラー
 
-### フェーズ 0: セットアップ確認
-
-```bash
-ls decks/Alakazam/deck.csv           # デッキ CSV
-ls opponents/mega_lucario/main.py    # ルールベースエージェント（PFSP必須）
-```
-
-### フェーズ 1: ゼロから PFSP 学習（現在の推奨設定）
-
-`configs/ppo_selfplay.yaml` が最新設定（hidden=256, card_emb=64, league.enabled=true）になっていることを確認してから：
-
-```bash
-make selfplay-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000
-```
-
-### フェーズ 2: 追加学習
-
-```bash
-make selfplay-resume-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000
-```
-
-### μ の目標値と次のアクション
-
-| 現在の μ | 状態 | 次のアクション |
-|---|---|---|
-| 〜390 | iono / drag に勝てない | 追加学習（2M steps） or alpha/self_play_ratio 調整 |
-| 400〜500 | 一部ルールベースに互角 | 提出 + さらに継続 |
-| 500〜600 | 全ルールベースと互角 | 提出。新デッキ検討 |
-
----
-
-## PFSP のパラメータ調整ガイド
-
-| 症状 | 原因 | 対処 |
-|---|---|---|
-| μ が全く動かない（エントロピー 0.9+） | iono/drag に負け続け勾配がゼロ | `self_play_ratio: 0.7`・`alpha: 0.5` に緩和 |
-| mega系には勝てるが iono/drag に勝てない | PFSP の重みが適切でも学習困難 | 追加学習。`alpha` を 0.7 に戻して集中 |
-| μ が一時スパイク後に下落 | TrueSkill の収束（正常） | 実際の勝率トレンドを見る（μではなく平均勝率） |
-| エントロピーが 0.5 以下に急落 | 探索崩壊 | `ent_coef` を 0.005〜0.01 に増加 |
-
----
-
-## よくあるエラーと対処
-
-### `KeyError: 2`（学習中断）
-
-```
-wins[winner] += 1
-KeyError: 2
-```
-
-ゲームがタイムアウトや想定外の状態で終了し、`g.winner()` が `{-1, 0, 1}` 以外を返した。**修正済み（2026-06-23）**。古いコードの場合は `src/ptcg_rl/training/ppo_ptcg.py` を最新版に更新する。
-
-### `eval-policy` の結果が 3% 程度（ランダム同等）
-
-`hidden_dim` が学習時と違うまま評価している。`configs/ppo_selfplay.yaml` の値を確認し、正しいアーキテクチャで評価されているかを起動ログで確認する：
-
-```
-アーキテクチャ  : hidden=256, card_emb=64  (from configs/ppo_selfplay.yaml)
-```
-
-この行が `hidden=128` になっていたら、config が古いまま。
-
-### `tail -f` でログが流れない
-
-2つの原因がある：
-
-1. **学習が完了している**: ログ末尾に `学習完了。保存先 ->` があれば正常終了。`make selfplay-resume-bg` で再開する。
-2. **Python のバッファリング**: Makefile に `-u` フラグがついているか確認（`python -u scripts/...`）。
-
----
-
-## 学習履歴（Alakazam）
-
-| run 名 | steps | hidden | μ（収束値） | mega 勝率 | iono 勝率 | drag 勝率 | 備考 |
-|---|---|---|---|---|---|---|---|
-| selfplay | 2M | 128 | 375 | 30〜40% | 0〜10% | 0〜20% | 純粋自己対戦。局所最適に収束 |
-| pfsp | +4M | 128 | 378 | ~49% | ~13% | ~16% | PFSP 有効化。mega 系を攻略 |
-| pfsp_256 | +6M | 256 | 383〜396 | ~41% | ~12% | ~16% | アーキテクチャ拡張。改善傾向あり |
-
-**教訓**:
-- `alpha=1.0` は iono/drag への過集中を招き学習が停滞する → `alpha=0.5` が安定
-- `self_play_ratio=0.5` → `0.7` 変更で序盤の正の学習信号を確保
-- `ent_coef=0.01` は 3M steps 後も entropy=0.9 を維持してしまう → `0.003` が適切
-- `hidden=128` は 1267 種カードゲームには容量不足。`256` 以上を推奨
+| 症状 | 原因 / 対処 |
+|---|---|
+| `make eval`(policy) の勝率が3%程度（ランダム同等） | 評価アーキが学習時と不一致。起動ログの `hidden=256, card_emb=64` を確認 |
+| `tail -f` でログが流れない | ログ末尾に `学習完了。保存先 ->` があれば正常終了 → `selfplay-resume-bg` で再開。なければバッファリング（Makefileは `python -u` 済み） |
+| 評価で対戦相手が0件 | `opponents/` 未展開 → `make setup-opponents` |

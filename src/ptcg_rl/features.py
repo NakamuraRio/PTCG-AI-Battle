@@ -19,11 +19,24 @@ from .envs import sdk_adapter
 
 # --- 定数 ---
 NUM_CARD_IDS = 1268        # cardId 1..1267 + 0(none/pad)
-NUM_OPTION_TYPES = 17      # OptionType 0..16
+# OptionType 0..16 に加え、合成の STOP（選択終了/見送り）トークンを 17 に予約する。
+# minCount==0 の可変枚数(0..N)決定でのみ選択肢末尾に付与し、方策が「何も選ばない/
+# ここで打ち切る」を明示的に表現・学習できるようにする（推論時の枚数強制バグの解消）。
+STOP_OPTION_TYPE = 17
+NUM_OPTION_TYPES = 18      # OptionType 0..16 + STOP(17)
 NUM_ENERGY_TYPES = 12      # EnergyType 0..11
 NUM_CARD_TYPES = 7         # CardType 0..6
 _ZONES = ("active", "bench", "hand", "discard")
 NUM_ZONES = len(_ZONES)
+
+# --- ルールベース由来の派生特徴に使うカードID（Alakazamライン / ドラパルト判定） ---
+# 学生方策はメモリレスなので、rule-base が永続ログから得ている高信号を obs だけから
+# 近似計算して global 特徴に注入する（[[il-rl-plan]] Phase0.5）。
+_PSY_LINE_IDS = {741, 742, 743}          # Abra / Kadabra / Alakazam
+_ALAKAZAM_ID = 743
+_DRAGAPULT_MARKER_IDS = {119, 120, 121, 235}  # Dreepy / Drakloak / Dragapult ex / Budew
+_WATCHTOWER_ID = 1256                    # Team Rocket's Watchtower（ドラパルト系の指標）
+_DECKOUT_RISK_THRESHOLD = 8
 
 
 def _norm(x: float, scale: float) -> float:
@@ -89,8 +102,52 @@ def _entity_feats(card: dict, zone: str, is_mine: bool, is_pokemon: bool,
 
 # ---------- グローバル特徴 ----------
 # turn,turnActionCount, firstPlayer==me, 各フラグ4, prize me/opp, deck me/opp,
-# hand me/opp, bench me/opp, stadium有無
-GLOBAL_DIM = 2 + 1 + 4 + 2 + 2 + 2 + 2 + 1
+# hand me/opp, bench me/opp, stadium有無, + rule-base派生4
+#   (相手ドラパルト系フラグ, deck-out risk, ライン上に超エネ有無, Alakazam攻撃可能近似)
+_DERIVED_DIM = 4
+GLOBAL_DIM = 2 + 1 + 4 + 2 + 2 + 2 + 2 + 1 + _DERIVED_DIM
+
+
+def _field_pokemon(player_state: dict) -> list[dict]:
+    """active + bench の非Noneポケモン dict を返す。"""
+    out: list[dict] = []
+    for z in ("active", "bench"):
+        for p in (player_state.get(z) or []):
+            if p:
+                out.append(p)
+    return out
+
+
+def _derived_feats(cur: dict, me: int) -> list[float]:
+    """rule-base が永続ログで得ている高信号を obs だけからメモリレス近似する。"""
+    opp = 1 - me
+    P = cur["players"]
+    # ① 相手アーキ近似: 場にドラパルトライン/スボミー、または Watchtower stadium
+    opp_field = _field_pokemon(P[opp])
+    vs_dragapult = any(int(p.get("id", 0)) in _DRAGAPULT_MARKER_IDS for p in opp_field)
+    if not vs_dragapult:
+        for s in (cur.get("stadium") or []):
+            if int(s.get("id", 0)) == _WATCHTOWER_ID:
+                vs_dragapult = True
+                break
+    # ② deck-out risk: 自分の山札が閾値以下
+    deckout_risk = P[me].get("deckCount", 60) <= _DECKOUT_RISK_THRESHOLD
+    # ③/④ 自ライン上のエネ状況（このデッキは超エネを超ラインにしか付けない前提の近似）
+    my_field = _field_pokemon(P[me])
+    line_has_energy = any(
+        int(p.get("id", 0)) in _PSY_LINE_IDS and len(p.get("energies") or []) >= 1
+        for p in my_field
+    )
+    alakazam_can_attack = any(
+        int(p.get("id", 0)) == _ALAKAZAM_ID and len(p.get("energies") or []) >= 1
+        for p in my_field
+    )
+    return [
+        1.0 if vs_dragapult else 0.0,
+        1.0 if deckout_risk else 0.0,
+        1.0 if line_has_energy else 0.0,
+        1.0 if alakazam_can_attack else 0.0,
+    ]
 
 
 def _global_feats(cur: dict, me: int) -> list[float]:
@@ -111,6 +168,7 @@ def _global_feats(cur: dict, me: int) -> list[float]:
     g.append(_norm(len(P[me].get("bench") or []), 8.0))
     g.append(_norm(len(P[opp].get("bench") or []), 8.0))
     g.append(1.0 if (cur.get("stadium") or []) else 0.0)
+    g += _derived_feats(cur, me)
     return g
 
 
@@ -205,6 +263,14 @@ def encode_observation(obs_dict: dict) -> FeaturizedObs:
     opt_cid = [sdk_adapter.option_card_id(o, cur, me) for o in opts]
     opt_cont = [_option_feats(o, cur, me, sel) for o in opts]
 
+    # minCount==0（0..maxCount 枚の可変選択）には STOP トークンを末尾に付与する。
+    # これにより「見送り(空選択)」「maxCount 未満で打ち切り」を方策が指せるようになる。
+    # STOP は実 option ではないため、環境へ渡す前に必ず除去する（stop_index_of 参照）。
+    if int(sel.get("minCount", 1)) == 0 and int(sel.get("maxCount", 1)) >= 1:
+        opt_type.append(STOP_OPTION_TYPE)
+        opt_cid.append(0)
+        opt_cont.append([0.0] * OPTION_CONT_DIM)
+
     return FeaturizedObs(
         entity_card_ids=np.asarray(ent_ids, dtype=np.int64),
         entity_cont=np.asarray(ent_cont, dtype=np.float32),
@@ -213,3 +279,14 @@ def encode_observation(obs_dict: dict) -> FeaturizedObs:
         option_card_ids=np.asarray(opt_cid, dtype=np.int64),
         option_cont=np.asarray(opt_cont, dtype=np.float32),
     )
+
+
+def stop_index_of(fo: FeaturizedObs) -> int:
+    """FeaturizedObs に STOP トークンが付与されていればその option index、無ければ -1。
+
+    STOP は encode_observation が minCount==0 決定の末尾にのみ付ける（→ 常に最終index）。
+    """
+    ot = fo.option_type_ids
+    if ot.shape[0] and int(ot[-1]) == STOP_OPTION_TYPE:
+        return int(ot.shape[0] - 1)
+    return -1

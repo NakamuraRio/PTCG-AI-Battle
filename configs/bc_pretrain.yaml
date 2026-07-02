@@ -1,0 +1,25 @@
+# 行動クローン(BC) 設定 — rule-base 教師で PointerActorCritic を温める（実環境）
+# 出力 bc_init.pt は train_selfplay の --init / --bc-checkpoint にそのまま渡せる。
+seed: 42
+device: auto
+
+# 本番 PPO（configs/ppo_selfplay.yaml）と次元を一致させること（不一致だとロード不可）
+policy:
+  hidden_dim: 256
+  card_emb: 64
+
+bc:
+  expert_glob: "data/expert/Alakazam/shard_*.pt"  # gen_expert_data.py の出力
+  epochs: 15
+  batch_size: 256
+  lr: 1.0e-3
+  vf_coef: 0.5          # 価値損失の係数（critic も温める）
+  val_split: 0.1
+  marwil_beta: 0.5      # MARWILアドバンテージ重み（0=純BC / >0で勝ち筋を強く模倣し教師超え）
+
+# DAgger（scripts/train_bc_dagger.py）反復設定
+dagger:
+  iters: 4              # 反復数（iter0=既存BC）
+  games: 400            # 反復ごとのロールイン生成ゲーム数
+  p_teacher: 0.25       # 実行手に教師を使う確率（残りは現方策でロールイン）
+  epsilon: 0.05         # ロールイン中の一様ランダム率

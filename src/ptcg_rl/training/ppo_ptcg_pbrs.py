@@ -27,7 +27,7 @@ from dataclasses import dataclass
 import torch
 
 from .. import features as F
-from ..agents.pointer_policy import collate, sample_action
+from ..agents.pointer_policy import collate, sample_action, env_action
 from ..envs import PTCGGame
 from .ppo_ptcg import PPOPTCGTrainer, Transition
 
@@ -73,12 +73,14 @@ class PPOPTCGTrainerPBRS(PPOPTCGTrainer):
             b = collate([fo], self.device)
             logits, value = self.net(b)
             min_cnt = int(sel["minCount"]); max_cnt = int(sel["maxCount"])
-            chosen, lp = sample_action(logits[0], b.opt_mask[0], min_cnt, max_cnt)
+            stop_index = F.stop_index_of(fo)
+            chosen, lp = sample_action(logits[0], b.opt_mask[0], min_cnt, max_cnt,
+                                       stop_index=stop_index)
             bufs[p].append(TransitionPBRS(
                 fo=fo, chosen=chosen, logp=float(lp), value=float(value[0]),
                 min_count=min_cnt, max_count=max_cnt,
             ))
-            obs = g.step(chosen); steps += 1
+            obs = g.step(env_action(chosen, stop_index)); steps += 1
         winner = g.winner()
         turns = int(g.current["turn"]) if g.current else 0
         g.finish()

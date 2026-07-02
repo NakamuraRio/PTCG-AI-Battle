@@ -121,6 +121,11 @@ def main() -> None:
             eps=float(league_cfg.get("eps", 0.1)),
             self_play_ratio=float(league_cfg.get("self_play_ratio", 0.5)),
             seed=cfg.get("seed", 42),
+            # neural スナップショットをメイン net と同一アーキで復元するため次元を渡す
+            net_kwargs={
+                "hidden": cfg.get("policy", {}).get("hidden_dim", 128),
+                "card_emb": cfg.get("policy", {}).get("card_emb", 32),
+            },
         )
         opp_cfg = league_cfg.get("opponents", {})
         if opp_cfg.get("random", False):

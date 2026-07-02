@@ -1,0 +1,510 @@
+"""Soft Distill v3 方策の PPO 自己対戦トレーナ（v3専用・旧PPOと非互換）。
+
+設計:
+  - 行動 = (count head から選ぶ枚数 k) × (candidate logits から非復元で選ぶ k 個)。
+    log π(a|s) = log P(k) + Σ_j log P(option_j)。旧ポインタ方策の集合log-probに
+    count 項を足した形。
+  - encode_observation_v3 が履歴を各決定の配列へ焼き込むため、遷移は「その決定の
+    特徴dict」を保持すれば良く、更新時は collate_v3 でバッチ化して再forwardするだけ
+    （recurrent BPTT 不要）。HistoryTracker は収集時のみ試合ごとに保持する。
+  - critic は value_head を流用。BC v3 への KL アンカー（減衰付き）で忘却抑制。
+  - 相手は 自己対戦 : ルールベース4種 を self_play_ratio で混合。
+"""
+from __future__ import annotations
+
+import random as _random
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Optional
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from ..envs.ptcg_env import PTCGGame
+from ..eval import monitor
+from ..eval.rating import RatingTracker
+from ..eval.rule_based_opponents import load_all_opponents
+from ..utils.logging import TBLogger, get_logger
+from . import features as V3
+from .model import (BatchV3, ModelConfig, SoftDistillPolicy, SoftDistillV3,
+                    collate_v3, load_checkpoint)
+
+log = get_logger("soft_ppo")
+_NEG = -1e9
+Policy = Callable[[dict], list[int]]
+
+
+# ----------------------------- 行動サンプリング / log-prob -----------------------------
+def _count_mask(k_dim: int, lo: int, hi: int, device) -> torch.Tensor:
+    counts = torch.arange(k_dim, device=device)
+    return (counts >= lo) & (counts <= hi)
+
+
+@torch.no_grad()
+def sample_action(
+    cand_logits: torch.Tensor,   # [C]（無効は既に _NEG）
+    count_logits: torch.Tensor,  # [K1]
+    valid: torch.Tensor,         # [C] bool
+    lo: int,
+    hi: int,
+    deterministic: bool = False,
+) -> tuple[int, list[int], torch.Tensor]:
+    """(k, 選択index列, log_prob) を返す。log_prob = log P(k) + Σ log P(option)。"""
+    cmask = _count_mask(count_logits.shape[-1], lo, hi, count_logits.device)
+    cl = count_logits.masked_fill(~cmask, _NEG)
+    if deterministic:
+        k = int(cl.argmax().item())
+    else:
+        k = int(torch.distributions.Categorical(logits=cl).sample().item())
+    logp = torch.log_softmax(cl, -1)[k]
+
+    avail = valid.clone()
+    chosen: list[int] = []
+    for _ in range(k):
+        if int(avail.sum().item()) == 0:
+            break
+        masked = cand_logits.masked_fill(~avail, _NEG)
+        ls = torch.log_softmax(masked, -1)
+        if deterministic:
+            c = int(masked.argmax().item())
+        else:
+            c = int(torch.distributions.Categorical(logits=masked).sample().item())
+        logp = logp + ls[c]
+        chosen.append(c)
+        avail = avail.clone()
+        avail[c] = False
+    return k, chosen, logp
+
+
+def action_logprob_entropy(
+    cand_logits: torch.Tensor,
+    count_logits: torch.Tensor,
+    valid: torch.Tensor,
+    lo: int,
+    hi: int,
+    k: int,
+    chosen: list[int],
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """保存した (k, chosen) の log-prob と エントロピー（微分可能・更新時用）。
+
+    エントロピー = H(count分布) + H(初手candidate選択)。sample_action と同じマスク
+    （count は [lo,hi]、集合は valid の非復元）を用いるので比率計算が厳密整合する。
+    """
+    cmask = _count_mask(count_logits.shape[-1], lo, hi, count_logits.device)
+    cl = count_logits.masked_fill(~cmask, _NEG)
+    log_c = torch.log_softmax(cl, -1)
+    logp = log_c[k]
+    count_ent = -(log_c.exp() * log_c).masked_fill(~cmask, 0.0).sum()
+
+    avail = valid.clone()
+    first_ent = cand_logits.new_zeros(())
+    for j, c in enumerate(chosen):
+        masked = cand_logits.masked_fill(~avail, _NEG)
+        ls = torch.log_softmax(masked, -1)
+        if j == 0:
+            first_ent = -(ls.exp() * ls).masked_fill(~avail, 0.0).sum()
+        logp = logp + ls[c]
+        avail = avail.clone()
+        avail[c] = False
+    return logp, count_ent + first_ent
+
+
+# ----------------------------- 遷移 -----------------------------
+@dataclass
+class TransitionV3:
+    sample: dict            # encode_observation_v3 の出力（履歴込み特徴）
+    chosen: list[int]
+    k: int
+    lo: int
+    hi: int
+    logp: float
+    value: float
+    reward: float = 0.0
+    adv: float = 0.0
+    ret: float = 0.0
+
+
+def _device(d: str) -> str:
+    return ("cuda" if torch.cuda.is_available() else "cpu") if d == "auto" else d
+
+
+def _bounds(sel: dict, n: int) -> tuple[int, int]:
+    hi = min(int(sel["maxCount"]), n, V3.MAX_SELECT_COUNT)
+    lo = max(0, min(int(sel["minCount"]), hi))
+    return lo, hi
+
+
+# ----------------------------- トレーナ -----------------------------
+class SoftPPOTrainer:
+    def __init__(self, net: SoftDistillV3, deck: list[int], cfg: dict) -> None:
+        self.cfg = cfg
+        self.device = _device(cfg.get("device", "auto"))
+        if self.device.startswith("cuda"):
+            torch.backends.cuda.matmul.allow_tf32 = True
+            torch.backends.cudnn.allow_tf32 = True
+            torch.set_float32_matmul_precision("high")
+        self.net = net.to(self.device)
+        # PPOではdropoutを無効化する: (1) GRUのcudnn backwardはtrainモード必須、
+        # (2) dropout有効だと収集時とlogp再計算時でマスクが変わりPPO比率がずれる。
+        # BC推論でもdropoutはoffなので0化は挙動整合的。以後は常にtrainモードで回す。
+        for m in self.net.modules():
+            if isinstance(m, torch.nn.Dropout):
+                m.p = 0.0
+        self.net.train()
+        self.deck = deck
+        self.opt = torch.optim.Adam(self.net.parameters(), lr=float(cfg["lr"]))
+        self.history_events = int(cfg.get("history_events", 96))
+        self.global_step = 0
+        self.updates = 0
+        self.tb: Optional[TBLogger] = None
+        self._rng = _random.Random(int(cfg.get("seed", 42)))
+        # BC アンカー
+        self._bc_net: Optional[SoftDistillV3] = None
+        self._kl_coef = 0.0
+        # 相手プール（ルールベース）
+        self._opponents: dict[str, tuple[list[int], Policy]] = {}
+        # TrueSkill μ（旧PPOと同じくローカルスキル推定, μ0=600）
+        self._rating = RatingTracker()
+
+    # ---- 1決定の forward → サンプル ----
+    def _act(self, obs: dict, tracker: V3.HistoryTracker):
+        sel = obs["select"]
+        sample = V3.encode_observation_v3(obs, tracker.observe(obs))
+        batch = collate_v3([sample], self.device)
+        cand_logits, count_logits, value = self.net(batch)
+        n = int(batch.candidate_mask[0].sum().item())
+        lo, hi = _bounds(sel, n)
+        k, chosen, logp = sample_action(
+            cand_logits[0], count_logits[0], batch.candidate_mask[0], lo, hi
+        )
+        tr = TransitionV3(
+            sample=sample, chosen=chosen, k=k, lo=lo, hi=hi,
+            logp=float(logp), value=float(value[0]),
+        )
+        return tr, chosen
+
+    @torch.no_grad()
+    def _play_self(self) -> tuple[list[TransitionV3], list[TransitionV3], int, int]:
+        g = PTCGGame(self.deck)
+        obs = g.reset()
+        trackers = [V3.HistoryTracker(self.history_events),
+                    V3.HistoryTracker(self.history_events)]
+        bufs: tuple[list[TransitionV3], list[TransitionV3]] = ([], [])
+        steps = 0
+        while not g.is_terminal() and steps < 20000:
+            if obs.get("select") is None:
+                obs = g.step([]); steps += 1; continue
+            p = g.acting_player
+            tr, chosen = self._act(obs, trackers[p])
+            bufs[p].append(tr)
+            obs = g.step(chosen); steps += 1
+        winner = g.winner()
+        if winner not in (-1, 0, 1):
+            winner = -1
+        turns = int(g.current["turn"]) if g.current else 0
+        g.finish()
+        for p in (0, 1):
+            if bufs[p]:
+                r = 0.0 if winner < 0 else (1.0 if winner == p else -1.0)
+                bufs[p][-1].reward = r
+        return bufs[0], bufs[1], winner, turns
+
+    @torch.no_grad()
+    def _play_vs_opp(
+        self, opp_policy: Policy, opp_deck: list[int]
+    ) -> tuple[list[TransitionV3], bool, int]:
+        side = self._rng.randint(0, 1)
+        deck0 = self.deck if side == 0 else opp_deck
+        deck1 = opp_deck if side == 0 else self.deck
+        g = PTCGGame(deck0, deck1)
+        obs = g.reset()
+        tracker = V3.HistoryTracker(self.history_events)
+        buf: list[TransitionV3] = []
+        steps = 0
+        while not g.is_terminal() and steps < 20000:
+            if obs.get("select") is None:
+                obs = g.step([]); steps += 1; continue
+            p = g.acting_player
+            if p == side:
+                tr, chosen = self._act(obs, tracker)
+                buf.append(tr)
+                obs = g.step(chosen)
+            else:
+                obs = g.step(opp_policy(obs))
+            steps += 1
+        winner = g.winner()
+        if winner not in (-1, 0, 1):
+            winner = -1
+        turns = int(g.current["turn"]) if g.current else 0
+        g.finish()
+        won = (winner == side)
+        r = 0.0 if winner < 0 else (1.0 if won else -1.0)
+        if buf:
+            buf[-1].reward = r
+        return buf, won, turns
+
+    def _gae(self, traj: list[TransitionV3]) -> None:
+        gamma = float(self.cfg["gamma"]); lam = float(self.cfg["gae_lambda"])
+        gae = 0.0
+        for t in reversed(range(len(traj))):
+            nv = 0.0 if t == len(traj) - 1 else traj[t + 1].value
+            nonterm = 0.0 if t == len(traj) - 1 else 1.0
+            delta = traj[t].reward + gamma * nv * nonterm - traj[t].value
+            gae = delta + gamma * lam * nonterm * gae
+            traj[t].adv = gae
+            traj[t].ret = gae + traj[t].value
+
+    def collect(self, n_games: int) -> tuple[list[TransitionV3], dict]:
+        data: list[TransitionV3] = []
+        wins = {-1: 0, 0: 0, 1: 0}
+        opp_wins = 0; opp_games = 0
+        turns_all: list[int] = []
+        ratio = float(self.cfg.get("self_play_ratio", 0.5))
+        names = list(self._opponents.keys())
+        for _ in range(n_games):
+            if names and self._rng.random() >= ratio:
+                name = self._rng.choice(names)
+                opp_deck, opp_policy = self._opponents[name]
+                buf, won, turns = self._play_vs_opp(opp_policy, opp_deck)
+                self._gae(buf)
+                data.extend(buf)
+                opp_games += 1; opp_wins += int(won)
+                turns_all.append(turns)
+                self.global_step += len(buf)
+            else:
+                b0, b1, winner, turns = self._play_self()
+                self._gae(b0); self._gae(b1)
+                data.extend(b0); data.extend(b1)
+                wins[winner] += 1; turns_all.append(turns)
+                self.global_step += len(b0) + len(b1)
+        stats = {
+            "samples": len(data),
+            "mean_turns": float(np.mean(turns_all)) if turns_all else 0.0,
+            "vs_opp_winrate": opp_wins / max(opp_games, 1),
+            "opp_games": opp_games,
+        }
+        return data, stats
+
+    def update(self, data: list[TransitionV3]) -> dict:
+        self.net.train()  # GRUのcudnn backwardに必須（evaluate後の復帰も兼ねる）
+        dev = self.device
+        adv = torch.tensor([t.adv for t in data], device=dev)
+        adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+        ret = torch.tensor([t.ret for t in data], device=dev)
+        old_lp = torch.tensor([t.logp for t in data], device=dev)
+        idx = np.arange(len(data))
+        mb = int(self.cfg["minibatch_size"]); clip = float(self.cfg["clip_eps"])
+        use_kl = self._bc_net is not None and self._kl_coef > 0
+        agg = {"pg": 0.0, "vf": 0.0, "ent": 0.0, "kl": 0.0, "kl_bc": 0.0}
+        nb = 0
+        for _ in range(int(self.cfg["epochs"])):
+            np.random.shuffle(idx)
+            for s in range(0, len(idx), mb):
+                sl = idx[s:s + mb]
+                batch = collate_v3([data[i].sample for i in sl], dev)
+                cand_logits, count_logits, value = self.net(batch)
+                lps, ents = [], []
+                for r, i in enumerate(sl):
+                    lp, ent = action_logprob_entropy(
+                        cand_logits[r], count_logits[r], batch.candidate_mask[r],
+                        data[i].lo, data[i].hi, data[i].k, data[i].chosen,
+                    )
+                    lps.append(lp); ents.append(ent)
+                new_lp = torch.stack(lps)
+                entropy = torch.stack(ents).mean()
+                r_t = torch.exp(new_lp - old_lp[sl])
+                a = adv[sl]
+                pg = -torch.min(
+                    r_t * a, torch.clamp(r_t, 1 - clip, 1 + clip) * a
+                ).mean()
+                vf = 0.5 * (ret[sl] - value).pow(2).mean()
+                loss = (pg + float(self.cfg["vf_coef"]) * vf
+                        - float(self.cfg["ent_coef"]) * entropy)
+                if use_kl:
+                    with torch.no_grad():
+                        bc_logits, _, _ = self._bc_net(batch)
+                    valid = batch.candidate_mask
+                    log_p = F.log_softmax(cand_logits.masked_fill(~valid, _NEG), -1)
+                    log_q = F.log_softmax(bc_logits.masked_fill(~valid, _NEG), -1)
+                    kl_bc = (log_p.exp() * (log_p - log_q)).masked_fill(
+                        ~valid, 0.0).sum(-1).mean()
+                    loss = loss + self._kl_coef * kl_bc
+                    agg["kl_bc"] += float(kl_bc.detach())
+                self.opt.zero_grad()
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(
+                    self.net.parameters(), float(self.cfg["max_grad_norm"]))
+                self.opt.step()
+                with torch.no_grad():
+                    agg["kl"] += float((old_lp[sl] - new_lp).mean())
+                agg["pg"] += float(pg.detach()); agg["vf"] += float(vf.detach())
+                agg["ent"] += float(entropy.detach()); nb += 1
+        self.updates += 1
+        return {k: v / max(nb, 1) for k, v in agg.items()}
+
+    @torch.no_grad()
+    def evaluate(self, games: int) -> dict[str, dict]:
+        """相手別に 勝率・平均ターン・サイド取得・行動タイプ・カード使用 を集計。
+
+        play_game の decisions は方策非依存で記録されるため、旧PPOと同じ monitor の
+        集計ヘルパをそのまま流用できる（1_成績/2_カード使用回数/3_行動タイプに使う）。
+        """
+        from ..envs import play_game
+        self.net.eval()
+        results: dict[str, dict] = {}
+        learner = SoftDistillPolicy(self.net, self.device, self.history_events)
+        for name, (opp_deck, opp_policy) in self._opponents.items():
+            w = l = d = 0
+            turns: list[int] = []
+            beh: Counter = Counter()
+            usage: Counter = Counter()
+            prizes: list[int] = []
+            for gi in range(games):
+                learner.reset()
+                side = gi % 2
+                if side == 0:
+                    res = play_game(learner, opp_policy, self.deck, deck1=opp_deck)
+                else:
+                    res = play_game(opp_policy, learner, opp_deck, deck1=self.deck)
+                if res.winner < 0:
+                    d += 1
+                elif res.winner == side:
+                    w += 1
+                else:
+                    l += 1
+                turns.append(res.turns)
+                beh += monitor._behavior(res.decisions, side)
+                usage += monitor._card_usage(res.decisions, side)
+                prizes.append(monitor._prizes_taken(res.final_obs, side))
+            tot = max(w + l + d, 1)
+            results[name] = {
+                "games": games, "wins": w, "losses": l, "draws": d,
+                "winrate": w / tot,
+                "mean_turns": float(np.mean(turns)) if turns else 0.0,
+                "mean_prizes_taken": float(np.mean(prizes)) if prizes else 0.0,
+                "behavior": dict(beh), "card_usage": dict(usage),
+            }
+        self.net.train()
+        return results
+
+    def save(self, path: str) -> None:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        payload = self.net.checkpoint(global_step=self.global_step, updates=self.updates)
+        tmp = Path(path).with_suffix(Path(path).suffix + ".tmp")
+        torch.save(payload, tmp)
+        tmp.replace(path)
+
+    def fit(
+        self,
+        total_steps: int,
+        games_per_iter: int,
+        save_dir: str,
+        tb_dir: Optional[str] = None,
+        eval_every: int = 10,
+        eval_games: int = 40,
+        bc_checkpoint: Optional[str] = None,
+        kl_coef: float = 0.0,
+        kl_coef_end: float = 0.0,
+        kl_decay_steps: int = 0,
+    ) -> None:
+        self.tb = TBLogger(tb_dir) if tb_dir else None
+        self._opponents = load_all_opponents()
+        log.info("相手プール: %s | self_play_ratio=%.2f",
+                 list(self._opponents.keys()), float(self.cfg.get("self_play_ratio", 0.5)))
+        if bc_checkpoint:
+            self._bc_net, _ = load_checkpoint(bc_checkpoint, self.device)
+            for p in self._bc_net.parameters():
+                p.requires_grad_(False)
+            self._bc_net.eval()
+            log.info("BC アンカー: %s  β=%.4f→%.4f over %d steps",
+                     bc_checkpoint, kl_coef, kl_coef_end, kl_decay_steps)
+
+        save = Path(save_dir)
+        best = -1.0
+        it = 0
+        while self.global_step < total_steps:
+            # KL 係数の線形減衰
+            if kl_decay_steps > 0:
+                frac = min(1.0, self.global_step / kl_decay_steps)
+                self._kl_coef = kl_coef + (kl_coef_end - kl_coef) * frac
+            else:
+                self._kl_coef = kl_coef
+
+            data, cstats = self.collect(games_per_iter)
+            ustats = self.update(data) if data else {}
+            it += 1
+            log.info(
+                "[反復%d] step%d | ターン%.1f vs相手勝率%.2f | pg%.4f vf%.4f ent%.3f KL%.4f klBC%.4f β%.4f",
+                it, self.global_step, cstats["mean_turns"], cstats["vs_opp_winrate"],
+                ustats.get("pg", 0), ustats.get("vf", 0), ustats.get("ent", 0),
+                ustats.get("kl", 0), ustats.get("kl_bc", 0), self._kl_coef,
+            )
+            if self.tb:
+                # タグ名は旧PPO(ppo_ptcg)と揃え、TensorBoardで同一グラフに比較できるようにする
+                tag = {
+                    "pg": "4_学習PPO/policy_loss",
+                    "vf": "4_学習PPO/value_loss",
+                    "ent": "4_学習PPO/entropy",
+                    "kl": "4_学習PPO/approx_KL",
+                    "kl_bc": "4_学習PPO/KL_BC_reg",
+                    "beta_kl": "4_学習PPO/beta_kl",
+                    "mean_turns": "5_その他/収集ターン数_平均",
+                    "samples": "5_その他/収集サンプル数",
+                    "vs_opp_winrate": "5_その他/vs相手_勝率",
+                }
+                for k, v in {**cstats, **ustats, "beta_kl": self._kl_coef}.items():
+                    if isinstance(v, (int, float)):
+                        self.tb.log_scalar(tag.get(k, f"5_その他/{k}"),
+                                           float(v), self.global_step)
+
+            self.save(str(save / "soft_ppo_latest.pt"))
+            if it % eval_every == 0:
+                results = self.evaluate(eval_games)
+                gs = self.global_step
+                mean_wr = float(np.mean([r["winrate"] for r in results.values()])) if results else 0.0
+                self._rating.update(
+                    "agent", "opponents",
+                    1 if mean_wr > 0.5 else (-1 if mean_wr < 0.5 else 0))
+                mu = self._rating.mu("agent")
+                log.info("[評価] step%d 平均勝率%.3f μ%.0f | %s", gs, mean_wr, mu,
+                         " ".join(f"{k[:4]}:{r['winrate']:.2f}" for k, r in results.items()))
+                if self.tb:
+                    # --- 1_成績 ---
+                    self.tb.log_scalar("1_成績/勝率(平均_vs_ルールベース4種)", mean_wr, gs)
+                    self.tb.log_scalar("1_成績/TrueSkill μ", mu, gs)
+                    for name, r in results.items():
+                        self.tb.log_scalar(f"1_成績/勝率_vs_{name}", r["winrate"], gs)
+                    self.tb.log_scalar(
+                        "1_成績/サイド取得数_平均",
+                        float(np.mean([r["mean_prizes_taken"] for r in results.values()])), gs)
+                    self.tb.log_scalar(
+                        "1_成績/試合ターン数_平均",
+                        float(np.mean([r["mean_turns"] for r in results.values()])), gs)
+                    # --- 2_カード使用回数 ---
+                    merged_usage: dict = {}
+                    total_g = 0
+                    for r in results.values():
+                        for cid, cnt in r["card_usage"].items():
+                            merged_usage[cid] = merged_usage.get(cid, 0) + cnt
+                        total_g += r["games"]
+                    rows = monitor.card_usage_report(merged_usage, self.deck, max(total_g, 1))
+                    for row in rows:
+                        self.tb.log_scalar(f"2_カード使用回数/{row['name']}", row["per_game"], gs)
+                    self.tb.log_scalar("1_成績/未使用カード数",
+                                       len([r for r in rows if r["count"] == 0]), gs)
+                    # --- 3_行動タイプ比率 ---
+                    merged_beh: dict = {}
+                    for r in results.values():
+                        for bt, cnt in r["behavior"].items():
+                            merged_beh[bt] = merged_beh.get(bt, 0) + cnt
+                    for bname, frac in monitor.summarize_behavior(merged_beh).items():
+                        self.tb.log_scalar(f"3_行動タイプ比率/{bname}", frac, gs)
+                if mean_wr > best:
+                    best = mean_wr
+                    self.save(str(save / "soft_ppo_best.pt"))
+                    log.info("  best更新 → soft_ppo_best.pt (%.3f)", best)
+        if self.tb:
+            self.tb.close()
+        log.info("学習完了。best平均勝率=%.3f", best)

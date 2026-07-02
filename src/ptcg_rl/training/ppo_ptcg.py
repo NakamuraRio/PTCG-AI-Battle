@@ -25,7 +25,8 @@ import torch.nn.functional as Fnn
 
 from .. import features as F
 from ..agents.pointer_policy import (PointerActorCritic, collate, set_logprob_entropy,
-                                      sample_action, NeuralPolicy)
+                                      sample_action, env_action, NeuralPolicy,
+                                      net_kwargs_of)
 from ..envs import PTCGGame
 from ..utils.logging import get_logger, TBLogger
 
@@ -98,11 +99,13 @@ class PPOPTCGTrainer:
             fo = F.encode_observation(obs)
             b = collate([fo], self.device)
             logits, value = self.net(b)
+            stop_index = F.stop_index_of(fo)
             chosen, lp = sample_action(logits[0], b.opt_mask[0],
-                                       sel["minCount"], sel["maxCount"])
+                                       sel["minCount"], sel["maxCount"],
+                                       stop_index=stop_index)
             bufs[p].append(Transition(fo=fo, chosen=chosen, logp=float(lp),
                                       value=float(value[0])))
-            obs = g.step(chosen); steps += 1
+            obs = g.step(env_action(chosen, stop_index)); steps += 1
         winner = g.winner()
         if winner not in (-1, 0, 1):  # タイムアウト等の想定外値 → 引き分け扱い
             winner = -1
@@ -146,10 +149,13 @@ class PPOPTCGTrainer:
                 fo = F.encode_observation(obs)
                 b = collate([fo], self.device)
                 logits, value = self.net(b)
+                stop_index = F.stop_index_of(fo)
                 chosen, lp = sample_action(logits[0], b.opt_mask[0],
-                                           sel["minCount"], sel["maxCount"])
+                                           sel["minCount"], sel["maxCount"],
+                                           stop_index=stop_index)
                 learner_buf.append(Transition(fo=fo, chosen=chosen, logp=float(lp),
                                               value=float(value[0])))
+                chosen = env_action(chosen, stop_index)
             else:
                 chosen = opp_policy(obs)
             obs = g.step(chosen)
@@ -354,7 +360,8 @@ class PPOPTCGTrainer:
                 bc_state = torch.load(bc_checkpoint, map_location=self.device)
                 if isinstance(bc_state, dict) and "net" in bc_state:
                     bc_state = bc_state["net"]
-                bc_net = PointerActorCritic().to(self.device)
+                # メイン net と同一アーキで構築しないと state_dict をロードできない
+                bc_net = PointerActorCritic(**net_kwargs_of(self.net)).to(self.device)
                 bc_net.load_state_dict(bc_state)
                 bc_net.eval()
                 self._bc_net = bc_net

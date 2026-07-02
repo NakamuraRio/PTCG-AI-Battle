@@ -1,0 +1,47 @@
+# BC→RL 移行 設定（[[il-rl-plan]] Phase2）
+# bc_init.pt で初期化(--init)し、同じ重みを KL アンカー(--bc-checkpoint)に使う前提。
+# configs/ppo_selfplay.yaml をベースに「忘却抑制」向けにチューニングした版。
+seed: 42
+device: auto
+
+# bc_init.pt と次元一致が必須（不一致だと --init が失敗する）
+policy:
+  hidden_dim: 256
+  card_emb: 64
+
+ppo:
+  total_steps: 2000000
+  games_per_iter: 64
+  epochs: 3
+  minibatch_size: 256
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.001         # ★ 0.003→0.001: 有能なBC方策を高エントロピー賞与で溶かさない
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 3.0e-4
+
+monitor:
+  eval_every: 5
+  eval_games: 40
+  replay_keep: 8
+
+# PFSP: 自己対戦 + 過去スナップショット + ルールベース4種
+league:
+  enabled: true
+  pool_size: 10
+  snapshot_every: 20000
+  self_play_ratio: 0.7
+  alpha: 0.5
+  eps: 0.1
+  opponents:
+    rule_based: true
+    random: false
+
+# ★ KL(π_θ‖π_BC) 正則化を有効化（bc_checkpoint は --bc-checkpoint で渡す）
+kl_reg:
+  bc_checkpoint: null     # CLI の --bc-checkpoint が優先（make bcrl-bg が自動指定）
+  kl_coef: 0.05           # 序盤は強くアンカー
+  kl_coef_end: 0.005      # 終盤は緩めて超越を許す
+  kl_decay_steps: 1000000 # 0.05→0.005 を100万stepで線形減衰

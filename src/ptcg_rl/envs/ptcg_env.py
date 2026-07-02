@@ -102,7 +102,11 @@ class PTCGGame:
 
     def winner(self) -> int:
         cur = self.current
-        return int(cur.get("result", -1)) if cur else -1
+        if not cur:
+            return -1
+        result = int(cur.get("result", -1))
+        # SDK契約は 0/1=勝者, 2=引き分け。内部契約は -1=引き分け。
+        return result if result in (0, 1) else -1
 
     def step(self, indices: list[int]) -> dict:
         self.obs_dict = self._game.battle_select(list(indices))
