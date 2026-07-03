@@ -24,6 +24,9 @@ def main() -> None:
     ap.add_argument("--deck", default="Alakazam")
     ap.add_argument("--config", default="configs/ppo_soft_v3.yaml")
     ap.add_argument("--init", default=None, help="初期重み（既定=config.bc_checkpoint）")
+    ap.add_argument("--resume", action="store_true",
+                    help="--init のcheckpointから継続学習（step/特権Criticを復元）。"
+                         "特権Critic無しの旧soft_ppo重みならウォームアップで座らせる")
     ap.add_argument("--steps", type=int, default=None)
     ap.add_argument("--run-name", default=None,
                     help="TB run名（版管理・フィルタ用）。既定 soft_ppo_v3。"
@@ -51,8 +54,9 @@ def main() -> None:
             f"先に BC v3 を学習してください: make bc-soft-bg DECK={args.deck}")
 
     device = str(cfg_all.get("device", "auto"))
-    net, _ = load_checkpoint(init, device if device != "auto" else "cpu")
-    print(f"[soft-ppo] 初期重み: {init}")
+    net, payload = load_checkpoint(init, device if device != "auto" else "cpu")
+    print(f"[soft-ppo] 初期重み: {init}"
+          + ("（継続学習）" if args.resume else ""))
 
     cfg = {
         **ppo,
@@ -61,6 +65,8 @@ def main() -> None:
         "history_events": int(cfg_all.get("history_events", 96)),
     }
     trainer = SoftPPOTrainer(net, deck, cfg)
+    if args.resume:
+        trainer.resume_from(payload)
 
     # run名（版）ごとに runs/<run> を分ける → TBでデッキ/版フィルタが効く
     run_name = args.run_name or "soft_ppo_v3"

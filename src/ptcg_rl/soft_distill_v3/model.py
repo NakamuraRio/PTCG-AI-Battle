@@ -64,6 +64,9 @@ class BatchV3:
     equiv_ids: torch.Tensor | None = None
     selected: list[list[int]] | None = None
     values: torch.Tensor | None = None
+    # 特権Critic用（相手手札の識別子）。BC経路では None のまま。
+    opp_hand_ids: torch.Tensor | None = None
+    opp_hand_mask: torch.Tensor | None = None
 
 
 def _arr(sample: dict, key: str, dtype) -> np.ndarray:
@@ -208,6 +211,19 @@ def collate_v3(
                 _arr(sample, "equiv_ids", np.int64)
             )
 
+    opp_hand_ids = None
+    opp_hand_mask = None
+    if all("opp_hand_ids" in s for s in samples):
+        n_opp = max(1, max(len(s["opp_hand_ids"]) for s in samples))
+        opp_hand_ids = torch.zeros(batch_size, n_opp, dtype=torch.long)
+        opp_hand_mask = torch.zeros(batch_size, n_opp, dtype=torch.bool)
+        for i, sample in enumerate(samples):
+            arr = _arr(sample, "opp_hand_ids", np.int64)
+            no = len(arr)
+            if no:
+                opp_hand_ids[i, :no] = torch.from_numpy(arr)
+                opp_hand_mask[i, :no] = True
+
     values = None
     if all("value" in s for s in samples):
         values = torch.as_tensor(
@@ -297,9 +313,8 @@ class SoftDistillV3(nn.Module):
         out = hidden[-1]
         return out.masked_fill((b.history_lengths == 0).unsqueeze(-1), 0.0)
 
-    def forward(
-        self, b: BatchV3
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def _encode(self, b: BatchV3) -> tuple[torch.Tensor, torch.Tensor]:
+        """情報集合を (state[B,H], entity_encoded[B,N,H]) に符号化する。"""
         entity = self.entity_proj(torch.cat([
             self.card_emb(b.entity_ids), b.entity_cont, b.entity_pos
         ], dim=-1))
@@ -319,6 +334,16 @@ class SoftDistillV3(nn.Module):
         state = self.state_fuse(torch.cat([
             state_entity, self.global_proj(b.global_feats), history
         ], dim=-1))
+        return state, entity_encoded
+
+    def state_embed(self, b: BatchV3) -> torch.Tensor:
+        """特権Criticが再利用する情報集合表現 state[B,H] のみを返す。"""
+        return self._encode(b)[0]
+
+    def forward(
+        self, b: BatchV3, return_state: bool = False
+    ) -> tuple[torch.Tensor, ...]:
+        state, entity_encoded = self._encode(b)
 
         candidate = self.candidate_proj(torch.cat([
             self.card_emb(b.candidate_source_ids),
@@ -345,6 +370,8 @@ class SoftDistillV3(nn.Module):
         logits = logits.masked_fill(~b.candidate_mask, _NEG)
         count_logits = self.count_head(state)
         value = self.value_head(state).squeeze(-1)
+        if return_state:
+            return logits, count_logits, value, state
         return logits, count_logits, value
 
     def checkpoint(self, **extra) -> dict:
@@ -354,6 +381,41 @@ class SoftDistillV3(nn.Module):
             "model": self.state_dict(),
             **extra,
         }
+
+
+def pool_opp_hand(card_emb: nn.Embedding, b: BatchV3) -> torch.Tensor:
+    """相手手札カード埋め込みのマスク平均プール [B, card_emb_dim] を返す。
+
+    非対称(特権)Critic専用。手札が空/未取得(BC経路)なら零ベクトルを返す。
+    card_emb は Actor と共有するが、呼び出し側で detach して Actor 側へ勾配を
+    流さない（＝隠れ情報が方策表現へ漏れない）ことを前提とする。
+    """
+    ce = card_emb.embedding_dim
+    bsz = b.entity_ids.shape[0]
+    if b.opp_hand_ids is None:
+        return torch.zeros(bsz, ce, device=b.entity_ids.device)
+    emb = card_emb(b.opp_hand_ids)                      # [B, n_opp, ce]
+    mask = b.opp_hand_mask.unsqueeze(-1).to(emb.dtype)  # [B, n_opp, 1]
+    summed = (emb * mask).sum(dim=1)
+    count = mask.sum(dim=1).clamp(min=1.0)
+    return summed / count
+
+
+class PrivilegedCritic(nn.Module):
+    """非対称(特権情報)Critic: 情報集合state＋相手手札プール → V。
+
+    Actor(SoftDistillV3)とは別モジュールにすることで、既存チェックポイントの
+    互換性を保ちつつ後付けできる。学習時のみ相手手札を見るが、実戦(推論)では
+    Actorしか使わないため反則にならない（centralized-training / decentralized-
+    execution）。
+    """
+
+    def __init__(self, state_dim: int, card_emb_dim: int, hidden: int = 256) -> None:
+        super().__init__()
+        self.net = _mlp([state_dim + card_emb_dim, hidden, hidden, 1])
+
+    def forward(self, state: torch.Tensor, opp_pool: torch.Tensor) -> torch.Tensor:
+        return self.net(torch.cat([state, opp_pool], dim=-1)).squeeze(-1)
 
 
 def load_checkpoint(

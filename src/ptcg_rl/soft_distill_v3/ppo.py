@@ -28,8 +28,8 @@ from ..eval.rating import RatingTracker
 from ..eval.rule_based_opponents import load_all_opponents
 from ..utils.logging import TBLogger, get_logger
 from . import features as V3
-from .model import (BatchV3, ModelConfig, SoftDistillPolicy, SoftDistillV3,
-                    collate_v3, load_checkpoint)
+from .model import (BatchV3, ModelConfig, PrivilegedCritic, SoftDistillPolicy,
+                    SoftDistillV3, collate_v3, load_checkpoint, pool_opp_hand)
 
 log = get_logger("soft_ppo")
 _NEG = -1e9
@@ -136,6 +136,17 @@ def _bounds(sel: dict, n: int) -> tuple[int, int]:
     return lo, hi
 
 
+def _own_hand_ids(obs: dict) -> list[int]:
+    """手番プレイヤー自身の手札カードID列（相手手番でキャッシュ→特権Criticへ）。"""
+    cur = obs.get("current") or {}
+    players = cur.get("players") or []
+    me = int(cur.get("yourIndex", 0))
+    if not 0 <= me < len(players):
+        return []
+    hand = players[me].get("hand") or []
+    return [int(c.get("id", 0)) for c in hand if c]
+
+
 # ----------------------------- トレーナ -----------------------------
 class SoftPPOTrainer:
     def __init__(self, net: SoftDistillV3, deck: list[int], cfg: dict) -> None:
@@ -154,7 +165,20 @@ class SoftPPOTrainer:
                 m.p = 0.0
         self.net.train()
         self.deck = deck
-        self.opt = torch.optim.Adam(self.net.parameters(), lr=float(cfg["lr"]))
+        # 非対称(特権情報)Critic: state + 相手手札プール → V。Actorとは別モジュール
+        # にすることで既存チェックポイント互換を保つ。
+        self.critic = PrivilegedCritic(
+            state_dim=self.net.config.hidden_dim,
+            card_emb_dim=self.net.config.card_emb_dim,
+            hidden=int(cfg.get("critic_hidden", self.net.config.hidden_dim)),
+        ).to(self.device).train()
+        self.opt = torch.optim.Adam(
+            list(self.net.parameters()) + list(self.critic.parameters()),
+            lr=float(cfg["lr"]),
+        )
+        # 新Criticを座らせるウォームアップ（pg/ent/kl を止め vf のみ学習）反復数。
+        self._warmup_left = 0
+        self._critic_loaded = False
         self.history_events = int(cfg.get("history_events", 96))
         self.global_step = 0
         self.updates = 0
@@ -169,11 +193,16 @@ class SoftPPOTrainer:
         self._rating = RatingTracker()
 
     # ---- 1決定の forward → サンプル ----
-    def _act(self, obs: dict, tracker: V3.HistoryTracker):
+    def _act(self, obs: dict, tracker: V3.HistoryTracker,
+             opp_hand_ids: list[int] | None = None):
         sel = obs["select"]
         sample = V3.encode_observation_v3(obs, tracker.observe(obs))
+        # 特権情報: 相手の直近手番でキャッシュした手札IDを遷移へ焼き込む。
+        sample["opp_hand_ids"] = np.asarray(opp_hand_ids or [], dtype=np.int64)
         batch = collate_v3([sample], self.device)
-        cand_logits, count_logits, value = self.net(batch)
+        cand_logits, count_logits, _, state = self.net(batch, return_state=True)
+        opp_pool = pool_opp_hand(self.net.card_emb, batch)
+        value = self.critic(state, opp_pool)
         n = int(batch.candidate_mask[0].sum().item())
         lo, hi = _bounds(sel, n)
         k, chosen, logp = sample_action(
@@ -192,12 +221,15 @@ class SoftPPOTrainer:
         trackers = [V3.HistoryTracker(self.history_events),
                     V3.HistoryTracker(self.history_events)]
         bufs: tuple[list[TransitionV3], list[TransitionV3]] = ([], [])
+        # 各プレイヤーが最後に自手番で見せた手札IDをキャッシュ（相手にとっての特権情報）。
+        cached_hand: dict[int, list[int]] = {0: [], 1: []}
         steps = 0
         while not g.is_terminal() and steps < 20000:
             if obs.get("select") is None:
                 obs = g.step([]); steps += 1; continue
             p = g.acting_player
-            tr, chosen = self._act(obs, trackers[p])
+            cached_hand[p] = _own_hand_ids(obs)
+            tr, chosen = self._act(obs, trackers[p], cached_hand[1 - p])
             bufs[p].append(tr)
             obs = g.step(chosen); steps += 1
         winner = g.winner()
@@ -222,16 +254,18 @@ class SoftPPOTrainer:
         obs = g.reset()
         tracker = V3.HistoryTracker(self.history_events)
         buf: list[TransitionV3] = []
+        opp_cached: list[int] = []  # 相手(ルールベース)の直近手番の手札ID
         steps = 0
         while not g.is_terminal() and steps < 20000:
             if obs.get("select") is None:
                 obs = g.step([]); steps += 1; continue
             p = g.acting_player
             if p == side:
-                tr, chosen = self._act(obs, tracker)
+                tr, chosen = self._act(obs, tracker, opp_cached)
                 buf.append(tr)
                 obs = g.step(chosen)
             else:
+                opp_cached = _own_hand_ids(obs)
                 obs = g.step(opp_policy(obs))
             steps += 1
         winner = g.winner()
@@ -297,6 +331,8 @@ class SoftPPOTrainer:
         idx = np.arange(len(data))
         mb = int(self.cfg["minibatch_size"]); clip = float(self.cfg["clip_eps"])
         use_kl = self._bc_net is not None and self._kl_coef > 0
+        # ウォームアップ中は特権Criticのみ学習し、方策(pg/ent/kl)は据え置く。
+        warmup = self._warmup_left > 0
         agg = {"pg": 0.0, "vf": 0.0, "ent": 0.0, "kl": 0.0, "kl_bc": 0.0}
         nb = 0
         for _ in range(int(self.cfg["epochs"])):
@@ -304,7 +340,12 @@ class SoftPPOTrainer:
             for s in range(0, len(idx), mb):
                 sl = idx[s:s + mb]
                 batch = collate_v3([data[i].sample for i in sl], dev)
-                cand_logits, count_logits, value = self.net(batch)
+                cand_logits, count_logits, _, state = self.net(
+                    batch, return_state=True)
+                # 特権Critic: state と相手手札を detach し、隠れ情報を方策表現へ
+                # 逆伝播させない（推論時にActorが使えない情報で trunk を歪めない）。
+                opp_pool = pool_opp_hand(self.net.card_emb, batch).detach()
+                value = self.critic(state.detach(), opp_pool)
                 lps, ents = [], []
                 for r, i in enumerate(sl):
                     lp, ent = action_logprob_entropy(
@@ -320,29 +361,37 @@ class SoftPPOTrainer:
                     r_t * a, torch.clamp(r_t, 1 - clip, 1 + clip) * a
                 ).mean()
                 vf = 0.5 * (ret[sl] - value).pow(2).mean()
-                loss = (pg + float(self.cfg["vf_coef"]) * vf
-                        - float(self.cfg["ent_coef"]) * entropy)
-                if use_kl:
-                    with torch.no_grad():
-                        bc_logits, _, _ = self._bc_net(batch)
-                    valid = batch.candidate_mask
-                    log_p = F.log_softmax(cand_logits.masked_fill(~valid, _NEG), -1)
-                    log_q = F.log_softmax(bc_logits.masked_fill(~valid, _NEG), -1)
-                    kl_bc = (log_p.exp() * (log_p - log_q)).masked_fill(
-                        ~valid, 0.0).sum(-1).mean()
-                    loss = loss + self._kl_coef * kl_bc
-                    agg["kl_bc"] += float(kl_bc.detach())
+                loss = float(self.cfg["vf_coef"]) * vf
+                if not warmup:
+                    loss = loss + pg - float(self.cfg["ent_coef"]) * entropy
+                    if use_kl:
+                        with torch.no_grad():
+                            bc_logits, _, _ = self._bc_net(batch)
+                        valid = batch.candidate_mask
+                        log_p = F.log_softmax(
+                            cand_logits.masked_fill(~valid, _NEG), -1)
+                        log_q = F.log_softmax(
+                            bc_logits.masked_fill(~valid, _NEG), -1)
+                        kl_bc = (log_p.exp() * (log_p - log_q)).masked_fill(
+                            ~valid, 0.0).sum(-1).mean()
+                        loss = loss + self._kl_coef * kl_bc
+                        agg["kl_bc"] += float(kl_bc.detach())
                 self.opt.zero_grad()
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(
-                    self.net.parameters(), float(self.cfg["max_grad_norm"]))
+                    list(self.net.parameters()) + list(self.critic.parameters()),
+                    float(self.cfg["max_grad_norm"]))
                 self.opt.step()
                 with torch.no_grad():
                     agg["kl"] += float((old_lp[sl] - new_lp).mean())
                 agg["pg"] += float(pg.detach()); agg["vf"] += float(vf.detach())
                 agg["ent"] += float(entropy.detach()); nb += 1
+        if warmup:
+            self._warmup_left -= 1
         self.updates += 1
-        return {k: v / max(nb, 1) for k, v in agg.items()}
+        out = {k: v / max(nb, 1) for k, v in agg.items()}
+        out["warmup"] = 1.0 if warmup else 0.0
+        return out
 
     @torch.no_grad()
     def evaluate(self, games: int) -> dict[str, dict]:
@@ -391,10 +440,32 @@ class SoftPPOTrainer:
 
     def save(self, path: str) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        payload = self.net.checkpoint(global_step=self.global_step, updates=self.updates)
+        # Actor は既存フォーマットのまま（eval-soft / load_checkpoint 互換）、
+        # 特権Critic は追加キーで保存する（読み手が無視できる）。
+        payload = self.net.checkpoint(
+            global_step=self.global_step, updates=self.updates)
+        payload["critic"] = self.critic.state_dict()
         tmp = Path(path).with_suffix(Path(path).suffix + ".tmp")
         torch.save(payload, tmp)
         tmp.replace(path)
+
+    def resume_from(self, payload: dict) -> None:
+        """既存チェックポイントから学習を継続する。
+
+        Actor重みは呼び出し側で load_checkpoint 済み（この payload の "model"）。
+        ここでは 学習ステップ数 と 特権Critic を復元する。特権Criticが無い旧
+        soft_ppo チェックポイントの場合はフレッシュのままウォームアップに委ねる。
+        """
+        self.global_step = int(payload.get("global_step", 0))
+        self.updates = int(payload.get("updates", 0))
+        if "critic" in payload:
+            self.critic.load_state_dict(payload["critic"])
+            self._critic_loaded = True
+            log.info("特権Criticを復元 (step=%d)。ウォームアップをスキップ",
+                     self.global_step)
+        else:
+            log.info("特権Critic未保存のcheckpoint。フレッシュCriticをウォームアップ"
+                     "で座らせる (step=%d から継続)", self.global_step)
 
     def fit(
         self,
@@ -420,6 +491,14 @@ class SoftPPOTrainer:
             self._bc_net.eval()
             log.info("BC アンカー: %s  β=%.4f→%.4f over %d steps",
                      bc_checkpoint, kl_coef, kl_coef_end, kl_decay_steps)
+
+        # フレッシュな特権Criticのみウォームアップする（復元済みなら不要）。
+        self._warmup_left = (
+            0 if self._critic_loaded
+            else int(self.cfg.get("critic_warmup_iters", 0)))
+        if self._warmup_left > 0:
+            log.info("特権Criticウォームアップ: 最初の%d反復はvfのみ学習(方策据え置き)",
+                     self._warmup_left)
 
         save = Path(save_dir)
         best = -1.0

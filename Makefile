@@ -147,14 +147,14 @@ eval-soft:            ## v3 Soft Distillationモデルを4相手で評価
 	    --checkpoint $(or $(CHECKPOINT),decks/$(DECK)/models/bc_soft_distill_v3.pt) \
 	    $(if $(GAMES),--games $(GAMES),) $(if $(OUT),--out $(OUT),)
 
-soft-ppo:             ## v3 BC→PPO自己対戦（フォアグラウンド）。DECK/STEPS/INIT/RUN指定可
+soft-ppo:             ## v3 BC→PPO自己対戦（フォアグラウンド）。DECK/STEPS/INIT/RUN/RESUME指定可
 	$(PY) scripts/train_soft_ppo.py --deck $(DECK) \
-	    $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(_RUN_OPT)
+	    $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT)
 
-soft-ppo-bg:          ## v3 BC→PPO自己対戦をscreen背景実行。DECK/STEPS/INIT/RUN指定可（RUN=版名, INITで続き）
+soft-ppo-bg:          ## v3 BC→PPO自己対戦をscreen背景実行。DECK/STEPS/INIT/RUN/RESUME指定可（RESUME=1でINITから継続）
 	screen -dmS ptcg-softppo-$(DECK)$(_RUN_SUFFIX) bash -c \
 	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_soft_ppo.py --deck $(DECK) \
-	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(_RUN_OPT) > decks/$(DECK)/train_soft_ppo.log 2>&1" \
+	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT) > decks/$(DECK)/train_soft_ppo.log 2>&1" \
 	&& echo "v3 PPO開始: ptcg-softppo-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/train_soft_ppo.log" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
