@@ -1,0 +1,44 @@
+# H3a'+H3c v5: calibrated Phi v2b PBRS, stronger lambda, long run.
+# Hypothesis: v4 showed stable latest performance with lambda 0.03 -> 0.00,
+# but under-shot the v2 champion. This run tests whether a slightly stronger
+# early PBRS signal improves learning while decaying to zero over 5M steps.
+seed: 42
+device: cuda:1
+
+bc_checkpoint: "decks/Alakazam/models/human_bc_v1.pt"
+history_events: 96
+
+ppo:
+  total_steps: 5000000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.05
+  kl_decay_steps: 5000000
+
+pbrs:
+  phi_checkpoint: "decks/Alakazam/models/value_phi_v2_all_pretrain_calibrated.pt"
+  lambda_coef: 0.05
+  lambda_coef_end: 0.0
+  lambda_decay_steps: 5000000
+
+output:
+  save_dir: "decks/Alakazam/models/soft_ppo_human_v5_phi_v2b_lam005_5m"
+  tensorboard: "decks/Alakazam/runs/soft_ppo_human_v5_phi_v2b_lam005_5m"

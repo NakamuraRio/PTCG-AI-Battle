@@ -1,0 +1,207 @@
+{
+ "top100_alakazam": [
+  {
+   "submission": "53878567",
+   "team": "THIRD PTCG Club",
+   "mu": 1306.8665229839105,
+   "episodes": 95,
+   "win_rate": 0.6736842105263158
+  },
+  {
+   "submission": "54142865",
+   "team": "THIRD PTCG Club",
+   "mu": 1290.3768279662122,
+   "episodes": 95,
+   "win_rate": 0.6631578947368421
+  },
+  {
+   "submission": "53915971",
+   "team": "THIRD PTCG Club",
+   "mu": 1283.1925588839822,
+   "episodes": 160,
+   "win_rate": 0.65
+  },
+  {
+   "submission": "53794250",
+   "team": "カドラバ Kadoraba",
+   "mu": 1276.9314533019283,
+   "episodes": 70,
+   "win_rate": 0.6428571428571429
+  },
+  {
+   "submission": "54159316",
+   "team": "suguuuuu & hiehie",
+   "mu": 1250.515470295432,
+   "episodes": 57,
+   "win_rate": 0.7017543859649122
+  },
+  {
+   "submission": "53861956",
+   "team": "THIRD PTCG Club",
+   "mu": 1237.890813923784,
+   "episodes": 49,
+   "win_rate": 0.673469387755102
+  },
+  {
+   "submission": "54059173",
+   "team": "aidy",
+   "mu": 1226.9164750531472,
+   "episodes": 290,
+   "win_rate": 0.5517241379310345
+  },
+  {
+   "submission": "53918538",
+   "team": "kami",
+   "mu": 1221.6017512903322,
+   "episodes": 137,
+   "win_rate": 0.6277372262773723
+  },
+  {
+   "submission": "53938186",
+   "team": "カドラバ Kadoraba",
+   "mu": 1219.957786505699,
+   "episodes": 272,
+   "win_rate": 0.5441176470588235
+  },
+  {
+   "submission": "54146629",
+   "team": "THIRD PTCG Club",
+   "mu": 1210.1065423183402,
+   "episodes": 89,
+   "win_rate": 0.6966292134831461
+  },
+  {
+   "submission": "53940428",
+   "team": "kami",
+   "mu": 1207.8749747403267,
+   "episodes": 63,
+   "win_rate": 0.7777777777777778
+  },
+  {
+   "submission": "53890478",
+   "team": "InkCartridge",
+   "mu": 1204.4349148051258,
+   "episodes": 70,
+   "win_rate": 0.6428571428571429
+  },
+  {
+   "submission": "54050145",
+   "team": "チームロスギラ",
+   "mu": 1204.191508070126,
+   "episodes": 60,
+   "win_rate": 0.75
+  },
+  {
+   "submission": "53793105",
+   "team": "【ＡＩと共に、ＡＩと戦う】",
+   "mu": 1202.9906938450642,
+   "episodes": 22,
+   "win_rate": 0.7727272727272727
+  },
+  {
+   "submission": "54158535",
+   "team": "【ＡＩと共に、ＡＩと戦う】tubotu",
+   "mu": 1202.8916855238276,
+   "episodes": 60,
+   "win_rate": 0.6666666666666666
+  },
+  {
+   "submission": "54101724",
+   "team": "kawachi",
+   "mu": 1199.925811364297,
+   "episodes": 69,
+   "win_rate": 0.6811594202898551
+  },
+  {
+   "submission": "53814042",
+   "team": "【ＡＩと共に、ＡＩと戦う】tubotu",
+   "mu": 1196.9255184587244,
+   "episodes": 42,
+   "win_rate": 0.6428571428571429
+  },
+  {
+   "submission": "53880020",
+   "team": "N",
+   "mu": 1194.8682098326467,
+   "episodes": 86,
+   "win_rate": 0.6046511627906976
+  },
+  {
+   "submission": "53869725",
+   "team": "blue0620",
+   "mu": 1190.764558079644,
+   "episodes": 64,
+   "win_rate": 0.578125
+  },
+  {
+   "submission": "54101916",
+   "team": "Ajishio",
+   "mu": 1189.7657057117478,
+   "episodes": 91,
+   "win_rate": 0.6813186813186813
+  },
+  {
+   "submission": "53800247",
+   "team": "カドラバ Kadoraba",
+   "mu": 1189.0233351573038,
+   "episodes": 201,
+   "win_rate": 0.5472636815920398
+  },
+  {
+   "submission": "53886286",
+   "team": "kami",
+   "mu": 1187.1483149628714,
+   "episodes": 81,
+   "win_rate": 0.691358024691358
+  },
+  {
+   "submission": "53890897",
+   "team": "UBI=ISHI",
+   "mu": 1184.1445146145281,
+   "episodes": 193,
+   "win_rate": 0.5958549222797928
+  },
+  {
+   "submission": "53983606",
+   "team": "みがわり",
+   "mu": 1183.5477686169174,
+   "episodes": 145,
+   "win_rate": 0.5586206896551724
+  },
+  {
+   "submission": "53868548",
+   "team": "InkCartridge",
+   "mu": 1181.7152937747433,
+   "episodes": 63,
+   "win_rate": 0.6349206349206349
+  },
+  {
+   "submission": "53931435",
+   "team": "カドラバ Kadoraba",
+   "mu": 1181.005203892302,
+   "episodes": 54,
+   "win_rate": 0.6851851851851852
+  },
+  {
+   "submission": "53829187",
+   "team": "【ＡＩと共に、ＡＩと戦う】tubotu",
+   "mu": 1180.5853594392242,
+   "episodes": 45,
+   "win_rate": 0.6666666666666666
+  },
+  {
+   "submission": "54203845",
+   "team": "THIRD PTCG Club",
+   "mu": 1179.8239864221239,
+   "episodes": 486,
+   "win_rate": 0.5740740740740741
+  },
+  {
+   "submission": "53941273",
+   "team": "Magnus Artero",
+   "mu": 1176.519855172441,
+   "episodes": 60,
+   "win_rate": 0.65
+  }
+ ]
+}

@@ -14,11 +14,22 @@ env/
 # ---- 学習成果物・データ（容量大／再生成可のため非追跡） ----
 data/raw/*
 !data/raw/.gitkeep
+data/rudder/
+# Meta Kaggle CSV（数十GB）と他チームエピソードJSON（collect_episodes.pyで再取得可）
+data/meta_kaggle/
+data/episodes/*/raw/
+data/episodes/*/meta/episodes.csv
+data/episodes/*/meta/episode_agents.csv
+# 変換済み人間リプレイshard（convert_episodes.pyで再生成可）
+data/human_replay/
 # デッキ中心レイアウト: deck.csv だけ追跡し、生成物（ログ/モデル/リプレイ）は無視
 decks/*/runs/
 decks/*/models/
 decks/*/replays/
 decks/_archive/
+decks/*/collect_rudder_phase1.log
+decks/*/rudder_phase2.log
+decks/*/rudder_phase3.log
 *.pt
 *.pth
 *.ckpt

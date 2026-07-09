@@ -2,8 +2,9 @@
 
 > このセクションは **Claude と Codex が共有する現況メモ**。作業前にここを読み、状況が変わったら更新する。
 > 役割指示は `CLAUDE.md`（Claude）/ `AGENTS.md`（Codex）に分離（中身は同一）。**README が唯一の共有知識ベース**。
-> 最終更新: 2026-07-02
+> 最終更新: 2026-07-09
 > 詳細な経緯・数値・診断は **[PROGRESS.md](PROGRESS.md)** に時系列で集約。ここは要約のみ。
+> Phi v2 / PBRS PPO の最新評価は **[PHI_V2_PBRS_REPORT.md](PHI_V2_PBRS_REPORT.md)** に集約。
 
 ## 現在地（ステータス — Alakazam）
 教師(rule-base本体)=平均**58%**(drag32/iono52/luca63/abom86) を当面の上限目標に、IL→PPOで教師超えを狙う。
@@ -13,7 +14,11 @@
 | BC v1（純BC） | ~16.8% | 旧 |
 | BC v2（STOP+DAgger+MARWIL） | 19.8% | 旧シード `bc_init.pt`。特徴量の情報天井(top1≈86%)で頭打ち |
 | **BC v3（Soft Rule-Score Distillation）** | **51.8%**(luca65/iono42/drag23/abom77) | ★教師の89%。`bc_soft_distill_v3.pt`。History GRUで天井突破 |
-| v3 PPO（BC v3→自己対戦RL） | 学習中 | `soft_ppo_best.pt`。教師超えを狙う。TBタグは旧PPOと整合済 |
+| v3 PPO（BC v3→自己対戦RL） | **73.3%**(luca80/iono74/drag44/abom95) | 教師58%超え。`soft_ppo_best.pt`。固定4相手×100戦 |
+| human-BC v1 | **61.0%**(luca68/iono48/drag45/abom83) | 上位Alakazam人間ログ249,049サンプル。人間一致率66.5%。`human_bc_v1.pt` |
+| human-PPO v4（Phi v2b, λ0.03） | **72.0% latest**(luca82/iono72/drag47/abom87) | no-PBRS v3 latest 70.0%より改善。ただしv2 PBRS-v1 best 73.5%未満 |
+| human-PPO v5（Phi v2b, λ0.05, 5M） | 実行中 | `configs/ppo_soft_human_v5_phi_v2b_lam005_5m.yaml`。`screen -r ptcg-softppo-Alakazam-soft_ppo_human_v5_phi_v2b_lam005_5m` |
+| **H4 IQL審判φ（新主軸 D5）** | P1学習中 | オフライン・アドバンテージ重み付け改善へ主軸転換（[REQUIREMENTS.md](REQUIREMENTS.md) §8.6/D5）。上位ログから A=Q−V を学び CRR重み付きBCへ。`train_iql_phi_v1.log` |
 
 ## 学習・評価の基盤（現状の構成）
 - **本命ライン = v3 Soft Distillation**（`src/ptcg_rl/soft_distill_v3/`, 旧BC/PPOと完全分離）:
@@ -21,16 +26,57 @@
   生成`make gen-soft-expert` → BC`make bc-soft-bg` → 評価`make eval-soft` → PPO`make soft-ppo-bg`。
 - **旧ライン（v2, 非推奨）**: PPO自己対戦＋PFSP（`training/ppo_ptcg.py`）＋BC温め（`training/bc_pointer.py`, DAgger`train_bc_dagger.py`）。4M step で ピーク0.42→最終0.23（不安定）。
 - **評価**: `make eval`（旧`PointerActorCritic`用）/ `make eval-soft`（v3用）。いずれも公式ルールベース4種と100戦、日本語テーブル表示。
+- **Hybrid PIMC-MCTS v1**（`src/ptcg_rl/mcts_expert/`）: 上位5デッキCSVから
+  Bayesianに相手archetype/variantを推定し、Opening=Alakazam rule-base、
+  Midgame=Soft PPO、Critical/Endgame=PIMC-PUCTへルーティングするオンライン探索を実装。
+  v3 policy/Critic、カード保存付き決定化、枝刈りminimax、600秒bank対応deadline、
+  PPO fallbackを使用。評価はゲーム単位の原子的state保存・条件検証付きresume・
+  `phase × selected policy`集計に対応。
+  `make eval-hybrid GAMES=100 OUT=results/alakazam_hybrid_mcts_long.json`。
+- **RUDDER Phase 0**（`src/ptcg_rl/rudder/`）: 既存3,000ゲームで終端勝敗の
+  オフライン寄与分析を検証。最終AUC 0.965・seed間寄与相関0.753。ただし
+  State+ActionはState-onlyの中盤Brierを改善せず、PPO報酬への接続は保留。
+  `make rudder-phase0 DECK=Alakazam`。
+- **RUDDER Phase 1**: 実行行動・behavior log-prob/logits・公開イベントを保存する
+  専用collectorと完全性検証を実装。BC/PPO 3方策×4相手×両サイドで
+  8,000ゲーム/512,133意思決定の収集を完了。
+  `make rudder-collect-bg DECK=Alakazam` / `make rudder-validate DECK=Alakazam`。
+- **RUDDER Phase 2**: exact actionによるState-only/State+Action Return Predictor、
+  SELF/OPP/CHANCEイベント、behavior層別split、action/label shuffle対照、
+  propensity support診断、寄与保存を実装。全量でも中盤Brier改善-1.6%でFAIL。
+- **RUDDER Phase 3**: raw held-out軌跡上で3 target方策のexact log-probを再計算し、
+  on-policy実測値に対するtrajectory WIS / RUDDER-WPDISの誤差・ESS・順位を検証。
+  Phase 2 gate未通過時は本実行を禁止する。
+- **Phi v2 / PBRS PPO**: `value_phi_v2_all_pretrain_calibrated.pt` を採用候補として検証中。
+  `Phi v2b` は `Phi v1` より `turn1-4 AUC` とBrierを改善し、校正後ECE=0.0121。
+  v4(λ0.03, 500k)はlatest 72.0%で安定改善、v5(λ0.05, 5M)を実行中。
+- **H4: オフライン・アドバンテージ重み付け改善（新主軸 D5, 2026-07-09）**
+  （`src/ptcg_rl/soft_distill_v3/iql.py`, `scripts/train_iql_phi.py`, `configs/iql_phi_v1.yaml`）:
+  診断=手元は準エキスパート・ログ＝オフラインRL設定。オンラインPPOはログを初期化+KL事前分布としてしか使わず
+  rule-base相手に過適合し人間らしさが崩れる（v1: L1 70.3%/一致率52.8%）。→ 改善ステップを
+  **IQL(Q,V) で学ぶ行動アドバンテージ A=Q−V による CRR/AWAC 重み付きBC** に置換。φの役割を
+  「PBRS整形項V(s)」→「行動アドバンテージ推定器」へ格上げ。既存value_headをV warm-startに流用、
+  Qは方策と同じ候補融合表現を共有。遷移は既存shardから再収集なしで復元。
+  **上記オンラインPBRS-PPO(v4/v5)は「軽い仕上げ(P4)」へ格下げ**（強さの天井=v2 73.5%は比較基準として保持）。
+  P1 gate=held-outで A>0 行動の勝率−A<0 の勝率≥+0.10 かつ V_AUC非退行。
 - **外部コード分析**: `analysis/external_kernels/` に集約（PIMC+MCTSカーネル読解済）。
 
 ## 診断で判明した根本ボトルネックと打開
 1. **特徴量(観測)の情報天井**（最重要・実証済）: v2 BCは top1一致率≈86%で頭打ち、DAggerを重ねても不変。rule-baseが使う永続ログ由来の履歴を観測が持たないため。→ **v3の History GRU で履歴を観測に載せ、19.8%→51.8%に突破**。
 2. **旧PPOの報酬信号希薄＋拡散停滞**: 終端±1のみ＋自己対戦70%で方策損失≈0、entropy上昇・ターン60。→ v3 PPOは自己対戦0.4:ルールベース0.6・ent_coef低め・KLアンカー減衰で対策。
+3. **RUDDERの勝敗予測は成立、行動帰属は不成立**: exact action 8,000ゲームでもState+ActionはState-onlyの中盤Brierを改善しなかった。勝敗予測AUCや寄与再現性が高くても、行動固有の増分情報とは言えないためPPOへ接続しない。
 
 ## 次の一手
-1. **v3 PPO を回して教師超え(58%+)を狙う**（実行中）。TBの `1_成績/勝率(平均_vs_ルールベース4種)` で旧PPOと比較。
-2. **dragapult 残差**（v3で23% vs 教師32%）の詰め: 相性特有情報の特徴量追加 / disagreement-weighted DAgger。
-3. 教師へ届かなければ PIMC-MCTS Expert Iteration。
+0. **【新主軸 D5】H4 P1: IQL審判φ**（Claude, 学習中）: `train_iql_phi_v1.log` 完了後、
+   held-out gate（A>0−A<0 勝率差≥+0.10 / V_AUC非退行）を判定。PASSなら P2=CRR重み付きBC
+   （`hard_batch_loss` の重みを `1[A_IQL>0]` へ差し替え。gate=L1≥66% かつ 一致率≥63%）。
+1. **v5 PBRS PPO完了後評価（＝P4仕上げの比較基準）**: `soft_ppo_human_v5_phi_v2b_lam005_5m` の
+   best/latestを `make eval-soft GAMES=100`で評価し、v2 PBRS-v1 best 73.5%と比較。
+2. **採用基準**: 平均勝率73.5%超え、Dragapult回帰なし、latestがbestから大きく崩れない、
+   strict人間一致率がv4 latestの61.9%近辺以上。
+3. **Hybrid PIMC-MCTS固定評価**: H4/PBRS PPOの採用判断後に再開。4相手×100戦で
+   `soft_ppo_best` 73.3%とA/Bし、平均+3pt、Dragapult+5pt、他matchup回帰-3pt以内をpromotion gateとする。
+4. RUDDERはPhase 2 action増分gate未達のためPPOへ接続しない。
 
 ## 共有ルール・注意
 - **表記ズレ注意**: 下記「開発環境」本文は旧来の `decks/ver01` を例示しているが、**実デッキ名は `Alakazam` / `Crustle_Ethan'sTyphlosion`**。`ver01` は読み替えること。

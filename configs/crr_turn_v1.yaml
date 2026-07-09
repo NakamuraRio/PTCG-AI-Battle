@@ -1,0 +1,48 @@
+# P2: ターン単位 CRR 重み付きBC。REQUIREMENTS §8.6.7。
+# human_bc_v1.yaml からの唯一の差分 = 方策損失の重み:
+#   MARWIL(A=R−V, beta0.5) → ターン単位IQL審判 A_turn の binary CRR (1[A_turn>0])。
+# それ以外（アーキ・epochs・lr・select_metric）は human-BC と同一で1変数比較にする。
+# Gate: L1≥66%（human-BC 61%+5pt, 200戦統合）かつ 人間一致率≥63%。
+seed: 42
+device: auto
+
+# ターン単位IQL審判（§8.6.7でPASS: 勝率gap +0.302 / V_AUC 0.808）
+critic: "decks/Alakazam/models/iql_turn_phi_v1.pt"
+
+data:
+  expert_glob: "data/human_replay/pokemon-tcg-ai-battle/shard_*.pt"
+  history_events: 96
+
+model:
+  hidden_dim: 256
+  card_emb_dim: 64
+  history_dim: 128
+  type_emb_dim: 16
+  n_heads: 4
+  n_entity_layers: 2
+  dropout: 0.1
+
+train:
+  mode: hard
+  epochs: 20
+  batch_size: 512
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  val_split: 0.1
+
+  # CRR: MARWIL を無効化し、ターン A_turn の符号で方策を重み付け
+  marwil_beta: 0.0
+  crr_mode: binary          # 1[A_turn>0]。P3で exp+β スイープ
+  crr_beta: 1.0
+  marwil_wclip: 20.0
+
+  pol_weight: 1.0
+  count_weight: 0.5
+  value_weight: 0.1
+
+  select_metric: strict_acc  # human-BCと同じく人間top-1一致率でbest選択
+
+output:
+  checkpoint: "decks/Alakazam/models/crr_turn_v1.pt"
+  tensorboard: "decks/Alakazam/runs/crr_turn_v1"

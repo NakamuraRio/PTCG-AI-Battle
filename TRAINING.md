@@ -1,12 +1,12 @@
 # 学習操作リファレンス
 
-学習・評価・監視・提出のコマンド集。**このファイルは「今動く最新コマンドだけ」を載せる**（過去の履歴・経緯は README / [PROGRESS.md](PROGRESS.md) / git log を参照）。最終更新: 2026-07-02。
+学習・評価・監視・提出のコマンド集。**このファイルは「今動く最新コマンドだけ」を載せる**（過去の履歴・経緯は README / [PROGRESS.md](PROGRESS.md) / git log を参照）。最終更新: 2026-07-03。
 
 デッキ中心レイアウト: 成果物は `decks/<DECK>/{models,replays/<RUN>,runs/<RUN>}` にまとまる。多くは `make <target> DECK=<デッキ名>` で呼ぶ。Makefile の全ターゲットは `grep '##' Makefile` で一覧できる。
 
 ---
 
-## 現状スナップショット（2026-07-02）
+## 現状スナップショット（2026-07-03）
 
 **本命ライン = Soft Distillation v3**（`src/ptcg_rl/soft_distill_v3/`, 旧BC/PPOと完全分離）。
 
@@ -14,7 +14,9 @@
 |---|---|
 | 教師(rule-base本体) | フーディン vs サンプル4種 **総合58%**（drag32 / iono52 / luca63 / abom86） |
 | **BC v3（Soft Distill）** | **平均51.8%**（luca65/iono42/drag23/abom77）= 教師の89%。`bc_soft_distill_v3.pt` |
-| v3 PPO（BC v3→自己対戦RL） | 学習中。`soft_ppo_best.pt` / `soft_ppo_latest.pt`。教師超え(58%+)を狙う |
+| v3 PPO（BC v3→自己対戦RL） | 固定4相手×100戦で**73.3%**（luca80/iono74/drag44/abom95）。`soft_ppo_best.pt` |
+| RUDDER Phase 0 | 完了。勝敗予測AUC=0.965、寄与seed相関=0.753。行動増分gateは未達のためPPO接続は保留 |
+| RUDDER Phase 1–3 | Phase 1=8,000ゲーム収集完了。Phase 2全量の行動増分=-1.6%でFAIL。Phase 3実装済み、本実行は禁止。RUDDERはPPOへ接続しない |
 | 旧ライン（v2, 非推奨） | PointerActorCritic。BC v2=19.8%、PPO 4M step でピーク0.42→最終0.23（不安定） |
 
 **方針**: ゼロPPOはルールベースに勝てず、v2 BCも特徴量の情報天井(top1≈86%)で頭打ち。→ **v3 = rule-base の全option scoreを soft蒸留＋History GRU で履歴を観測化**し天井を突破（詳細は PROGRESS.md）。以降のワークフローは v3 を主に記述する。
@@ -50,6 +52,178 @@ make eval-soft DECK=Alakazam GAMES=100 \
 
 ---
 
+## Hybrid PIMC-MCTS v1（オンライン探索）
+
+OpeningはAlakazam rule-base、Midgameは`soft_ppo_best.pt`、Critical/Endgameの
+MAIN単一選択はbelief-aware PIMC-PUCTへ送る。相手デッキbeliefは
+`configs/meta_decks.yaml`の5つの60枚CSV＋Unknown 10%から開始し、公開済み
+card ID/serialで逐次更新する。
+
+```bash
+# 配線・速度スモーク
+make eval-hybrid GAMES=1 TIME_BUDGET=0.05 DETS=1 SIMS=4
+
+# 固定4相手×100戦の本評価（既存15戦結果を残すため別名で開始）
+make eval-hybrid GAMES=100 OUT=results/alakazam_hybrid_mcts_long.json
+
+# 長時間の本評価をscreenでバックグラウンド実行（SSH切断後も継続）
+screen -dmS ptcg-hybrid-eval bash -c \
+  'cd /home/nakamura/PTCG-AI-Battle && make eval-hybrid GAMES=100 \
+  OUT=results/alakazam_hybrid_mcts_long.json > decks/Alakazam/eval_hybrid.log 2>&1'
+
+# 相手を絞った調整
+make eval-hybrid GAMES=20 OPPONENTS=dragapult \
+    TIME_BUDGET=2 DETS=8 SIMS=128 OUT=results/alakazam_hybrid_dragapult.json
+```
+
+`RESUME=1`は「再開可能なら再開、成果物がまだ1つもなければ新規開始」として扱う。
+そのため、初回から`RESUME=1`を付けてバックグラウンド実行してよい。集計JSONだけが
+存在してゲーム単位stateがない旧評価は安全に再開できないため拒否する。その場合は
+新しい`OUT`を使うか、`RESUME`を外して`OVERWRITE=1`で最初から評価する。
+
+バックグラウンド評価の操作:
+
+```bash
+# 進捗確認
+tail -f decks/Alakazam/eval_hybrid.log
+jq '.games | length' results/alakazam_hybrid_mcts_long.state.json
+
+# セッション一覧・再接続
+screen -ls
+screen -r ptcg-hybrid-eval
+
+# 中断後の再開（GAMES/OUT/探索overrideは開始時と完全一致させる）
+screen -dmS ptcg-hybrid-eval bash -c \
+  'cd /home/nakamura/PTCG-AI-Battle && make eval-hybrid GAMES=100 RESUME=1 \
+  OUT=results/alakazam_hybrid_mcts_long.json >> decks/Alakazam/eval_hybrid.log 2>&1'
+
+# 評価を停止
+screen -S ptcg-hybrid-eval -X quit
+```
+
+各ゲーム終了直後に
+`results/alakazam_hybrid_mcts_long.state.json`へ原子的に保存し、集計JSONも更新する。
+中断された試合だけは未保存なので再実行され、完了済み`opponent × game_index`は
+`RESUME=1`でスキップされる。stateにはゲーム別勝敗・side・探索量・belief・
+`phase × selected policy`を保持する。設定YAML/checkpointのSHA-256または評価条件が
+開始時と異なる場合は、異なる実験の混在を防ぐためresumeを拒否する。
+
+既存のOUT/stateがある状態で新規実行すると誤上書き防止で停止する。意図的に新規実行で
+置き換える場合だけ`OVERWRITE=1`を指定する。
+
+主要設定:
+
+- `configs/mcts_expert_v1.yaml`: phase/criticality、PUCT、時間bank、探索量
+- `configs/meta_decks.yaml`: archetype/variant CSVとprior
+- `src/ptcg_rl/mcts_expert/`: catalog、belief、phase、router、PUCT
+
+online MCTSの固定評価がpromotion gateを通るまで、root visit蒸留
+（Expert Iteration）は開始しない。
+
+---
+
+## RUDDERオフライン検証
+
+既存soft-v3教師データをゲーム単位で分割し、State-onlyとState+Actionの
+causal GRUを比較する。PPOの報酬・重みは変更しない。
+
+```bash
+# 全3,000ゲームで実行。初回は約5.1GBの教師shardから圧縮cacheを生成
+make rudder-phase0 DECK=Alakazam
+
+# 配線確認用
+make rudder-phase0 DECK=Alakazam MAX_GAMES=100 EPOCHS=1
+
+# 詳細設定
+$EDITOR configs/rudder_phase0.yaml
+```
+
+成果物:
+
+- `data/rudder/Alakazam/phase0_compact.pt`: 圧縮ゲーム系列
+- `decks/Alakazam/models/rudder_phase0/`: seed別Return Predictor
+- `results/alakazam_rudder_phase0_metrics.json`: 全指標・control・寄与上位
+- `results/alakazam_rudder_phase0_report.md`: 判定要約
+
+制約: 既存soft-v3データはepsilon探索時に教師予定行動と実行行動が一致しないため、
+Phase 0の寄与値をPPO報酬へ直接使用しない。Phase 1の専用collectorで再検証する。
+
+### Phase 1: 行動帰属用trajectory収集
+
+3つの固定behavior checkpointをtemperature samplingし、公式4相手・両サイドで
+実行行動と厳密なbehavior propensityを保存する。既定は8,000ゲーム、
+100ゲーム/shard。中断後は同じ設定・checkpoint hashに限り再開できる。
+
+```bash
+# 背景収集（data/rudder/Alakazam/phase1_v1）
+make rudder-collect-bg DECK=Alakazam GAMES=8000 SHARD_GAMES=100
+tail -f decks/Alakazam/collect_rudder_phase1.log
+
+# 中断後の再開
+make rudder-collect-bg DECK=Alakazam GAMES=8000 SHARD_GAMES=100 RESUME=1
+
+# 全shardのschema・行動・propensity・manifest整合性を検証
+make rudder-validate DECK=Alakazam
+```
+
+設定は`configs/rudder_phase1.yaml`。収集中の完全なshardだけがmanifestへ反映され、
+書込途中の一時ファイルは学習対象にならない。
+
+### Phase 2: exact-action行動寄与の再検証
+
+Phase 1のmanifestが`complete`になってから本実行する。State-onlyと
+State+Actionを同一splitで比較し、action/label shuffle、seed安定性、
+behavior別性能、propensity supportを含むgateレポートを生成する。
+val/testはbehavior×opponent×side内で勝敗1:1に揃え、収集方策ごとの
+基礎勝率だけを推定する近道を遮断する。
+
+```bash
+# Phase 1収集中の配線確認だけを行う場合
+make rudder-phase2 DECK=Alakazam MAX_GAMES=300 EPOCHS=1
+
+# Phase 1完了後の本検証
+make rudder-phase2-bg DECK=Alakazam
+tail -f decks/Alakazam/rudder_phase2.log
+```
+
+成果物:
+
+- `data/rudder/Alakazam/phase2_compact.pt`: exact-action固定長系列
+- `data/rudder/Alakazam/phase2_attributions.pt`: testゲームの寄与・終端残差
+- `decks/Alakazam/models/rudder_phase2/`: seed別Return Predictor
+- `results/alakazam_rudder_phase2_metrics.json`: 全指標・control・gate
+- `results/alakazam_rudder_phase2_report.md`: 判定要約
+
+`behavior_name`と`behavior_log_prob`はReturn Predictorへ入力しない。
+propensityはsupport診断専用で、Phase 2 gate通過前はPPO報酬へ接続しない。
+
+### Phase 3: off-policy estimatorの検証
+
+Phase 2のraw held-out testだけを使用し、各収集checkpointをtarget policyとして
+実行済み行動のlog-probを再計算する。各targetのon-policy実測値を基準に、
+trajectory WISとRUDDER-WPDISの誤差・ESS・順位・bootstrap CIを評価する。
+
+```bash
+# Phase 2全量gate通過後の本実行
+make rudder-phase3-bg DECK=Alakazam
+tail -f decks/Alakazam/rudder_phase3.log
+
+# 開発時の配線確認のみ（Phase 2 gateを迂回するため本判定には使用禁止）
+.venv/bin/python scripts/rudder_phase3.py --deck Alakazam \
+    --allow-provisional --max-games 30 --bootstrap-samples 20
+```
+
+成果物:
+
+- `data/rudder/Alakazam/phase3_ope_cache.pt`: target/behavior log-prob付きOPE系列
+- `results/alakazam_rudder_phase3_metrics.json`: estimator・ESS・gate全指標
+- `results/alakazam_rudder_phase3_report.md`: on-policy比較と判定要約
+
+Phase 3を通過しても、最初のPPO接続では終端報酬を残し、RUDDER寄与係数を
+小さく固定したA/B実験から始める。
+
+---
+
 ## 旧ライン（v2 PointerActorCritic, 非推奨）
 
 BC温め（DAgger+MARWIL）→ PPO(KLアンカー)。v3が上回ったため参考のみ。
@@ -70,6 +244,10 @@ make eval DECK=Alakazam AGENT=policy CHECKPOINT=decks/Alakazam/models/policy_lat
 | **[v3] BC学習（背景）** | `make bc-soft-bg DECK=Alakazam` |
 | **[v3] BC/PPO評価** | `make eval-soft DECK=Alakazam GAMES=100 CHECKPOINT=<...>.pt OUT=<...>.json` |
 | **[v3] PPO学習（背景）** | `make soft-ppo-bg DECK=Alakazam STEPS=2000000`（続行は `INIT=<...>_latest.pt`） |
+| **[RUDDER] オフライン成立確認** | `make rudder-phase0 DECK=Alakazam` |
+| **[RUDDER] Phase 1収集/検証** | `make rudder-collect-bg DECK=Alakazam` / `make rudder-validate DECK=Alakazam` |
+| **[RUDDER] Phase 2寄与再検証** | `make rudder-phase2-bg DECK=Alakazam`（Phase 1完了後） |
+| **[RUDDER] Phase 3 OPE** | `make rudder-phase3-bg DECK=Alakazam`（Phase 2 gate通過後） |
 | [v2] 新規学習をバックグラウンド開始 | `make selfplay-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000` |
 | 学習を追加再開（増分ステップ） | `make selfplay-resume-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000` |
 | 学習セッションに再接続 | `make attach DECK=Alakazam RUN=pfsp_256` |

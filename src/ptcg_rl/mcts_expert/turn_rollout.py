@@ -1,0 +1,197 @@
+"""H5 最小版: 開ループ ターン内探索（審判Vを葉評価に）。REQUIREMENTS §8.7。
+
+要件で確定した最小構成:
+- 基準方策(prior/rollout) = human_bc_v1
+- 骨格 = 開ループK手順: ターン開始状態で候補の「第一手」をK本挙げ、各手を固定して
+  そこから human-BC を greedy にロールアウト → ターン終了盤面を審判Vで採点。
+  （第一手を A/B と変えると BC の続きも変わり別々の終局面になる = A→B と B→A の対比）
+- 隠れ情報 = PIMC: 自分の山札順（＝ドロー）を M 通り決定化しV平均。公開Vなので
+  相手手札は葉評価に効かないが、決定化はドローを伴うコンボ手順の頑健比較に効く。
+- 葉評価 = 審判V（value_head, 公開情報のみ）。終端は ±1。
+- 集約 = M決定化の平均。
+
+これは仮説検証用の軽量版。順序の巧拙は「審判」ではなく「シミュレータ＋探索」が捉える
+（同じ集合でも A→B と B→A は別の終局面を生み、Vが別の点を返す）。
+"""
+from __future__ import annotations
+
+import statistics
+from dataclasses import asdict, dataclass
+from typing import Any, Callable
+
+import torch
+
+from ..envs import sdk_adapter
+from ..soft_distill_v3 import features as V3
+from ..soft_distill_v3.iql import load_iql_critic
+from ..soft_distill_v3.model import collate_v3
+from .actions import generate_actions
+from .belief import DeckBelief
+from .evaluator import V3Evaluator
+from .history import append_events
+
+ValueFn = Callable[[dict, tuple[dict, ...]], float]
+
+
+@dataclass(frozen=True)
+class CandidateResult:
+    indices: tuple[int, ...]
+    mean_value: float          # M決定化のターン終了V平均（自分視点）
+    std_value: float
+    prior: float               # BCが第一手に与えた確率
+    rollouts: int              # 有効ロールアウト数
+    descriptor: str            # 人間可読（第一手の中身）
+
+
+def make_judge_value_fn(
+    iql_ckpt: str, device: str = "cpu", history_events: int = 96
+) -> ValueFn:
+    """ターン単位IQL審判の value_head を葉評価器 v(obs, history)->float にする。
+
+    返すVは obs の acting player 視点の勝率ポテンシャル（±1へ回帰済）。
+    """
+    critic, _ = load_iql_critic(iql_ckpt, device)
+    net = critic.net
+    net.eval()
+
+    @torch.no_grad()
+    def value(obs: dict, history: tuple[dict, ...]) -> float:
+        me = int(obs["current"]["yourIndex"])
+        enc_hist = V3.encode_history(list(history), me)
+        sample = V3.encode_observation_v3(obs, enc_hist)
+        batch = collate_v3([sample], device)
+        state = net.state_embed(batch)
+        v = net.value_head(state).squeeze(-1).clamp(-1.0, 1.0)
+        return float(v.item())
+
+    return value
+
+
+def _describe(obs: dict, indices: tuple[int, ...]) -> str:
+    options = (obs.get("select") or {}).get("option") or []
+    parts: list[str] = []
+    for i in indices:
+        if 0 <= i < len(options):
+            o = options[i]
+            parts.append(
+                f"type{o.get('type','?')}:card{o.get('cardId', o.get('id','?'))}"
+            )
+    return "+".join(parts) if parts else "PASS"
+
+
+class TurnRolloutSearcher:
+    def __init__(
+        self,
+        policy_eval: V3Evaluator,
+        judge_v: ValueFn,
+        belief: DeckBelief,
+        our_deck: list[int],
+        history_events: int = 96,
+        max_rollout_steps: int = 80,
+    ) -> None:
+        self.policy_eval = policy_eval
+        self.judge_v = judge_v
+        self.belief = belief
+        self.our_deck = list(our_deck)
+        self.history_events = int(history_events)
+        self.max_rollout_steps = int(max_rollout_steps)
+
+    def _terminal_value(self, result: int, root_me: int) -> float:
+        if result == 2:
+            return 0.0
+        return 1.0 if result == root_me else -1.0
+
+    def _rollout_value(
+        self,
+        obs: dict,
+        history: tuple[dict, ...],
+        determination: Any,
+        first_action: tuple[int, ...],
+        root_me: int,
+        start_turn: int,
+    ) -> float:
+        """first_action を固定 → BC greedy でターン終了まで進め、葉Vを返す（自分視点）。"""
+        api, _ = sdk_adapter.load_sdk()
+        state = None
+        try:
+            root_observation = api.to_observation_class(obs)
+            state = api.search_begin(
+                root_observation, **determination.search_kwargs()
+            )
+            st = api.search_step(state.searchId, list(first_action))
+            cur = asdict(st.observation)
+            hist = append_events(history, cur.get("logs"), self.history_events)
+            for _ in range(self.max_rollout_steps):
+                c = cur.get("current") or {}
+                result = int(c.get("result", -1))
+                if result >= 0:
+                    return self._terminal_value(result, root_me)
+                sel = cur.get("select")
+                if sel is None:
+                    st = api.search_step(state.searchId, [])
+                    cur = asdict(st.observation)
+                    hist = append_events(hist, cur.get("logs"), self.history_events)
+                    continue
+                actor = int(c["yourIndex"])
+                turn = int(c.get("turn", start_turn))
+                if actor != root_me or turn != start_turn:
+                    # 自分のターン終了 = 葉。actor視点Vを自分視点へ符号調整
+                    v = self.judge_v(cur, hist)
+                    return v if actor == root_me else -v
+                # BC の続き手。count制約を保証する generate_actions の top-1 を採用
+                pol = self.policy_eval.evaluate(cur, hist)
+                bc_actions = generate_actions(cur, pol, max_actions=1)
+                act = list(bc_actions[0].indices) if bc_actions else []
+                st = api.search_step(state.searchId, act)
+                cur = asdict(st.observation)
+                hist = append_events(hist, cur.get("logs"), self.history_events)
+            # 打ち切り時は現状態を葉評価
+            actor = int((cur.get("current") or {}).get("yourIndex", root_me))
+            v = self.judge_v(cur, hist)
+            return v if actor == root_me else -v
+        finally:
+            if state is not None:
+                api.search_end()
+
+    def search(
+        self,
+        obs: dict,
+        history: tuple[dict, ...],
+        n_candidates: int = 6,
+        n_det: int = 6,
+    ) -> list[CandidateResult]:
+        """候補の第一手を PIMC平均ターン終了V で採点し、降順に返す。"""
+        me = int(obs["current"]["yourIndex"])
+        start_turn = int(obs["current"].get("turn", 0))
+        pol = self.policy_eval.evaluate(obs, history)
+        actions = generate_actions(obs, pol, max_actions=n_candidates)
+        results: list[CandidateResult] = []
+        for action in actions:
+            values: list[float] = []
+            for _ in range(max(1, n_det)):
+                try:
+                    det = self.belief.sample_determinization(obs, me, self.our_deck)
+                except Exception:
+                    continue
+                try:
+                    v = self._rollout_value(
+                        obs, history, det, action.indices, me, start_turn
+                    )
+                    values.append(v)
+                except Exception:
+                    continue
+            if values:
+                mean_v = statistics.fmean(values)
+                std_v = statistics.pstdev(values) if len(values) > 1 else 0.0
+            else:
+                mean_v, std_v = pol.value, 0.0
+            results.append(CandidateResult(
+                indices=action.indices,
+                mean_value=mean_v,
+                std_value=std_v,
+                prior=action.prior,
+                rollouts=len(values),
+                descriptor=_describe(obs, action.indices),
+            ))
+        results.sort(key=lambda r: r.mean_value, reverse=True)
+        return results

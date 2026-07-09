@@ -1,0 +1,31 @@
+
+=== 審判V 探索局面キャリブレーション診断 ===
+  judge=decks/Alakazam/models/iql_turn_phi_v1.pt
+  試合数/相手=15 budget=4.0s M=6 sims=300 workers=10
+  5/60 試合完了 (累計records=10064)
+  10/60 試合完了 (累計records=35362)
+  15/60 試合完了 (累計records=63094)
+  20/60 試合完了 (累計records=94633)
+  25/60 試合完了 (累計records=136946)
+  30/60 試合完了 (累計records=166010)
+  35/60 試合完了 (累計records=186075)
+  40/60 試合完了 (累計records=208759)
+  45/60 試合完了 (累計records=236459)
+  50/60 試合完了 (累計records=271061)
+  55/60 試合完了 (累計records=299533)
+  60/60 試合完了 (累計records=343507)
+
+======================================================================
+
+[全体] n=343507 全体AUC=0.7905 | leaf: n=46840 AUC=0.7780 | interim: n=296667 AUC=0.7925
+
+[mega_lucario] n=71771 全体AUC=0.6889 | leaf: n=8151 AUC=0.5775 | interim: n=63620 AUC=0.7043
+
+[ionos] n=106785 全体AUC=0.7473 | leaf: n=9879 AUC=0.7493 | interim: n=96906 AUC=0.7475
+
+[dragapult] n=69397 全体AUC=0.8898 | leaf: n=14159 AUC=0.9203 | interim: n=55238 AUC=0.8905
+
+[mega_abomasnow] n=95554 全体AUC=0.7857 | leaf: n=14651 AUC=0.7705 | interim: n=80903 AUC=0.7903
+
+参考: 人間ログでの測定値 V_AUC=0.808（§8.6.7, 3,473ターン, 実対局の局面）
+saved -> results/judge_calibration_v3.json

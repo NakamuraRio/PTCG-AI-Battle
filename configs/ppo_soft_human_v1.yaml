@@ -1,0 +1,42 @@
+# H3a: 人間アンカーPPO（piKL型）
+# ppo_soft_v3.yaml との差分は bc_checkpoint（KLアンカー先＋初期重み）と保存先のみ。
+# それ以外のハイパーパラメータは意図的に完全同一 = アンカー差し替えの増分だけを測る（1実験1変数）。
+# Gate H3a: L1でhuman-BC 61%比+5pt かつ 人間top-1一致率の低下が-5pt以内（66.5%→61.5%以上）
+seed: 42
+device: cuda:1           # GPU0は常駐サービス(vLLM等)が使用中のため空きGPUを指定
+
+# 初期化＋KLアンカー元 = H2a human-BC（人間強豪リプレイ模倣、L1=61%・人間一致率66.5%）
+bc_checkpoint: "decks/Alakazam/models/human_bc_v1.pt"
+history_events: 96
+
+ppo:
+  total_steps: 2000000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005        # 拡散を抑えるため控えめ（旧PPOのエントロピー上昇対策）
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4   # 0.4=自己対戦 / 0.6=ルールベース4種（目的方向の勾配を濃く）
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# KL(π_θ‖π_human_BC) アンカー。減衰スケジュールはv3版と同一（差分をアンカー先だけに限定）。
+# 一致率gateを割る場合のみ、次実験で kl_coef_end↑ / decay延長を1変数として検討する。
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 500000
+
+output:
+  # 既存の soft_ppo_best.pt (73.3%) を上書きしないよう専用サブディレクトリ
+  save_dir: "decks/Alakazam/models/soft_ppo_human_v1"
+  tensorboard: "decks/Alakazam/runs/soft_ppo_human_v1"

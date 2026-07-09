@@ -1,0 +1,28 @@
+# RUDDER Phase 1: 実行行動・propensity・公開イベントを正しく保存する。
+seed: 42
+device: auto
+
+data:
+  games: 8000
+  shard_games: 100
+  history_events: 96
+  max_steps: 20000
+  out_dir: "data/rudder/Alakazam/phase1_v1"
+  opponents:
+    - mega_lucario
+    - ionos
+    - dragapult
+    - mega_abomasnow
+
+# epsilon混合は正確なbehavior確率の計算を複雑にするため使わない。
+# 複数checkpointとtemperature samplingで行動supportを確保する。
+behaviors:
+  - name: bc_v3_t100
+    checkpoint: "decks/Alakazam/models/bc_soft_distill_v3.pt"
+    temperature: 1.0
+  - name: ppo_best_t100
+    checkpoint: "decks/Alakazam/models/soft_ppo_best.pt"
+    temperature: 1.0
+  - name: ppo_latest_t115
+    checkpoint: "decks/Alakazam/models/soft_ppo_latest.pt"
+    temperature: 1.15

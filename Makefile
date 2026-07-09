@@ -7,7 +7,7 @@ VENV ?= .venv
 # RUN: TensorBoard の run 識別名。省略時はスクリプトが config から自動決定する。
 #       同デッキで複数の手法/バージョンを比較したい場合に指定する。
 #       例: make selfplay-bg DECK=Alakazam RUN=pfsp_v2
-DECK      ?= ver01
+DECK      ?= Alakazam
 RUN       ?=
 # セッション名に RUN を含めると、同デッキの複数 run を並列実行できる
 _RUN_SUFFIX = $(if $(RUN),-$(RUN),)
@@ -26,7 +26,9 @@ _MODEL_OPT = $(if $(MODEL),--model $(MODEL),) $(if $(HIDDEN),--hidden $(HIDDEN),
 .PHONY: setup test selfplay selfplay-bg selfplay-resume-bg attach \
         selfplay-pbrs selfplay-pbrs-bg selfplay-pbrs-resume-bg \
         tb tb-bg replay replay-all show train il gen-expert bc bc-dagger \
-        gen-soft-expert bc-soft bc-soft-bg eval-soft soft-ppo soft-ppo-bg bcrl-bg bcrl-resume-bg \
+        gen-soft-expert bc-soft bc-soft-bg eval-soft eval-hybrid eval-turn-search eval-turn-search-bg rudder-phase0 rudder-collect rudder-collect-bg rudder-validate rudder-phase2 rudder-phase2-bg rudder-phase3 rudder-phase3-bg soft-ppo soft-ppo-bg bcrl-bg bcrl-resume-bg \
+        episodes-filter episodes-leaderboard episodes-download episodes-audit episodes-convert \
+        human-bc human-bc-bg value-phi value-phi-bg eval-phi \
         arena eval submit clean
 
 setup:                ## venv作成 + 依存導入 + editable install
@@ -147,15 +149,159 @@ eval-soft:            ## v3 Soft Distillationモデルを4相手で評価
 	    --checkpoint $(or $(CHECKPOINT),decks/$(DECK)/models/bc_soft_distill_v3.pt) \
 	    $(if $(GAMES),--games $(GAMES),) $(if $(OUT),--out $(OUT),)
 
-soft-ppo:             ## v3 BC→PPO自己対戦（フォアグラウンド）。DECK/STEPS/INIT/RUN/RESUME指定可
+eval-hybrid:          ## Opening Rule + PPO + Critical/Endgame PIMC-MCTS評価
+	$(PY) scripts/eval_hybrid_mcts.py \
+	    --config configs/mcts_expert_v1.yaml \
+	    $(if $(GAMES),--games $(GAMES),) $(if $(OPPONENTS),--opponents $(OPPONENTS),) \
+	    $(if $(TIME_BUDGET),--time-budget $(TIME_BUDGET),) \
+	    $(if $(DETS),--determinizations $(DETS),) $(if $(SIMS),--simulations $(SIMS),) \
+	    $(if $(OUT),--out $(OUT),) $(if $(STATE),--state $(STATE),) \
+	    $(if $(RESUME),--resume,) $(if $(OVERWRITE),--overwrite,)
+
+eval-turn-search:     ## H5 ターン境界PUCT探索を4相手で評価。GAMES/WORKERS/TIME_BUDGET/NDET/SIMS/DEVICE/OPPONENTS/OUT指定可
+	$(PY) scripts/eval_turn_search.py --deck $(DECK) \
+	    --policy $(or $(POLICY),decks/$(DECK)/models/human_bc_v1.pt) \
+	    --judge $(or $(JUDGE),decks/$(DECK)/models/iql_turn_phi_v1.pt) \
+	    $(if $(GAMES),--games $(GAMES),) $(if $(OPPONENTS),--opponents $(OPPONENTS),) \
+	    $(if $(WORKERS),--workers $(WORKERS),) \
+	    $(if $(TIME_BUDGET),--time-budget $(TIME_BUDGET),) \
+	    $(if $(NDET),--n-det $(NDET),) $(if $(SIMS),--sims $(SIMS),) \
+	    $(if $(MAX_ACTIONS),--max-actions $(MAX_ACTIONS),) \
+	    $(if $(OPP_MAX_ACTIONS),--opponent-max-actions $(OPP_MAX_ACTIONS),) \
+	    $(if $(DEVICE),--device $(DEVICE),) \
+	    $(if $(PROGRESS),--progress-every $(PROGRESS),) \
+	    $(if $(OUT),--out $(OUT),)
+
+eval-turn-search-bg:  ## eval-turn-search をscreen背景実行。WORKERS指定可。ログ=decks/$(DECK)/eval_turn_search.log
+	screen -dmS ptcg-eval-turn-$(DECK) bash -c \
+	    "cd $(CURDIR) && .venv/bin/python -u scripts/eval_turn_search.py --deck $(DECK) \
+	        --policy $(or $(POLICY),decks/$(DECK)/models/human_bc_v1.pt) \
+	        --judge $(or $(JUDGE),decks/$(DECK)/models/iql_turn_phi_v1.pt) \
+	        $(if $(GAMES),--games $(GAMES),) $(if $(OPPONENTS),--opponents $(OPPONENTS),) \
+	        $(if $(WORKERS),--workers $(WORKERS),) \
+	        $(if $(TIME_BUDGET),--time-budget $(TIME_BUDGET),) \
+	        $(if $(NDET),--n-det $(NDET),) $(if $(SIMS),--sims $(SIMS),) \
+	        $(if $(MAX_ACTIONS),--max-actions $(MAX_ACTIONS),) \
+	        $(if $(DEVICE),--device $(DEVICE),) \
+	        $(if $(PROGRESS),--progress-every $(PROGRESS),) \
+	        $(if $(OUT),--out $(OUT),) \
+	        > decks/$(DECK)/eval_turn_search.log 2>&1"
+	@echo "背景起動: screen -r ptcg-eval-turn-$(DECK) / ログ decks/$(DECK)/eval_turn_search.log"
+
+rudder-phase0:        ## 既存v3教師データでRUDDERオフライン成立確認。EPOCHS/MAX_GAMES指定可
+	$(PY) scripts/rudder_phase0.py --deck $(DECK) \
+	    $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(MAX_GAMES),--max-games $(MAX_GAMES),)
+
+rudder-collect:       ## Phase 1 trajectory収集。GAMES/SHARD_GAMES/RESUME/OVERWRITE指定可
+	$(PY) scripts/collect_rudder_phase1.py --deck $(DECK) \
+	    $(if $(GAMES),--games $(GAMES),) $(if $(SHARD_GAMES),--shard-games $(SHARD_GAMES),) \
+	    $(if $(RESUME),--resume,) $(if $(OVERWRITE),--overwrite,)
+
+rudder-collect-bg:    ## Phase 1 trajectoryをscreen背景収集
+	screen -dmS ptcg-rudder-$(DECK)-phase1 bash -c \
+	    "cd $(CURDIR) && .venv/bin/python -u scripts/collect_rudder_phase1.py --deck $(DECK) \
+	        $(if $(GAMES),--games $(GAMES),) $(if $(SHARD_GAMES),--shard-games $(SHARD_GAMES),) \
+	        $(if $(RESUME),--resume,) $(if $(OVERWRITE),--overwrite,) \
+	        > decks/$(DECK)/collect_rudder_phase1.log 2>&1" \
+	&& echo "RUDDER Phase 1収集開始: ptcg-rudder-$(DECK)-phase1" \
+	|| { echo "同名セッションが起動中です"; exit 1; }
+
+rudder-validate:      ## Phase 1 shardのschema・行動・propensity整合性を全検証
+	$(PY) scripts/validate_rudder_phase1.py data/rudder/$(DECK)/phase1_v1
+
+rudder-phase2:        ## Phase 1 exact-actionデータでRUDDER寄与を再検証。MAX_GAMES/EPOCHS指定可
+	$(PY) scripts/rudder_phase2.py --deck $(DECK) \
+	    $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(MAX_GAMES),--max-games $(MAX_GAMES),)
+
+rudder-phase2-bg:     ## Phase 2をscreen背景実行（Phase 1完了後）。MAX_GAMES/EPOCHS指定可
+	screen -dmS ptcg-rudder-$(DECK)-phase2 bash -c \
+	    "cd $(CURDIR) && .venv/bin/python -u scripts/rudder_phase2.py --deck $(DECK) \
+	        $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(MAX_GAMES),--max-games $(MAX_GAMES),) \
+	        > decks/$(DECK)/rudder_phase2.log 2>&1" \
+	&& echo "RUDDER Phase 2開始: ptcg-rudder-$(DECK)-phase2" \
+	|| { echo "同名セッションが起動中です"; exit 1; }
+
+rudder-phase3:        ## Phase 2 gate通過後にoff-policy estimatorを検証
+	$(PY) scripts/rudder_phase3.py --deck $(DECK) \
+	    $(if $(MAX_GAMES),--max-games $(MAX_GAMES),)
+
+rudder-phase3-bg:     ## Phase 3をscreen背景実行
+	screen -dmS ptcg-rudder-$(DECK)-phase3 bash -c \
+	    "cd $(CURDIR) && .venv/bin/python -u scripts/rudder_phase3.py --deck $(DECK) \
+	        > decks/$(DECK)/rudder_phase3.log 2>&1" \
+	&& echo "RUDDER Phase 3開始: ptcg-rudder-$(DECK)-phase3" \
+	|| { echo "同名セッションが起動中です"; exit 1; }
+
+episodes-filter:      ## Meta Kaggle CSV(要DL済)から本コンペのEpisodes/EpisodeAgentsを抽出
+	$(PY) scripts/collect_episodes.py filter
+
+episodes-leaderboard: ## 提出レーティング表を作成し上位を表示。TOP_N指定可
+	$(PY) scripts/collect_episodes.py leaderboard $(if $(TOP_N),--top-n $(TOP_N),)
+
+episodes-download:    ## 上位提出のエピソードJSONを取得(resume対応)。TOP_N/PER_SUB/SLEEP指定可
+	$(PY) scripts/collect_episodes.py download \
+	    $(if $(TOP_N),--top-n $(TOP_N),) $(if $(PER_SUB),--per-submission $(PER_SUB),) \
+	    $(if $(SLEEP),--sleep $(SLEEP),)
+
+episodes-audit:       ## 取得済みエピソードのチーム別試合数・勝率・決定数・デッキ分布を集計
+	$(PY) scripts/collect_episodes.py audit
+
+episodes-convert:     ## エピソード→v3互換サンプル変換。DECK_CARD/TEAMS/SUBS_FILE/WINNERS_ONLY/MAX_EP/OVERWRITE指定可
+	$(PY) scripts/convert_episodes.py \
+	    $(if $(DECK_CARD),--deck-card "$(DECK_CARD)",) $(if $(TEAMS),--teams "$(TEAMS)",) \
+	    $(if $(SUBS_FILE),--submissions-file "$(SUBS_FILE)",) \
+	    $(if $(WINNERS_ONLY),--winners-only,) $(if $(MAX_EP),--max-episodes $(MAX_EP),) \
+	    $(if $(OVERWRITE),--overwrite,)
+
+human-bc:             ## H2a: 人間リプレイ hard-label BC + MARWIL（フォアグラウンド）。EPOCHS/BATCH/BETA/OUT指定可
+	$(PY) scripts/train_human_bc.py --deck $(DECK) \
+	    $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),) \
+	    $(if $(BETA),--marwil-beta $(BETA),) $(if $(OUT),--out $(OUT),)
+
+human-bc-bg:          ## H2a human-BCをscreen背景実行。EPOCHS/BATCH/BETA指定可
+	screen -dmS ptcg-humanbc-$(DECK) bash -c \
+	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_human_bc.py --deck $(DECK) \
+	        $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),) \
+	        $(if $(BETA),--marwil-beta $(BETA),) > decks/$(DECK)/train_human_bc.log 2>&1" \
+	&& echo "H2a human-BC開始: ptcg-humanbc-$(DECK)  ログ: decks/$(DECK)/train_human_bc.log" \
+	|| { echo "同名セッションが起動中です"; exit 1; }
+
+value-phi:            ## Φ v2学習（フォアグラウンド）。CONFIG/INIT/OUT/RUN/EPOCHS/BATCH指定可
+	$(PY) scripts/train_human_bc.py --deck $(DECK) \
+	    --config $(or $(CONFIG),configs/value_phi_v2_alakazam.yaml) \
+	    $(if $(INIT),--init $(INIT),) $(if $(OUT),--out $(OUT),) $(_RUN_OPT) \
+	    $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),)
+
+value-phi-bg:         ## Φ v2学習をscreen背景実行。RUN名がログ名にもなる
+	screen -dmS ptcg-valuephi-$(DECK)$(_RUN_SUFFIX) bash -c \
+	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_human_bc.py --deck $(DECK) \
+	        --config $(or $(CONFIG),configs/value_phi_v2_alakazam.yaml) \
+	        $(if $(INIT),--init $(INIT),) $(if $(OUT),--out $(OUT),) $(_RUN_OPT) \
+	        $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),) \
+	        > decks/$(DECK)/train_$(or $(RUN),value_phi).log 2>&1" \
+	&& echo "Φ v2学習開始: ptcg-valuephi-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/train_$(or $(RUN),value_phi).log" \
+	|| { echo "同名セッションが起動中です"; exit 1; }
+	@echo "  再接続 : screen -r ptcg-valuephi-$(DECK)$(_RUN_SUFFIX)"
+	@echo "  ログ確認: tail -f decks/$(DECK)/train_$(or $(RUN),value_phi).log"
+
+eval-phi:             ## Φ checkpoint評価。CHECKPOINT/DATA/OUT/GAMMA/DEVICE指定可
+	$(PY) scripts/eval_phi.py \
+	    --checkpoint $(CHECKPOINT) \
+	    --expert-glob "$(or $(DATA),data/human_replay/pokemon-tcg-ai-battle/shard_*.pt)" \
+	    --out $(or $(OUT),results/value_phi_metrics.json) \
+	    $(if $(GAMMA),--gamma $(GAMMA),) $(if $(DEVICE),--device $(DEVICE),)
+
+soft-ppo:             ## v3 BC→PPO自己対戦（フォアグラウンド）。DECK/STEPS/INIT/RUN/RESUME/CONFIG指定可
 	$(PY) scripts/train_soft_ppo.py --deck $(DECK) \
+	    $(if $(CONFIG),--config $(CONFIG),) \
 	    $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT)
 
-soft-ppo-bg:          ## v3 BC→PPO自己対戦をscreen背景実行。DECK/STEPS/INIT/RUN/RESUME指定可（RESUME=1でINITから継続）
+soft-ppo-bg:          ## v3 BC→PPO自己対戦をscreen背景実行。DECK/STEPS/INIT/RUN/RESUME/CONFIG指定可（RESUME=1でINITから継続）
 	screen -dmS ptcg-softppo-$(DECK)$(_RUN_SUFFIX) bash -c \
 	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_soft_ppo.py --deck $(DECK) \
-	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT) > decks/$(DECK)/train_soft_ppo.log 2>&1" \
-	&& echo "v3 PPO開始: ptcg-softppo-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/train_soft_ppo.log" \
+	        $(if $(CONFIG),--config $(CONFIG),) \
+	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT) > decks/$(DECK)/train_soft_ppo$(_RUN_SUFFIX).log 2>&1" \
+	&& echo "v3 PPO開始: ptcg-softppo-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/train_soft_ppo$(_RUN_SUFFIX).log" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
 bcrl-bg:              ## BC初期化+KLアンカーでRL移行（screen背景）。要 bc_init.pt。DECK/RUN/STEPS 指定可

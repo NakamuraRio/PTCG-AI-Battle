@@ -1,0 +1,17 @@
+.venv/bin/python scripts/eval_turn_search.py --deck Alakazam \
+    --policy decks/Alakazam/models/human_bc_v1.pt \
+    --judge decks/Alakazam/models/iql_turn_phi_v1.pt \
+    --games 100  \
+     \
+      \
+     \
+    --device cuda:0 \
+     \
+    --out results/turn_search_v1_l1.json
+
+=== ターン境界PUCT 評価 (H5) ===
+  prior(policy) : decks/Alakazam/models/human_bc_v1.pt
+  judge(leaf V) : decks/Alakazam/models/iql_turn_phi_v1.pt
+  試合数/相手   : 100 | 予算 2.0s/手 M=6 sims=48
+
+[mega_lucario] 開始 (100戦)…

@@ -1,0 +1,35 @@
+seed: 42
+device: cpu
+
+deck: Alakazam
+catalog: configs/meta_decks.yaml
+checkpoint: decks/Alakazam/models/soft_ppo_best.pt
+history_events: 96
+
+phase:
+  primary_line_ids: [741, 742, 743]
+  primary_attacker_ids: [743]
+  opening_min_turn: 3
+  endgame_prizes: 2
+  deckout_cards: 6
+  critical_threshold: 2.0
+  boss_card_ids: [1182]
+
+search:
+  enabled: true
+  min_options: 3
+  max_actions: 32
+  determinizations: 16
+  simulations_per_determinization: 256
+  c_puct: 1.5
+  risk_lambda: 0.20
+  # The competition provides a 600-second bank. Allocate more to decisive states
+  # while preserving a final safety reserve.
+  endgame_time_s: 5.0
+  critical_time_s: 8.0
+  max_time_s: 12.0
+  overage_floor_s: 60.0
+
+router:
+  ppo_top2_gap: 0.15
+  ppo_entropy: 0.80

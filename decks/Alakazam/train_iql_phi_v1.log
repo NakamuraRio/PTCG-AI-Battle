@@ -1,0 +1,13 @@
+[iql] エンコーダ初期化 <- decks/Alakazam/models/human_bc_v1.pt (epoch=31 best_val=0.664480137533638)
+[iql] samples=249049 勝者側=157783 (63.4%)
+[iql] samples=249049 transitions=249049 (train=224430 val=24619) games=3144 device=cuda:0
+[iql] epoch=1/6 q_loss=0.0315 v_loss=0.0276 | val: gap=-0.058 (A>0 0.622 / A<0 0.681, frac+=0.43) V_AUC=0.637 adv_std=0.070
+[iql] best checkpoint (gap=-0.058) -> decks/Alakazam/models/iql_phi_v1.pt
+[iql] epoch=2/6 q_loss=0.0087 v_loss=0.0014 | val: gap=+0.025 (A>0 0.668 / A<0 0.644, frac+=0.49) V_AUC=0.678 adv_std=0.064
+[iql] best checkpoint (gap=+0.025) -> decks/Alakazam/models/iql_phi_v1.pt
+[iql] epoch=3/6 q_loss=0.0066 v_loss=0.0012 | val: gap=-0.008 (A>0 0.650 / A<0 0.659, frac+=0.36) V_AUC=0.692 adv_std=0.053
+[iql] epoch=4/6 q_loss=0.0054 v_loss=0.0013 | val: gap=+0.013 (A>0 0.662 / A<0 0.648, frac+=0.56) V_AUC=0.708 adv_std=0.064
+[iql] epoch=5/6 q_loss=0.0045 v_loss=0.0013 | val: gap=+0.047 (A>0 0.677 / A<0 0.630, frac+=0.55) V_AUC=0.715 adv_std=0.067
+[iql] best checkpoint (gap=+0.047) -> decks/Alakazam/models/iql_phi_v1.pt
+[iql] epoch=6/6 q_loss=0.0042 v_loss=0.0014 | val: gap=+0.037 (A>0 0.673 / A<0 0.637, frac+=0.53) V_AUC=0.718 adv_std=0.069
+[iql] 学習完了 -> decks/Alakazam/models/iql_phi_v1.pt

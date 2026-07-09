@@ -1,0 +1,38 @@
+# RUDDER Phase 2: Phase 1 exact-action trajectoryで行動寄与を再検証する。
+# behavior/log-probは予測入力へ入れず、層別splitとsupport診断だけに使う。
+device: auto
+
+data:
+  phase1_dir: "data/rudder/Alakazam/phase1_v1"
+  cache_path: "data/rudder/Alakazam/phase2_compact.pt"
+  attributions_path: "data/rudder/Alakazam/phase2_attributions.pt"
+  card_hash_bins: 32
+  attack_hash_bins: 32
+  train_fraction: 0.70
+  val_fraction: 0.15
+
+model:
+  hidden_dim: 128
+  opponent_emb_dim: 8
+  num_layers: 1
+  dropout: 0.0
+
+train:
+  epochs: 15
+  batch_size: 32
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  patience: 4
+  seeds: [41, 42, 43]
+  balance_strata: false
+
+controls:
+  label_shuffle_control: true
+  label_shuffle_epochs: 5
+  inverse_propensity_clip: 100.0
+
+output:
+  checkpoint_dir: "decks/Alakazam/models/rudder_phase2"
+  metrics: "results/alakazam_rudder_phase2_metrics.json"
+  report: "results/alakazam_rudder_phase2_report.md"

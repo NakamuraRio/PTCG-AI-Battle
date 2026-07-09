@@ -1,0 +1,43 @@
+# H3a'+H3c v4: short PBRS-PPO with calibrated Phi v2b pretrain.
+# Purpose: test whether better early-turn Phi improves PPO without the long-run
+# drift seen in stronger/longer PBRS settings.
+seed: 42
+device: cuda:1
+
+bc_checkpoint: "decks/Alakazam/models/human_bc_v1.pt"
+history_events: 96
+
+ppo:
+  total_steps: 500000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+eval:
+  eval_every: 5
+  eval_games: 40
+
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.05
+  kl_decay_steps: 500000
+
+pbrs:
+  phi_checkpoint: "decks/Alakazam/models/value_phi_v2_all_pretrain_calibrated.pt"
+  lambda_coef: 0.03
+  lambda_coef_end: 0.0
+  lambda_decay_steps: 500000
+
+output:
+  save_dir: "decks/Alakazam/models/soft_ppo_human_v4_phi_v2b_short"
+  tensorboard: "decks/Alakazam/runs/soft_ppo_human_v4_phi_v2b_short"

@@ -32,6 +32,10 @@ class ModelConfig:
     n_heads: int = 4
     n_entity_layers: int = 2
     dropout: float = 0.1
+    # "raw" keeps old checkpoint behavior. "prob" bounds Phi to [-1, 1].
+    value_output: str = "raw"
+    value_temperature: float = 1.0
+    value_bias: float = 0.0
 
 
 @dataclass
@@ -64,6 +68,8 @@ class BatchV3:
     equiv_ids: torch.Tensor | None = None
     selected: list[list[int]] | None = None
     values: torch.Tensor | None = None
+    # P2 CRR用: 各決定が属するターンの A_turn（外部IQL審判で事前付与）。
+    turn_adv: torch.Tensor | None = None
     # 特権Critic用（相手手札の識別子）。BC経路では None のまま。
     opp_hand_ids: torch.Tensor | None = None
     opp_hand_mask: torch.Tensor | None = None
@@ -229,6 +235,11 @@ def collate_v3(
         values = torch.as_tensor(
             [float(s["value"]) for s in samples], dtype=torch.float32
         )
+    turn_adv = None
+    if all("turn_adv" in s for s in samples):
+        turn_adv = torch.as_tensor(
+            [float(s["turn_adv"]) for s in samples], dtype=torch.float32
+        )
     selected = (
         [list(map(int, s["selected"])) for s in samples]
         if all("selected" in s for s in samples) else None
@@ -340,11 +351,17 @@ class SoftDistillV3(nn.Module):
         """特権Criticが再利用する情報集合表現 state[B,H] のみを返す。"""
         return self._encode(b)[0]
 
-    def forward(
-        self, b: BatchV3, return_state: bool = False
-    ) -> tuple[torch.Tensor, ...]:
-        state, entity_encoded = self._encode(b)
+    def _candidate_fused(
+        self,
+        b: BatchV3,
+        state: torch.Tensor,
+        entity_encoded: torch.Tensor,
+    ) -> torch.Tensor:
+        """候補ごとの融合表現 [B, Ncand, 3H] = [candidate, attended, state] を返す。
 
+        forward の logits 計算と IQL critic の Q(s,a) 計算で共有する（同一表現を
+        使うことで方策とcriticの候補理解を一致させる）。self.score 直前の値。
+        """
         candidate = self.candidate_proj(torch.cat([
             self.card_emb(b.candidate_source_ids),
             self.card_emb(b.candidate_target_ids),
@@ -364,15 +381,48 @@ class SoftDistillV3(nn.Module):
             need_weights=False,
         )
         state_broadcast = state.unsqueeze(1).expand(-1, candidate.shape[1], -1)
-        logits = self.score(torch.cat([
-            candidate, attended, state_broadcast
-        ], dim=-1)).squeeze(-1)
+        return torch.cat([candidate, attended, state_broadcast], dim=-1)
+
+    def encode_for_critic(
+        self, b: BatchV3
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """IQL critic 用に (state[B,H], candidate_fused[B,Ncand,3H]) を返す。"""
+        state, entity_encoded = self._encode(b)
+        fused = self._candidate_fused(b, state, entity_encoded)
+        return state, fused
+
+    def _value_from_raw(self, raw_value: torch.Tensor) -> torch.Tensor:
+        mode = getattr(self.config, "value_output", "raw")
+        if mode == "raw":
+            return raw_value
+        adjusted = raw_value.add(float(getattr(self.config, "value_bias", 0.0)))
+        adjusted = adjusted / max(float(getattr(self.config, "value_temperature", 1.0)), 1e-4)
+        if mode == "prob":
+            return torch.sigmoid(adjusted).mul(2.0).sub(1.0)
+        if mode == "tanh":
+            return torch.tanh(adjusted)
+        raise ValueError(f"unknown value_output: {mode!r}")
+
+    def forward(
+        self,
+        b: BatchV3,
+        return_state: bool = False,
+        return_value_raw: bool = False,
+    ) -> tuple[torch.Tensor, ...]:
+        state, entity_encoded = self._encode(b)
+
+        fused = self._candidate_fused(b, state, entity_encoded)
+        logits = self.score(fused).squeeze(-1)
         logits = logits.masked_fill(~b.candidate_mask, _NEG)
         count_logits = self.count_head(state)
-        value = self.value_head(state).squeeze(-1)
+        raw_value = self.value_head(state).squeeze(-1)
+        value = self._value_from_raw(raw_value)
+        out: list[torch.Tensor] = [logits, count_logits, value]
         if return_state:
-            return logits, count_logits, value, state
-        return logits, count_logits, value
+            out.append(state)
+        if return_value_raw:
+            out.append(raw_value)
+        return tuple(out)
 
     def checkpoint(self, **extra) -> dict:
         return {

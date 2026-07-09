@@ -1,0 +1,15 @@
+[human-bc] samples=249049 勝者側=157783 (63.4%) 上位チーム=[('THIRD PTCG Club', 73528), ('カドラバ Kadoraba', 42239), ('kami', 23876), ('aidy', 23552), ('UBI=ISHI', 15580)]
+[human-bc] init=decks/Alakazam/models/value_phi_v2_all_pretrain.pt epoch=1 best_val=0.5853279126359314
+[soft-v3] samples=249049 train=224430 val=24619 games=3144 device=cuda:1
+[soft-v3] epoch=1/10 train_loss=0.3162 val_loss=0.5960 val_strict=0.321 val_equiv=0.414 val_count=0.911
+[soft-v3] best checkpoint (loss=0.5960) -> decks/Alakazam/models/value_phi_v2_all_to_alakazam.pt
+[soft-v3] epoch=2/10 train_loss=0.1968 val_loss=0.7429 val_strict=0.324 val_equiv=0.415 val_count=0.918
+[soft-v3] epoch=3/10 train_loss=0.1346 val_loss=0.8512 val_strict=0.313 val_equiv=0.414 val_count=0.927
+[soft-v3] epoch=4/10 train_loss=0.1005 val_loss=1.0342 val_strict=0.321 val_equiv=0.416 val_count=0.922
+[soft-v3] epoch=5/10 train_loss=0.0757 val_loss=1.1112 val_strict=0.319 val_equiv=0.416 val_count=0.927
+[soft-v3] epoch=6/10 train_loss=0.0595 val_loss=1.1375 val_strict=0.315 val_equiv=0.412 val_count=0.919
+[soft-v3] epoch=7/10 train_loss=0.0461 val_loss=1.1803 val_strict=0.318 val_equiv=0.413 val_count=0.930
+[soft-v3] epoch=8/10 train_loss=0.0387 val_loss=1.2233 val_strict=0.317 val_equiv=0.412 val_count=0.926
+[soft-v3] epoch=9/10 train_loss=0.0336 val_loss=1.2257 val_strict=0.315 val_equiv=0.413 val_count=0.928
+[soft-v3] epoch=10/10 train_loss=0.0321 val_loss=1.2216 val_strict=0.316 val_equiv=0.413 val_count=0.927
+[human-bc] 学習完了 -> decks/Alakazam/models/value_phi_v2_all_to_alakazam.pt

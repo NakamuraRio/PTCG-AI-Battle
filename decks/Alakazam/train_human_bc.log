@@ -1,0 +1,61 @@
+[human-bc] samples=249049 勝者側=157783 (63.4%) 上位チーム=[('THIRD PTCG Club', 73528), ('カドラバ Kadoraba', 42239), ('kami', 23876), ('aidy', 23552), ('UBI=ISHI', 15580)]
+[soft-v3] samples=249049 train=224430 val=24619 games=3144 device=cuda
+[soft-v3] epoch=1/40 train_loss=1.0215 val_loss=0.9470 val_strict=0.480 val_equiv=0.700 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.4795) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=2/40 train_loss=0.8766 val_loss=0.8577 val_strict=0.500 val_equiv=0.728 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.5000) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=3/40 train_loss=0.8070 val_loss=0.8240 val_strict=0.512 val_equiv=0.737 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.5120) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=4/40 train_loss=0.7546 val_loss=0.8053 val_strict=0.523 val_equiv=0.747 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.5234) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=5/40 train_loss=0.7140 val_loss=0.7913 val_strict=0.545 val_equiv=0.750 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.5448) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=6/40 train_loss=0.6757 val_loss=0.7827 val_strict=0.566 val_equiv=0.758 val_count=0.993
+[soft-v3] best checkpoint (strict_acc=0.5657) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=7/40 train_loss=0.6423 val_loss=0.7727 val_strict=0.593 val_equiv=0.761 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.5932) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=8/40 train_loss=0.6098 val_loss=0.7884 val_strict=0.609 val_equiv=0.766 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.6091) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=9/40 train_loss=0.5792 val_loss=0.7783 val_strict=0.626 val_equiv=0.770 val_count=0.993
+[soft-v3] best checkpoint (strict_acc=0.6255) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=10/40 train_loss=0.5525 val_loss=0.8024 val_strict=0.623 val_equiv=0.759 val_count=0.994
+[soft-v3] epoch=11/40 train_loss=0.5210 val_loss=0.8172 val_strict=0.646 val_equiv=0.771 val_count=0.993
+[soft-v3] best checkpoint (strict_acc=0.6457) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=12/40 train_loss=0.4936 val_loss=0.8241 val_strict=0.642 val_equiv=0.763 val_count=0.993
+[soft-v3] epoch=13/40 train_loss=0.4675 val_loss=0.8328 val_strict=0.651 val_equiv=0.768 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.6512) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=14/40 train_loss=0.4402 val_loss=0.8724 val_strict=0.651 val_equiv=0.765 val_count=0.993
+[soft-v3] best checkpoint (strict_acc=0.6513) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=15/40 train_loss=0.4124 val_loss=0.8885 val_strict=0.654 val_equiv=0.765 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.6544) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=16/40 train_loss=0.3893 val_loss=0.9044 val_strict=0.655 val_equiv=0.764 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.6547) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=17/40 train_loss=0.3652 val_loss=0.9251 val_strict=0.655 val_equiv=0.765 val_count=0.993
+[soft-v3] best checkpoint (strict_acc=0.6554) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=18/40 train_loss=0.3423 val_loss=0.9706 val_strict=0.661 val_equiv=0.765 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.6609) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=19/40 train_loss=0.3203 val_loss=0.9937 val_strict=0.657 val_equiv=0.766 val_count=0.994
+[soft-v3] epoch=20/40 train_loss=0.2978 val_loss=1.0223 val_strict=0.655 val_equiv=0.760 val_count=0.993
+[soft-v3] epoch=21/40 train_loss=0.2802 val_loss=1.0509 val_strict=0.655 val_equiv=0.763 val_count=0.994
+[soft-v3] epoch=22/40 train_loss=0.2614 val_loss=1.0872 val_strict=0.658 val_equiv=0.763 val_count=0.994
+[soft-v3] epoch=23/40 train_loss=0.2456 val_loss=1.1113 val_strict=0.659 val_equiv=0.764 val_count=0.994
+[soft-v3] epoch=24/40 train_loss=0.2296 val_loss=1.1407 val_strict=0.660 val_equiv=0.764 val_count=0.994
+[soft-v3] epoch=25/40 train_loss=0.2161 val_loss=1.1857 val_strict=0.659 val_equiv=0.760 val_count=0.994
+[soft-v3] epoch=26/40 train_loss=0.2038 val_loss=1.1957 val_strict=0.657 val_equiv=0.761 val_count=0.994
+[soft-v3] epoch=27/40 train_loss=0.1930 val_loss=1.2197 val_strict=0.658 val_equiv=0.760 val_count=0.994
+[soft-v3] epoch=28/40 train_loss=0.1827 val_loss=1.2555 val_strict=0.660 val_equiv=0.763 val_count=0.994
+[soft-v3] epoch=29/40 train_loss=0.1729 val_loss=1.2713 val_strict=0.662 val_equiv=0.762 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.6621) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=30/40 train_loss=0.1658 val_loss=1.3045 val_strict=0.661 val_equiv=0.761 val_count=0.994
+[soft-v3] epoch=31/40 train_loss=0.1588 val_loss=1.3244 val_strict=0.664 val_equiv=0.764 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.6645) -> decks/Alakazam/models/human_bc_v1.pt
+[soft-v3] epoch=32/40 train_loss=0.1544 val_loss=1.3378 val_strict=0.662 val_equiv=0.762 val_count=0.994
+[soft-v3] epoch=33/40 train_loss=0.1487 val_loss=1.3502 val_strict=0.664 val_equiv=0.763 val_count=0.994
+[soft-v3] epoch=34/40 train_loss=0.1447 val_loss=1.3530 val_strict=0.663 val_equiv=0.762 val_count=0.994
+[soft-v3] epoch=35/40 train_loss=0.1419 val_loss=1.3629 val_strict=0.663 val_equiv=0.762 val_count=0.994
+[soft-v3] epoch=36/40 train_loss=0.1393 val_loss=1.3715 val_strict=0.664 val_equiv=0.764 val_count=0.994
+[soft-v3] epoch=37/40 train_loss=0.1380 val_loss=1.3724 val_strict=0.663 val_equiv=0.762 val_count=0.994
+[soft-v3] epoch=38/40 train_loss=0.1373 val_loss=1.3756 val_strict=0.664 val_equiv=0.762 val_count=0.994
+[soft-v3] epoch=39/40 train_loss=0.1366 val_loss=1.3764 val_strict=0.663 val_equiv=0.761 val_count=0.994
+[soft-v3] epoch=40/40 train_loss=0.1353 val_loss=1.3764 val_strict=0.663 val_equiv=0.762 val_count=0.994
+[human-bc] 学習完了 -> decks/Alakazam/models/human_bc_v1.pt

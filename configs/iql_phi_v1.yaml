@@ -1,0 +1,31 @@
+# H4 / P1: IQL 行動アドバンテージ推定器（審判φ）。REQUIREMENTS §8.6.3。
+# 人間リプレイ(Alakazam 承認提出 249k決定)から Q(s,a)/V(s) をオフライン学習。
+# 用途: A=Q−V を P2 の CRR 重み付きBC の重み w=1[A>0] / exp(A/β) に使う。
+# Gate P1: held-out で A>0 行動の実測勝率 − A<0 の勝率 ≥ +0.10（95%CI非重複）、
+#          かつ V の AUC が φv1(0.811) 比 非退行。
+seed: 42
+device: cuda:0
+
+# エンコーダ初期化元（BC表現を土台にQ/Vヘッドを載せる）
+init: "decks/Alakazam/models/human_bc_v1.pt"
+
+data:
+  # Alakazam 承認提出（μ≥1177）が打った側の決定のみ = 方策と同一分布
+  expert_glob: "data/human_replay/pokemon-tcg-ai-battle/shard_*.pt"
+  history_events: 96
+
+iql:
+  epochs: 6
+  batch_size: 512
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  gamma: 0.997            # PPO(ppo_soft_human)と同一。長い試合の割引整合
+  tau_expectile: 0.8      # 0.5=対称(V回帰), →1で上位分位(maxQ寄り)。IQL標準0.7〜0.9
+  target_ema: 0.005       # ターゲットネットsoft-update
+  critic_hidden: 256
+  freeze_encoder: false   # BC表現も微調整（false）。過学習/漂流時に true を検討
+
+output:
+  checkpoint: "decks/Alakazam/models/iql_phi_v1.pt"
+  tensorboard: "decks/Alakazam/runs/iql_phi_v1"

@@ -1,0 +1,46 @@
+# H3a'+H3c: 人間アンカーPPO（β終端強化）+ PBRS-Φ(v1)
+# v1からの変更点（2変数のため、伸びた場合の寄与分解は後続runで行う）:
+#   1. kl_coef_end 0.01→0.05（一致率gate FAIL 52.8%への事前宣言済み対処。βを最後まで効かせる）
+#   2. pbrs節を追加（Φ=value_phi_v1.pt, AUC0.811。方策不変シェーピング、λは分布シフト対策で減衰）
+# Gate: L1でhuman-BC 61%比+5pt（統合200戦） かつ 人間一致率≥61.5%
+seed: 42
+device: cuda:1
+
+bc_checkpoint: "decks/Alakazam/models/human_bc_v1.pt"
+history_events: 96
+
+ppo:
+  total_steps: 2000000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.05      # v1の0.01では人間の打ち筋から漂流（一致率66.5→52.8）
+  kl_decay_steps: 500000
+
+# PBRS-Φ: r' = r + λ(γΦ(s')−Φ(s))、終端Φ=0。方策不変（Ng et al. 1999）
+pbrs:
+  phi_checkpoint: "decks/Alakazam/models/value_phi_v1.pt"
+  lambda_coef: 0.1
+  lambda_coef_end: 0.02  # 方策が強くなるとΦの学習分布から外れるため後半は弱める
+  lambda_decay_steps: 1000000
+
+output:
+  save_dir: "decks/Alakazam/models/soft_ppo_human_v2"
+  tensorboard: "decks/Alakazam/runs/soft_ppo_human_v2"

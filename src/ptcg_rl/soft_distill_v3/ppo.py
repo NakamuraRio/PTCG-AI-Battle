@@ -126,6 +126,25 @@ class TransitionV3:
     ret: float = 0.0
 
 
+def pbrs_shaped_rewards(
+    rewards: list[float],
+    phis: list[float],
+    coef: float,
+    gamma: float,
+) -> list[float]:
+    """PBRS: r'_t = r_t + λ(γΦ(s_{t+1}) − Φ(s_t))。終端はΦ=0（方策不変の必要条件）。
+
+    望遠鏡和により Σshaping = λ(γ^T·0 − Φ(s_0)) となり最適方策を変えない
+    (Ng et al. 1999)。Φは凍結した人間ログ勝率予測器の value 出力。
+    """
+    n = len(rewards)
+    out = list(rewards)
+    for t in range(n):
+        next_phi = phis[t + 1] if t + 1 < n else 0.0
+        out[t] += coef * (gamma * next_phi - phis[t])
+    return out
+
+
 def _device(d: str) -> str:
     return ("cuda" if torch.cuda.is_available() else "cpu") if d == "auto" else d
 
@@ -187,6 +206,9 @@ class SoftPPOTrainer:
         # BC アンカー
         self._bc_net: Optional[SoftDistillV3] = None
         self._kl_coef = 0.0
+        # PBRS-Φ（凍結勝率ポテンシャル）。Noneまたはλ=0で完全無効。
+        self._phi_net: Optional[SoftDistillV3] = None
+        self._pbrs_coef = 0.0
         # 相手プール（ルールベース）
         self._opponents: dict[str, tuple[list[int], Policy]] = {}
         # TrueSkill μ（旧PPOと同じくローカルスキル推定, μ0=600）
@@ -279,6 +301,23 @@ class SoftPPOTrainer:
             buf[-1].reward = r
         return buf, won, turns
 
+    @torch.no_grad()
+    def _apply_pbrs(self, traj: list[TransitionV3]) -> None:
+        """収集済み軌跡の reward へ PBRS-Φ 差分を加算する（_gaeの前に呼ぶ）。"""
+        if self._phi_net is None or self._pbrs_coef <= 0.0 or not traj:
+            return
+        phis: list[float] = []
+        for s in range(0, len(traj), 512):
+            batch = collate_v3([tr.sample for tr in traj[s:s + 512]], self.device)
+            _, _, v = self._phi_net(batch)
+            phis.extend(v.float().cpu().tolist())
+        shaped = pbrs_shaped_rewards(
+            [tr.reward for tr in traj], phis,
+            self._pbrs_coef, float(self.cfg["gamma"]),
+        )
+        for tr, r in zip(traj, shaped):
+            tr.reward = r
+
     def _gae(self, traj: list[TransitionV3]) -> None:
         gamma = float(self.cfg["gamma"]); lam = float(self.cfg["gae_lambda"])
         gae = 0.0
@@ -302,6 +341,7 @@ class SoftPPOTrainer:
                 name = self._rng.choice(names)
                 opp_deck, opp_policy = self._opponents[name]
                 buf, won, turns = self._play_vs_opp(opp_policy, opp_deck)
+                self._apply_pbrs(buf)
                 self._gae(buf)
                 data.extend(buf)
                 opp_games += 1; opp_wins += int(won)
@@ -309,6 +349,7 @@ class SoftPPOTrainer:
                 self.global_step += len(buf)
             else:
                 b0, b1, winner, turns = self._play_self()
+                self._apply_pbrs(b0); self._apply_pbrs(b1)
                 self._gae(b0); self._gae(b1)
                 data.extend(b0); data.extend(b1)
                 wins[winner] += 1; turns_all.append(turns)
@@ -479,6 +520,10 @@ class SoftPPOTrainer:
         kl_coef: float = 0.0,
         kl_coef_end: float = 0.0,
         kl_decay_steps: int = 0,
+        pbrs_checkpoint: Optional[str] = None,
+        pbrs_coef: float = 0.0,
+        pbrs_coef_end: float = 0.0,
+        pbrs_decay_steps: int = 0,
     ) -> None:
         self.tb = TBLogger(tb_dir) if tb_dir else None
         self._opponents = load_all_opponents()
@@ -491,6 +536,13 @@ class SoftPPOTrainer:
             self._bc_net.eval()
             log.info("BC アンカー: %s  β=%.4f→%.4f over %d steps",
                      bc_checkpoint, kl_coef, kl_coef_end, kl_decay_steps)
+        if pbrs_checkpoint and pbrs_coef > 0.0:
+            self._phi_net, _ = load_checkpoint(pbrs_checkpoint, self.device)
+            for p in self._phi_net.parameters():
+                p.requires_grad_(False)
+            self._phi_net.eval()
+            log.info("PBRS-Φ: %s  λ=%.4f→%.4f over %d steps（方策不変シェーピング）",
+                     pbrs_checkpoint, pbrs_coef, pbrs_coef_end, pbrs_decay_steps)
 
         # フレッシュな特権Criticのみウォームアップする（復元済みなら不要）。
         self._warmup_left = (
@@ -510,6 +562,13 @@ class SoftPPOTrainer:
                 self._kl_coef = kl_coef + (kl_coef_end - kl_coef) * frac
             else:
                 self._kl_coef = kl_coef
+            # PBRS λ の線形減衰（分布シフト対策で後半は弱める）
+            if self._phi_net is not None:
+                if pbrs_decay_steps > 0:
+                    frac = min(1.0, self.global_step / pbrs_decay_steps)
+                    self._pbrs_coef = pbrs_coef + (pbrs_coef_end - pbrs_coef) * frac
+                else:
+                    self._pbrs_coef = pbrs_coef
 
             data, cstats = self.collect(games_per_iter)
             ustats = self.update(data) if data else {}

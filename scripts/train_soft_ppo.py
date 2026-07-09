@@ -31,6 +31,10 @@ def main() -> None:
     ap.add_argument("--run-name", default=None,
                     help="TB run名（版管理・フィルタ用）。既定 soft_ppo_v3。"
                          "版ごとに soft_ppo_v3_2 等を指定するとTBで比較・絞り込みできる")
+    ap.add_argument("--save-dir", default=None,
+                    help="checkpoint保存先。既定 decks/<DECK>/models。"
+                         "別系統run（例: 人間アンカー版）は既存soft_ppo_best.ptを"
+                         "上書きしないよう専用サブディレクトリを指定すること")
     args = ap.parse_args()
 
     from ptcg_rl.envs import load_deck
@@ -42,6 +46,7 @@ def main() -> None:
     seed_everything(int(cfg_all.get("seed", 42)))
     ppo = dict(cfg_all.get("ppo", {}))
     kl = dict(cfg_all.get("kl_reg", {}))
+    pbrs = dict(cfg_all.get("pbrs", {}))
     ev = dict(cfg_all.get("eval", {}))
     out = dict(cfg_all.get("output", {}))
 
@@ -70,7 +75,8 @@ def main() -> None:
 
     # run名（版）ごとに runs/<run> を分ける → TBでデッキ/版フィルタが効く
     run_name = args.run_name or "soft_ppo_v3"
-    save_dir = f"decks/{args.deck}/models"
+    save_dir = args.save_dir or out.get("save_dir") or f"decks/{args.deck}/models"
+    Path(save_dir).mkdir(parents=True, exist_ok=True)
     tb_dir = f"decks/{args.deck}/runs/{run_name}"
 
     trainer.fit(
@@ -84,6 +90,10 @@ def main() -> None:
         kl_coef=float(kl.get("kl_coef", 0.0)),
         kl_coef_end=float(kl.get("kl_coef_end", 0.0)),
         kl_decay_steps=int(kl.get("kl_decay_steps", 0)),
+        pbrs_checkpoint=pbrs.get("phi_checkpoint"),
+        pbrs_coef=float(pbrs.get("lambda_coef", 0.0)),
+        pbrs_coef_end=float(pbrs.get("lambda_coef_end", 0.0)),
+        pbrs_decay_steps=int(pbrs.get("lambda_decay_steps", 0)),
     )
     print(f"[soft-ppo] 完了 -> {save_dir}/soft_ppo_best.pt")
 

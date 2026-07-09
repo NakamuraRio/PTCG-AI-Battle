@@ -1,0 +1,27 @@
+# Initial belief catalog. Exact 60-card lists stay in CSV; priors live here.
+# Until tournament usage rates are available, five archetypes use equal known mass.
+unknown_prior: 0.10
+smoothing: 0.02
+posterior_temperature: 1.5
+
+decks:
+  - archetype: dragapult
+    name: dragapult_sample
+    path: opponents/dragapult/deck.csv
+    prior: 1.0
+  - archetype: ionos
+    name: ionos_sample
+    path: opponents/ionos/deck.csv
+    prior: 1.0
+  - archetype: mega_lucario
+    name: mega_lucario_sample
+    path: opponents/mega_lucario/deck.csv
+    prior: 1.0
+  - archetype: mega_abomasnow
+    name: mega_abomasnow_sample
+    path: opponents/mega_abomasnow/deck.csv
+    prior: 1.0
+  - archetype: alakazam
+    name: alakazam_self
+    path: decks/Alakazam/deck.csv
+    prior: 1.0

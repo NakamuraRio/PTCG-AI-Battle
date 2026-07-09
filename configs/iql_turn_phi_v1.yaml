@@ -1,0 +1,29 @@
+# H4 / P1(turn): ターン単位 IQL 審判φ。REQUIREMENTS §8.6.7 案B。
+# 目的: 「ターン境界で功績配分すると1点評価より信号が濃くなるか」を検証。
+# 比較基準: 1点版(iql_phi_v1) の識別力 = 勝率差 +0.047 / adv識別。
+# Gate: winrate_gap ≥ +0.08（1点版を実質超え）かつ adv_AUC が1点版以上。
+seed: 42
+device: cuda:0
+granularity: turn
+
+init: "decks/Alakazam/models/human_bc_v1.pt"
+
+data:
+  expert_glob: "data/human_replay/pokemon-tcg-ai-battle/shard_*.pt"
+  history_events: 96
+
+iql:
+  epochs: 6
+  batch_size: 128          # 1ターン平均6.7決定をplanプールで束ねるため小さめ
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  gamma: 0.997             # ラウンド割引は gamma^2（自分+相手の2手番）
+  tau_expectile: 0.8
+  target_ema: 0.005
+  critic_hidden: 256
+  freeze_encoder: false
+
+output:
+  checkpoint: "decks/Alakazam/models/iql_turn_phi_v1.pt"
+  tensorboard: "decks/Alakazam/runs/iql_turn_phi_v1"

@@ -1,0 +1,37 @@
+# RUDDER Phase 0: 既存soft-v3教師データによるオフライン成立確認。
+# PPO報酬は変更せず、State-only / State+Action の勝敗予測と寄与安定性だけを検証する。
+device: auto
+
+data:
+  expert_glob: "data/expert_soft_v3/Alakazam/shard_*.pt"
+  cache_path: "data/rudder/Alakazam/phase0_compact.pt"
+  card_hash_bins: 32
+  attack_hash_bins: 32
+  train_fraction: 0.70
+  val_fraction: 0.15
+
+model:
+  hidden_dim: 128
+  opponent_emb_dim: 8
+  num_layers: 1
+  dropout: 0.0
+
+train:
+  epochs: 15
+  batch_size: 32
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  patience: 4
+  seeds: [41, 42, 43]
+  # trueにすると相手×勝敗を均等重み化するが、確率校正が崩れるためPhase 0既定はfalse。
+  balance_strata: false
+
+controls:
+  label_shuffle_control: true
+  label_shuffle_epochs: 5
+
+output:
+  checkpoint_dir: "decks/Alakazam/models/rudder_phase0"
+  metrics: "results/alakazam_rudder_phase0_metrics.json"
+  report: "results/alakazam_rudder_phase0_report.md"

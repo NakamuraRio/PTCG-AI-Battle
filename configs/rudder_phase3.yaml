@@ -1,0 +1,19 @@
+# RUDDER Phase 3: held-out自然分布でoff-policy estimatorを検証する。
+device: auto
+
+data:
+  phase1_dir: "data/rudder/Alakazam/phase1_v1"
+  phase2_metrics: "results/alakazam_rudder_phase2_metrics.json"
+  attributions: "data/rudder/Alakazam/phase2_attributions.pt"
+  cache_path: "data/rudder/Alakazam/phase3_ope_cache.pt"
+
+evaluation:
+  batch_size: 256
+  bootstrap_samples: 200
+  bootstrap_seed: 73
+  ci_alpha: 0.05
+  log_weight_clip: 8.0
+
+output:
+  metrics: "results/alakazam_rudder_phase3_metrics.json"
+  report: "results/alakazam_rudder_phase3_report.md"

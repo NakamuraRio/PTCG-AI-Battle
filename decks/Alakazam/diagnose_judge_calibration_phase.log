@@ -1,0 +1,46 @@
+
+=== 審判V 探索局面キャリブレーション診断 ===
+  judge=decks/Alakazam/models/iql_turn_phi_v1.pt
+  試合数/相手=15 budget=4.0s M=6 sims=300 workers=28
+  5/60 試合完了 (累計records=13884)
+  10/60 試合完了 (累計records=38160)
+  15/60 試合完了 (累計records=65782)
+  20/60 試合完了 (累計records=84838)
+  25/60 試合完了 (累計records=113819)
+  30/60 試合完了 (累計records=145332)
+  35/60 試合完了 (累計records=180566)
+  40/60 試合完了 (累計records=206214)
+  45/60 試合完了 (累計records=240919)
+  50/60 試合完了 (累計records=278469)
+  55/60 試合完了 (累計records=327495)
+  60/60 試合完了 (累計records=379882)
+
+======================================================================
+
+[全体] n=379882 全体AUC=0.7760 | leaf: n=52442 AUC=0.8006 | interim: n=327440 AUC=0.7717
+    序盤(turn0-3): n= 100912 AUC=0.6117 | (うちleaf n= 15684 AUC=0.6560)
+    中盤(turn4-7): n= 132536 AUC=0.7252 | (うちleaf n= 17430 AUC=0.7833)
+    終盤(turn8+): n= 146434 AUC=0.8879 | (うちleaf n= 19328 AUC=0.8499)
+
+[mega_lucario] n=84965 全体AUC=0.7483 | leaf: n=8924 AUC=0.6416 | interim: n=76041 AUC=0.7635
+    序盤(turn0-3): n=  24619 AUC=0.6364 | (うちleaf n=  2627 AUC=0.6749)
+    中盤(turn4-7): n=  36080 AUC=0.8050 | (うちleaf n=  4090 AUC=0.7837)
+    終盤(turn8+): n=  24266 AUC=0.7664 | (うちleaf n=  2207 AUC=0.4067)
+
+[ionos] n=85026 全体AUC=0.7435 | leaf: n=9987 AUC=0.8000 | interim: n=75039 AUC=0.7359
+    序盤(turn0-3): n=  20820 AUC=0.4161 | (うちleaf n=  2324 AUC=0.5164)
+    中盤(turn4-7): n=  27061 AUC=0.7181 | (うちleaf n=  2921 AUC=0.9194)
+    終盤(turn8+): n=  37145 AUC=0.8774 | (うちleaf n=  4742 AUC=0.7742)
+
+[dragapult] n=101431 全体AUC=0.7621 | leaf: n=14123 AUC=0.8226 | interim: n=87308 AUC=0.7520
+    序盤(turn0-3): n=  26984 AUC=0.6032 | (うちleaf n=  4445 AUC=0.6771)
+    中盤(turn4-7): n=  30997 AUC=0.6778 | (うちleaf n=  3525 AUC=0.7837)
+    終盤(turn8+): n=  43450 AUC=0.9056 | (うちleaf n=  6153 AUC=0.9122)
+
+[mega_abomasnow] n=108460 全体AUC=0.8199 | leaf: n=19408 AUC=0.8515 | interim: n=89052 AUC=0.8138
+    序盤(turn0-3): n=  28489 AUC=0.6274 | (うちleaf n=  6288 AUC=0.7286)
+    中盤(turn4-7): n=  38398 AUC=0.8181 | (うちleaf n=  6894 AUC=0.7932)
+    終盤(turn8+): n=  41573 AUC=0.9259 | (うちleaf n=  6226 AUC=0.9622)
+
+参考: 人間ログでの測定値 V_AUC=0.808（§8.6.7, 3,473ターン, 実対局の局面）
+saved -> results/judge_calibration_v3_phase.json

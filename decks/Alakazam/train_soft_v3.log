@@ -1,0 +1,31 @@
+[soft-v3] samples=208419 train=187092 val=21327 games=3000 device=cuda
+[soft-v3] teacher分布 平均エントロピー=1.290 (一様上限≈1.655) 平均最大確率=0.485 平均候補数=7.7 → エントロピーが0近傍なら temperature を上げること
+[soft-v3] epoch=1/20 train_loss=1.7946 val_loss=1.7263 val_strict=0.845 val_equiv=0.930 val_count=1.000
+[soft-v3] best checkpoint -> decks/Alakazam/models/bc_soft_distill_v3.pt
+[soft-v3] epoch=2/20 train_loss=1.6904 val_loss=1.6975 val_strict=0.875 val_equiv=0.946 val_count=1.000
+[soft-v3] best checkpoint -> decks/Alakazam/models/bc_soft_distill_v3.pt
+[soft-v3] epoch=3/20 train_loss=1.6633 val_loss=1.6868 val_strict=0.892 val_equiv=0.957 val_count=1.000
+[soft-v3] best checkpoint -> decks/Alakazam/models/bc_soft_distill_v3.pt
+[soft-v3] epoch=4/20 train_loss=1.6462 val_loss=1.6806 val_strict=0.870 val_equiv=0.959 val_count=1.000
+[soft-v3] best checkpoint -> decks/Alakazam/models/bc_soft_distill_v3.pt
+[soft-v3] epoch=5/20 train_loss=1.6330 val_loss=1.6769 val_strict=0.874 val_equiv=0.966 val_count=1.000
+[soft-v3] best checkpoint -> decks/Alakazam/models/bc_soft_distill_v3.pt
+[soft-v3] epoch=6/20 train_loss=1.6184 val_loss=1.6775 val_strict=0.880 val_equiv=0.968 val_count=0.999
+[soft-v3] epoch=7/20 train_loss=1.6050 val_loss=1.6782 val_strict=0.829 val_equiv=0.962 val_count=1.000
+[soft-v3] epoch=8/20 train_loss=1.5930 val_loss=1.6691 val_strict=0.858 val_equiv=0.974 val_count=1.000
+[soft-v3] best checkpoint -> decks/Alakazam/models/bc_soft_distill_v3.pt
+[soft-v3] epoch=9/20 train_loss=1.5831 val_loss=1.6710 val_strict=0.843 val_equiv=0.977 val_count=1.000
+[soft-v3] epoch=10/20 train_loss=1.5744 val_loss=1.6726 val_strict=0.843 val_equiv=0.975 val_count=1.000
+[soft-v3] epoch=11/20 train_loss=1.5663 val_loss=1.6707 val_strict=0.845 val_equiv=0.977 val_count=1.000
+[soft-v3] epoch=12/20 train_loss=1.5600 val_loss=1.6654 val_strict=0.830 val_equiv=0.980 val_count=1.000
+[soft-v3] best checkpoint -> decks/Alakazam/models/bc_soft_distill_v3.pt
+[soft-v3] epoch=13/20 train_loss=1.5552 val_loss=1.6669 val_strict=0.827 val_equiv=0.978 val_count=1.000
+[soft-v3] epoch=14/20 train_loss=1.5509 val_loss=1.6663 val_strict=0.837 val_equiv=0.980 val_count=1.000
+[soft-v3] epoch=15/20 train_loss=1.5469 val_loss=1.6666 val_strict=0.824 val_equiv=0.980 val_count=1.000
+[soft-v3] epoch=16/20 train_loss=1.5442 val_loss=1.6656 val_strict=0.823 val_equiv=0.981 val_count=1.000
+[soft-v3] epoch=17/20 train_loss=1.5426 val_loss=1.6628 val_strict=0.821 val_equiv=0.981 val_count=1.000
+[soft-v3] best checkpoint -> decks/Alakazam/models/bc_soft_distill_v3.pt
+[soft-v3] epoch=18/20 train_loss=1.5407 val_loss=1.6631 val_strict=0.823 val_equiv=0.981 val_count=1.000
+[soft-v3] epoch=19/20 train_loss=1.5396 val_loss=1.6632 val_strict=0.823 val_equiv=0.981 val_count=1.000
+[soft-v3] epoch=20/20 train_loss=1.5394 val_loss=1.6630 val_strict=0.823 val_equiv=0.981 val_count=1.000
+[soft-v3] 学習完了 -> decks/Alakazam/models/bc_soft_distill_v3.pt

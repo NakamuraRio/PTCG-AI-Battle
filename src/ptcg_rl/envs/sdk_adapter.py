@@ -77,7 +77,7 @@ def _card_at(state: dict, player_index: int, area: int, index: int) -> dict | No
         arr = state.get("looking") or []
     else:
         players = state.get("players") or []
-        if player_index >= len(players):
+        if player_index is None or player_index >= len(players):
             return None
         arr = players[player_index].get(key) or []
     if 0 <= index < len(arr):
@@ -94,6 +94,8 @@ def option_card_id(option: dict, state: dict, acting_player: int) -> int:
     """
     t = option.get("type")
     pi = option.get("playerIndex", acting_player)
+    if pi is None:  # 探索の asdict は未設定フィールドを None で直列化する
+        pi = acting_player
     area = option.get("area")
     index = option.get("index")
     # PLAY(7) は area を持たず index は手札内index（仕様）

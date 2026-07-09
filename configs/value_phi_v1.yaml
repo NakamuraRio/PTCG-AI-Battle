@@ -1,0 +1,40 @@
+# Φ（勝率ポテンシャル）学習: 人間対戦ログ全体（全デッキ・両者視点）で
+# 「決定時点の状態 → 終端勝敗(±1)」を回帰する。
+# 用途: (1) H3c PBRS のポテンシャル Φ(s)（方策不変シェーピング）
+#       (2) H3b PPO critic の初期化（advantage分散削減）
+# 実装: hard モードで pol/count 損失の重みを0にし value head だけ学習する。
+#       select_metric=loss（=value MSEのみ）で最良版を保存。
+seed: 42
+device: cuda:0           # PPO(GPU1)と並走。GPU0は空き~27GBで短時間ジョブなら可
+
+data:
+  expert_glob: "data/human_replay/ptcg_all_v1/shard_*.pt"
+  history_events: 96
+
+model:
+  hidden_dim: 256
+  card_emb_dim: 64
+  history_dim: 128
+  type_emb_dim: 16
+  n_heads: 4
+  n_entity_layers: 2
+  dropout: 0.1
+
+train:
+  mode: hard
+  epochs: 10
+  batch_size: 1024
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  val_split: 0.1
+
+  marwil_beta: 0.0
+  pol_weight: 0.0          # 方策は学習しない（Φは価値のみ）
+  count_weight: 0.0
+  value_weight: 1.0
+  select_metric: loss      # = value MSE
+
+output:
+  checkpoint: "decks/Alakazam/models/value_phi_v1.pt"
+  tensorboard: "decks/Alakazam/runs/value_phi_v1"

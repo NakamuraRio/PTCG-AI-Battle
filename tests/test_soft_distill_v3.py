@@ -20,6 +20,7 @@ from ptcg_rl.soft_distill_v3.train import (
     TrainConfig,
     _teacher_distribution,
     batch_loss,
+    train,
 )
 
 
@@ -216,6 +217,85 @@ def test_soft_distill_forward_loss_and_checkpoint(tmp_path):
     restored, payload = load_checkpoint(str(checkpoint))
     assert payload["schema"] == V3.SCHEMA_VERSION
     restored.load_state_dict(net.state_dict())
+
+
+def test_value_output_prob_is_bounded():
+    samples = [_sample(i) for i in range(4)]
+    cfg = ModelConfig(
+        hidden_dim=32,
+        card_emb_dim=8,
+        history_dim=16,
+        type_emb_dim=8,
+        n_heads=4,
+        n_entity_layers=1,
+        dropout=0.0,
+        value_output="prob",
+    )
+    net = SoftDistillV3(cfg)
+    _, _, values, raw_values = net(collate_v3(samples), return_value_raw=True)
+    assert torch.all(values >= -1.0)
+    assert torch.all(values <= 1.0)
+    assert values.shape == raw_values.shape
+
+
+def test_old_checkpoint_without_value_output_loads(tmp_path):
+    cfg = ModelConfig(
+        hidden_dim=32,
+        card_emb_dim=8,
+        history_dim=16,
+        type_emb_dim=8,
+        n_heads=4,
+        n_entity_layers=1,
+        dropout=0.0,
+    )
+    net = SoftDistillV3(cfg)
+    payload = net.checkpoint()
+    payload["model_config"].pop("value_output", None)
+    checkpoint = tmp_path / "old_soft_v3.pt"
+    torch.save(payload, checkpoint)
+    restored, loaded = load_checkpoint(str(checkpoint))
+    assert loaded["model_config"].get("value_output") is None
+    assert restored.config.value_output == "raw"
+
+
+def test_train_with_loaded_checkpoint_switches_to_train_mode(tmp_path):
+    cfg = ModelConfig(
+        hidden_dim=32,
+        card_emb_dim=8,
+        history_dim=16,
+        type_emb_dim=8,
+        n_heads=4,
+        n_entity_layers=1,
+        dropout=0.0,
+        value_output="prob",
+    )
+    net = SoftDistillV3(cfg)
+    checkpoint = tmp_path / "phi.pt"
+    torch.save(net.checkpoint(), checkpoint)
+    init_net, _ = load_checkpoint(str(checkpoint))
+    assert not init_net.training
+
+    samples = [_sample(i) for i in range(8)]
+    out = tmp_path / "fine_tuned.pt"
+    trained = train(
+        samples=samples,
+        model_cfg=cfg,
+        train_cfg=TrainConfig(
+            mode="hard",
+            epochs=1,
+            batch_size=4,
+            pol_weight=0.0,
+            count_weight=0.0,
+            value_weight=1.0,
+            value_loss_type="bce",
+            val_split=0.25,
+        ),
+        save_path=str(out),
+        device="cpu",
+        init_net=init_net,
+    )
+    assert trained.training
+    assert out.exists()
 
 
 def test_teacher_distribution_handles_rulebase_sentinel():

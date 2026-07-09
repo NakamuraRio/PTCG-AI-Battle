@@ -1,0 +1,43 @@
+# H2a: 人間リプレイ（Kaggle上位提出）からの hard-label BC + MARWIL
+# 教師=承認submission（μ≥1177・20試合以上・Complete・Alakazam）のプレイ。
+# BC v3（rule-base soft蒸留）と同一アーキ・重み互換。schema=soft_distill_v3のまま。
+seed: 42
+device: auto
+
+data:
+  expert_glob: "data/human_replay/pokemon-tcg-ai-battle/shard_*.pt"
+  history_events: 96
+
+model:
+  hidden_dim: 256
+  card_emb_dim: 64
+  history_dim: 128
+  type_emb_dim: 16
+  n_heads: 4
+  n_entity_layers: 2
+  dropout: 0.1
+
+train:
+  mode: hard               # hard-label BC（teacher_scoresを使わない）
+  epochs: 20
+  batch_size: 512
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  val_split: 0.1
+
+  # MARWIL: w=clamp(exp(beta*A), wclip), A=終端報酬 - value(s)
+  # beta=0で純BC。勝ち筋を強め負け筋を弱めるが、状態カバレッジのため負け試合も学習に残す。
+  marwil_beta: 0.5
+  marwil_wclip: 20.0
+
+  pol_weight: 1.0
+  count_weight: 0.5
+  value_weight: 0.1
+
+  # human-BCは方策NLLが早期に過学習反転するため、人間top-1一致率でbest選択する
+  select_metric: strict_acc
+
+output:
+  checkpoint: "decks/Alakazam/models/human_bc_v1.pt"
+  tensorboard: "decks/Alakazam/runs/human_bc_v1"

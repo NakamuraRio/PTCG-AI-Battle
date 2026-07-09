@@ -30,6 +30,25 @@ class TrainConfig:
     equiv_weight: float = 0.5
     count_weight: float = 0.5
     value_weight: float = 0.1
+    # value target (-1/0/1) regression: "mse" keeps v1 behavior,
+    # "bce" treats Phi as a bounded win-probability head.
+    value_loss_type: str = "mse"
+    # 学習モード: "soft"=rule-base soft蒸留（teacher_scores必須）,
+    #             "hard"=人間リプレイのhard-label BC + MARWIL（H2a）
+    mode: str = "soft"
+    # hardモード専用（MARWIL: w=clamp(exp(beta*A), wclip), A=R-V(s)）
+    marwil_beta: float = 0.0
+    marwil_wclip: float = 20.0
+    # P2: ターン単位CRR重み付け（§8.6.7）。外部IQL審判の A_turn を各サンプルに
+    # 事前付与（batch.turn_adv）し、その符号/指数で方策損失を重み付ける。
+    # "none"=MARWIL/純BCのまま。"binary"=1[A_turn>0]。"exp"=clamp(exp(beta*A_turn),wclip)。
+    # crr_mode!="none" は MARWIL より優先。
+    crr_mode: str = "none"
+    crr_beta: float = 1.0
+    pol_weight: float = 1.0
+    # checkpoint選択指標。"loss"=val_loss最小（soft蒸留の既定）。
+    # "strict_acc"=人間top-1一致率最大（human-BCではNLLが早期に過学習反転するため）。
+    select_metric: str = "loss"
 
 
 def _teacher_distribution(
@@ -111,6 +130,20 @@ def _masked_count_logits(
     return count_logits.masked_fill(~valid, -1e9)
 
 
+def _value_loss(
+    value: torch.Tensor,
+    raw_value: torch.Tensor,
+    target: torch.Tensor,
+    cfg: TrainConfig,
+) -> torch.Tensor:
+    if cfg.value_loss_type == "mse":
+        return F.mse_loss(value, target)
+    if cfg.value_loss_type == "bce":
+        target_prob = target.add(1.0).mul(0.5).clamp(0.0, 1.0)
+        return F.binary_cross_entropy_with_logits(raw_value, target_prob)
+    raise ValueError(f"unknown value_loss_type: {cfg.value_loss_type!r}")
+
+
 def batch_loss(
     net: SoftDistillV3,
     batch: BatchV3,
@@ -122,7 +155,7 @@ def batch_loss(
         or batch.values is None
     ):
         raise ValueError("教師ラベルのないbatchです")
-    logits, count_logits, value = net(batch)
+    logits, count_logits, value, raw_value = net(batch, return_value_raw=True)
     teacher = _teacher_distribution(
         batch.teacher_scores,
         batch.candidate_mask,
@@ -141,7 +174,7 @@ def batch_loss(
     ).clamp(max=MAX_SELECT_COUNT)
     masked_counts = _masked_count_logits(count_logits, batch)
     count_loss = F.cross_entropy(masked_counts, count_target)
-    value_loss = F.mse_loss(value, batch.values)
+    value_loss = _value_loss(value, raw_value, batch.values, cfg)
     loss = (
         cfg.soft_weight * soft_loss
         + cfg.equiv_weight * equiv_loss
@@ -173,6 +206,143 @@ def batch_loss(
         "count_acc": count_acc,
     }
     return loss, stats
+
+
+def _policy_logprob_per_sample(
+    logits: torch.Tensor,
+    batch: BatchV3,
+) -> list[torch.Tensor | None]:
+    """各サンプルの log P(選択された意味的行動) を返す。ラベル無しは None。
+
+    equiv_ids があれば「選択optionと同値グループ」の log-prob（同一カードコピーを
+    まとめる）。multi-selectは選択された distinct group の log-prob 和を非復元BCの
+    surrogateとする。equiv_ids が無ければ selected[0] への通常 log-softmax。
+    """
+    assert batch.selected is not None
+    out: list[torch.Tensor | None] = []
+    for i, selected in enumerate(batch.selected):
+        if not selected:
+            out.append(None)
+            continue
+        valid_logits = logits[i].masked_fill(~batch.candidate_mask[i], -1e9)
+        denom = torch.logsumexp(valid_logits, dim=0)
+        if batch.equiv_ids is None:
+            out.append(valid_logits[selected[0]] - denom)
+            continue
+        seen: set[int] = set()
+        lp = logits.new_zeros(())
+        for option_index in selected:
+            group = int(batch.equiv_ids[i, option_index].item())
+            if group in seen:
+                continue
+            seen.add(group)
+            group_mask = (batch.equiv_ids[i] == group) & batch.candidate_mask[i]
+            numer = torch.logsumexp(
+                logits[i].masked_fill(~group_mask, -1e9), dim=0
+            )
+            lp = lp + (numer - denom)
+        out.append(lp)
+    return out
+
+
+def hard_batch_loss(
+    net: SoftDistillV3,
+    batch: BatchV3,
+    cfg: TrainConfig,
+) -> tuple[torch.Tensor, dict[str, float]]:
+    """人間リプレイのhard-label BC損失（H2a）。
+
+    policy = -E[w * log P(選択行動)]（wはMARWILアドバンテージ重み）
+           + count_weight * CE(count head, k=選択枚数、パスは0)
+           + value_weight * MSE(value, 終端報酬)
+    teacher_scores は使わない。パス（selected=[]）はpolicy対象外だがcount=0を学習する。
+    """
+    if batch.selected is None or batch.values is None:
+        raise ValueError("hardモードには selected と value が必要です")
+    logits, count_logits, value, raw_value = net(batch, return_value_raw=True)
+
+    lps = _policy_logprob_per_sample(logits, batch)
+    labelled_idx = [i for i, lp in enumerate(lps) if lp is not None]
+    if labelled_idx:
+        lp_stack = torch.stack([lps[i] for i in labelled_idx])
+        if cfg.crr_mode != "none":
+            if batch.turn_adv is None:
+                raise ValueError(
+                    "crr_mode!='none' には batch.turn_adv が必要です"
+                    "（annotate_turn_advantage で事前付与すること）"
+                )
+            adv = batch.turn_adv[labelled_idx]
+            if cfg.crr_mode == "binary":
+                w = (adv > 0).to(lp_stack.dtype)
+            elif cfg.crr_mode == "exp":
+                w = torch.clamp(
+                    torch.exp(cfg.crr_beta * adv), max=cfg.marwil_wclip
+                )
+            else:
+                raise ValueError(f"unknown crr_mode: {cfg.crr_mode!r}")
+            w = w / (w.mean() + 1e-8)  # 平均1に正規化（LRスケール不変）
+        elif cfg.marwil_beta > 0.0:
+            adv = batch.values[labelled_idx] - value[labelled_idx].detach()
+            w = torch.clamp(
+                torch.exp(cfg.marwil_beta * adv), max=cfg.marwil_wclip
+            )
+            w = w / (w.mean() + 1e-8)  # 平均1に正規化（LRスケール不変）
+        else:
+            w = torch.ones_like(lp_stack)
+        pol_loss = -(w * lp_stack).mean()
+    else:
+        pol_loss = logits.new_zeros(())
+
+    count_target = torch.as_tensor(
+        [len(x) for x in batch.selected],
+        dtype=torch.long,
+        device=logits.device,
+    ).clamp(max=MAX_SELECT_COUNT)
+    masked_counts = _masked_count_logits(count_logits, batch)
+    count_loss = F.cross_entropy(masked_counts, count_target)
+    value_loss = _value_loss(value, raw_value, batch.values, cfg)
+    loss = (
+        cfg.pol_weight * pol_loss
+        + cfg.count_weight * count_loss
+        + cfg.value_weight * value_loss
+    )
+
+    pred = logits.masked_fill(~batch.candidate_mask, -1e9).argmax(dim=-1)
+    strict_ok = equiv_ok = labelled = 0
+    for i, selected in enumerate(batch.selected):
+        if not selected:
+            continue
+        labelled += 1
+        strict_ok += int(int(pred[i]) == selected[0])
+        if batch.equiv_ids is not None:
+            equiv_ok += int(
+                int(batch.equiv_ids[i, pred[i]])
+                == int(batch.equiv_ids[i, selected[0]])
+            )
+    count_acc = float(
+        (masked_counts.argmax(dim=-1) == count_target).float().mean()
+    )
+    stats = {
+        "loss": float(loss.detach()),
+        "pol": float(pol_loss.detach()),
+        "count_loss": float(count_loss.detach()),
+        "value_loss": float(value_loss.detach()),
+        "strict_acc": strict_ok / max(labelled, 1),  # = 人間top-1一致率
+        "equiv_acc": equiv_ok / max(labelled, 1),
+        "count_acc": count_acc,
+    }
+    return loss, stats
+
+
+def compute_loss(
+    net: SoftDistillV3,
+    batch: BatchV3,
+    cfg: TrainConfig,
+) -> tuple[torch.Tensor, dict[str, float]]:
+    """cfg.mode に応じて soft / hard の損失へ振り分ける。"""
+    if cfg.mode == "hard":
+        return hard_batch_loss(net, batch, cfg)
+    return batch_loss(net, batch, cfg)
 
 
 def split_by_game(
@@ -210,7 +380,7 @@ def evaluate(
     for start in range(0, len(indices), cfg.batch_size):
         chosen = indices[start:start + cfg.batch_size]
         batch = collate_v3([samples[i] for i in chosen], device)
-        _, stats = batch_loss(net, batch, cfg)
+        _, stats = compute_loss(net, batch, cfg)
         n = len(chosen)
         for key, value in stats.items():
             sums[key] = sums.get(key, 0.0) + value * n
@@ -226,6 +396,7 @@ def train(
     save_path: str,
     tb_dir: str | None = None,
     device: str = "auto",
+    init_net: SoftDistillV3 | None = None,
 ) -> SoftDistillV3:
     if not samples:
         raise ValueError("Soft Distillation教師データが空です")
@@ -243,7 +414,10 @@ def train(
     train_idx, val_idx = split_by_game(
         samples, train_cfg.val_split, train_cfg.seed
     )
-    net = SoftDistillV3(model_cfg).to(device)
+    net = init_net.to(device) if init_net is not None else SoftDistillV3(model_cfg).to(device)
+    # load_checkpoint() returns eval() for inference safety. Fine-tuning must
+    # switch back before the first cuDNN GRU backward pass.
+    net.train()
     optimizer = torch.optim.AdamW(
         net.parameters(),
         lr=train_cfg.lr,
@@ -258,7 +432,9 @@ def train(
     tb = TBLogger(tb_dir) if tb_dir else None
     save = Path(save_path)
     save.parent.mkdir(parents=True, exist_ok=True)
-    best_val = float("inf")
+    # select_metric="loss" は最小化、それ以外（strict_acc等）は最大化。
+    higher_better = train_cfg.select_metric != "loss"
+    best_score = -float("inf") if higher_better else float("inf")
     global_step = 0
 
     print(
@@ -267,7 +443,9 @@ def train(
         f"device={device}"
     )
     # 教師soft分布のサニティ: one-hotに潰れていないか（潰れると hard BC と等価）
-    with torch.no_grad():
+    # hardモード（人間リプレイBC）は teacher_scores を持たないため実施しない。
+    if train_cfg.mode == "soft":
+      with torch.no_grad():
         probe = collate_v3(
             [samples[i] for i in train_idx[:min(train_cfg.batch_size, len(train_idx))]],
             device,
@@ -292,7 +470,7 @@ def train(
         for start in range(0, len(train_idx), train_cfg.batch_size):
             chosen = train_idx[start:start + train_cfg.batch_size]
             batch = collate_v3([samples[i] for i in chosen], device)
-            loss, stats = batch_loss(net, batch, train_cfg)
+            loss, stats = compute_loss(net, batch, train_cfg)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), train_cfg.grad_clip)
@@ -326,18 +504,25 @@ def train(
         if tb:
             for key, value in val.items():
                 tb.log_scalar(f"soft_v3/val_{key}", value, global_step)
-        if val.get("loss", float("inf")) < best_val:
-            best_val = val["loss"]
+        metric_key = "loss" if train_cfg.select_metric == "loss" else train_cfg.select_metric
+        default = -float("inf") if higher_better else float("inf")
+        score = val.get(metric_key, default)
+        improved = score > best_score if higher_better else score < best_score
+        if improved:
+            best_score = score
             payload = net.checkpoint(
                 train_config=asdict(train_cfg),
-                best_val=best_val,
+                best_val=best_score,
                 epoch=epoch + 1,
                 schema=SCHEMA_VERSION,
             )
             temp = save.with_suffix(save.suffix + ".tmp")
             torch.save(payload, temp)
             temp.replace(save)
-            print(f"[soft-v3] best checkpoint -> {save}")
+            print(
+                f"[soft-v3] best checkpoint ({metric_key}={best_score:.4f}) "
+                f"-> {save}"
+            )
     if tb:
         tb.close()
     return net
