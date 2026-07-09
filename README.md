@@ -2,23 +2,22 @@
 
 > このセクションは **Claude と Codex が共有する現況メモ**。作業前にここを読み、状況が変わったら更新する。
 > 役割指示は `CLAUDE.md`（Claude）/ `AGENTS.md`（Codex）に分離（中身は同一）。**README が唯一の共有知識ベース**。
-> 最終更新: 2026-07-09
+> 最終更新: 2026-07-10
 > 詳細な経緯・数値・診断は **[PROGRESS.md](PROGRESS.md)** に時系列で集約。ここは要約のみ。
 > Phi v2 / PBRS PPO の最新評価は **[PHI_V2_PBRS_REPORT.md](PHI_V2_PBRS_REPORT.md)** に集約。
 
 ## 現在地（ステータス — Alakazam）
-教師(rule-base本体)=平均**58%**(drag32/iono52/luca63/abom86) を当面の上限目標に、IL→PPOで教師超えを狙う。
+**human-BC v1（探索なし, L1 58.2%）が現時点の最強・最終フォールバック。** D5でオンラインPPOからオフラインIQL(H4)→ターン境界探索(H5)へ主軸転換したが、H5はv1〜v5いずれもまだhuman-BC単体を超えられていない（詳細はPROGRESS.md現状サマリ）。
 
 | 段階 | 平均勝率(vs ルールベース4種, 100戦) | 状態 |
 |------|------|------|
-| BC v1（純BC） | ~16.8% | 旧 |
-| BC v2（STOP+DAgger+MARWIL） | 19.8% | 旧シード `bc_init.pt`。特徴量の情報天井(top1≈86%)で頭打ち |
-| **BC v3（Soft Rule-Score Distillation）** | **51.8%**(luca65/iono42/drag23/abom77) | ★教師の89%。`bc_soft_distill_v3.pt`。History GRUで天井突破 |
-| v3 PPO（BC v3→自己対戦RL） | **73.3%**(luca80/iono74/drag44/abom95) | 教師58%超え。`soft_ppo_best.pt`。固定4相手×100戦 |
-| human-BC v1 | **61.0%**(luca68/iono48/drag45/abom83) | 上位Alakazam人間ログ249,049サンプル。人間一致率66.5%。`human_bc_v1.pt` |
-| human-PPO v4（Phi v2b, λ0.03） | **72.0% latest**(luca82/iono72/drag47/abom87) | no-PBRS v3 latest 70.0%より改善。ただしv2 PBRS-v1 best 73.5%未満 |
-| human-PPO v5（Phi v2b, λ0.05, 5M） | 実行中 | `configs/ppo_soft_human_v5_phi_v2b_lam005_5m.yaml`。`screen -r ptcg-softppo-Alakazam-soft_ppo_human_v5_phi_v2b_lam005_5m` |
-| **H4 IQL審判φ（新主軸 D5）** | P1学習中 | オフライン・アドバンテージ重み付け改善へ主軸転換（[REQUIREMENTS.md](REQUIREMENTS.md) §8.6/D5）。上位ログから A=Q−V を学び CRR重み付きBCへ。`train_iql_phi_v1.log` |
+| BC v3（Soft Rule-Score Distillation, bot教師） | 51.8%(luca65/iono42/drag23/abom77) | 旧ライン土台 |
+| v3 PPO（bot自己対戦） | 73.3%(luca80/iono74/drag44/abom95) | 強いが人間離れ(一致率49.4%)。**退避線** |
+| **H2a human-BC v1** | **58.2%**(luca68/iono49/drag46/abom70) | ★探索なし基準線・現状最強。`human_bc_v1.pt` |
+| human-PPO v4（Phi v2b, λ0.03） | 72.0% latest(luca82/iono72/drag47/abom87) | 旧数値。基準線比較はH2a再測定後に要更新 |
+| human-PPO v5（Phi v2b, λ0.05, 5M目標） | **中断中**(step 3.25M/5M, screen無し) | 再開または結果確定はCodex側で判断待ち |
+| H4 ターン単位IQL審判 | 審判として完成（勝率gap+0.302, V_AUC0.808） | CRR(P2)でBCへ適用したがL1 60%でGate不成立 |
+| **H5 v1〜v5 ターン境界PUCT探索** | 38.2%→43.75%→44.5%→**44.8%**(最新) | 複数バグ修正・KO判定ヒューリスティック導入も基準線58.2%未達。詳細PROGRESS.md |
 
 ## 学習・評価の基盤（現状の構成）
 - **本命ライン = v3 Soft Distillation**（`src/ptcg_rl/soft_distill_v3/`, 旧BC/PPOと完全分離）:
@@ -66,17 +65,19 @@
 2. **旧PPOの報酬信号希薄＋拡散停滞**: 終端±1のみ＋自己対戦70%で方策損失≈0、entropy上昇・ターン60。→ v3 PPOは自己対戦0.4:ルールベース0.6・ent_coef低め・KLアンカー減衰で対策。
 3. **RUDDERの勝敗予測は成立、行動帰属は不成立**: exact action 8,000ゲームでもState+ActionはState-onlyの中盤Brierを改善しなかった。勝敗予測AUCや寄与再現性が高くても、行動固有の増分情報とは言えないためPPOへ接続しない。
 
-## 次の一手
-0. **【新主軸 D5】H4 P1: IQL審判φ**（Claude, 学習中）: `train_iql_phi_v1.log` 完了後、
-   held-out gate（A>0−A<0 勝率差≥+0.10 / V_AUC非退行）を判定。PASSなら P2=CRR重み付きBC
-   （`hard_batch_loss` の重みを `1[A_IQL>0]` へ差し替え。gate=L1≥66% かつ 一致率≥63%）。
-1. **v5 PBRS PPO完了後評価（＝P4仕上げの比較基準）**: `soft_ppo_human_v5_phi_v2b_lam005_5m` の
-   best/latestを `make eval-soft GAMES=100`で評価し、v2 PBRS-v1 best 73.5%と比較。
-2. **採用基準**: 平均勝率73.5%超え、Dragapult回帰なし、latestがbestから大きく崩れない、
-   strict人間一致率がv4 latestの61.9%近辺以上。
-3. **Hybrid PIMC-MCTS固定評価**: H4/PBRS PPOの採用判断後に再開。4相手×100戦で
-   `soft_ppo_best` 73.3%とA/Bし、平均+3pt、Dragapult+5pt、他matchup回帰-3pt以内をpromotion gateとする。
-4. RUDDERはPhase 2 action増分gate未達のためPPOへ接続しない。
+## 次の一手（2026-07-10時点、Claude側H5ライン）
+0. **`state_value`（相手ターンノード評価式）のAUC検証**: 審判V用に作った
+   `diagnose_judge_calibration.py`を流用し、`state_value`自体が勝敗とどれだけ相関するか
+   をデータで測ってから改善方針を決める（勘のヒューリスティック追加は今回のKO判定で
+   効果が読みにくいと判明したため、検証を先行させる）。
+1. **探索(H5)がhuman-BC単体(58.2%)を超えられるかの決着**: 見直し後、同一設定でA/Bし
+   Gate(+3pt=61.2%以上)に届くか確認。届かなければ地平線拡張・専用judge学習等を再検討。
+2. **mega_lucarioは保留**: 3回の独立診断で異常値が出ているが、相性問題の可能性があり
+   あえて個別調査せず据え置き中。
+3. Hybrid PIMC-MCTS固定評価・H3a' v2一致率計測は、H5の決着がついてから再着手を判断。
+4. RUDDERはPhase 2 action増分gate未達のためPPOへ接続しない（確定済み・変更なし）。
+
+詳細な数値・診断の全経緯は [PROGRESS.md](PROGRESS.md) 現状サマリおよび [REQUIREMENTS.md](REQUIREMENTS.md) §8.6-8.7 を参照。
 
 ## 共有ルール・注意
 - **表記ズレ注意**: 下記「開発環境」本文は旧来の `decks/ver01` を例示しているが、**実デッキ名は `Alakazam` / `Crustle_Ethan'sTyphlosion`**。`ver01` は読み替えること。
