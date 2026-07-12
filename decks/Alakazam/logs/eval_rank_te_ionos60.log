@@ -1,0 +1,36 @@
+.venv/bin/python scripts/eval_turn_search.py --deck Alakazam \
+    --policy decks/Alakazam/models/human_bc_v1.pt \
+    --veot decks/Alakazam/models/veot_v1.pt \
+    --early-bc-turns 8 \
+    --leaf rank --leaf-eval turn-end \
+     \
+    --games 60 --opponents ionos \
+    --workers 26 \
+    --time-budget 20 \
+    --n-det 1 --sims 300 \
+      \
+      \
+     \
+    --device cpu \
+    --progress-every 10 \
+    --out results/h6_rank_te_ionos60.json
+
+=== H6 EOT-VS 評価 (序盤BC+終盤MCTS) ===
+  prior(policy) : decks/Alakazam/models/human_bc_v1.pt
+  leaf          : decks/Alakazam/models/leaf_rank_v1.pt(ランキング葉)
+  早期BC        : turn<8 はBC・以降MCTS
+  試合数/相手   : 60 | 予算 20.0s/手 M=1 sims=300 | workers=26 device=cpu
+[並列] workers=26 tasks=60 起動中（各ワーカがモデルをロード）…
+  10/60 完了 | ionos: 10/60 勝率20.0% | 85.4戦/分 経過0.1分 ETA0.6分
+  20/60 完了 | ionos: 20/60 勝率45.0% | 5.9戦/分 経過3.4分 ETA6.8分
+  30/60 完了 | ionos: 30/60 勝率43.3% | 7.4戦/分 経過4.1分 ETA4.1分
+  40/60 完了 | ionos: 40/60 勝率47.5% | 6.1戦/分 経過6.6分 ETA3.3分
+  50/60 完了 | ionos: 50/60 勝率50.0% | 6.2戦/分 経過8.1分 ETA1.6分
+  60/60 完了 | ionos: 60/60 勝率53.3% | 4.9戦/分 経過12.2分 ETA0.0分
+
+対戦相手                       勝率       平均ターン         平均サイド取得
+------------------------------------------------------------
+  ionos                53.3%        11.7            3.75  (32/60) fb=0 cache_hit=38%
+
+  平均勝率 (有効対戦相手): 53.3%
+saved -> results/h6_rank_te_ionos60.json

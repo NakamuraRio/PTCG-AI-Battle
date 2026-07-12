@@ -1,0 +1,47 @@
+.venv/bin/python scripts/train_pairwise_value.py --deck Alakazam \
+    --labels-dir data/rollout_labels/Alakazam/v1 \
+     \
+    --epochs 12 --device cuda:0 \
+     --out decks/Alakazam/models/leaf_rank_v1.pt
+[leaf_rank] labels=data/rollout_labels/Alakazam/v1 学習可能サンプル=113053
+[leaf_rank] エンコーダ初期化 <- decks/Alakazam/models/human_bc_v1.pt (epoch=31)
+[leaf_rank] encode開始 samples=113053
+  encode 5000/113053
+  encode 10000/113053
+  encode 15000/113053
+  encode 20000/113053
+  encode 25000/113053
+  encode 30000/113053
+  encode 35000/113053
+  encode 40000/113053
+  encode 45000/113053
+  encode 50000/113053
+  encode 55000/113053
+  encode 60000/113053
+  encode 65000/113053
+  encode 70000/113053
+  encode 75000/113053
+  encode 80000/113053
+  encode 85000/113053
+  encode 90000/113053
+  encode 95000/113053
+  encode 100000/113053
+  encode 105000/113053
+  encode 110000/113053
+[leaf_rank] encoded=113053 forks=22945 (train 20768fork/102420 val 2177fork/10633) device=cuda:0
+[leaf_rank] epoch=1/12 loss=0.3033 | val acc@25=0.748 acc@10=0.705(6606) acc@5=0.673 auc=0.921 | 捕獲=+4.5pt/oracle+12.1pt
+[leaf_rank] epoch=2/12 loss=0.2659 | val acc@25=0.772 acc@10=0.727(6606) acc@5=0.691 auc=0.933 | 捕獲=+5.0pt/oracle+12.1pt
+[leaf_rank] epoch=3/12 loss=0.2500 | val acc@25=0.775 acc@10=0.723(6606) acc@5=0.686 auc=0.940 | 捕獲=+5.2pt/oracle+12.1pt
+[leaf_rank] epoch=4/12 loss=0.2395 | val acc@25=0.774 acc@10=0.724(6606) acc@5=0.688 auc=0.944 | 捕獲=+5.0pt/oracle+12.1pt
+[leaf_rank] epoch=5/12 loss=0.2332 | val acc@25=0.775 acc@10=0.721(6606) acc@5=0.686 auc=0.947 | 捕獲=+5.1pt/oracle+12.1pt
+[leaf_rank] epoch=6/12 loss=0.2258 | val acc@25=0.769 acc@10=0.719(6606) acc@5=0.682 auc=0.950 | 捕獲=+5.0pt/oracle+12.1pt
+[leaf_rank] epoch=7/12 loss=0.2190 | val acc@25=0.772 acc@10=0.721(6606) acc@5=0.685 auc=0.951 | 捕獲=+4.9pt/oracle+12.1pt
+[leaf_rank] epoch=8/12 loss=0.2146 | val acc@25=0.777 acc@10=0.725(6606) acc@5=0.689 auc=0.952 | 捕獲=+5.1pt/oracle+12.1pt
+[leaf_rank] epoch=9/12 loss=0.2117 | val acc@25=0.773 acc@10=0.722(6606) acc@5=0.687 auc=0.954 | 捕獲=+4.8pt/oracle+12.1pt
+[leaf_rank] epoch=10/12 loss=0.2096 | val acc@25=0.778 acc@10=0.725(6606) acc@5=0.690 auc=0.954 | 捕獲=+4.8pt/oracle+12.1pt
+[leaf_rank] epoch=11/12 loss=0.2072 | val acc@25=0.778 acc@10=0.727(6606) acc@5=0.691 auc=0.955 | 捕獲=+4.9pt/oracle+12.1pt
+[leaf_rank] epoch=12/12 loss=0.2060 | val acc@25=0.778 acc@10=0.727(6606) acc@5=0.691 auc=0.955 | 捕獲=+4.9pt/oracle+12.1pt
+[leaf_rank] best: {'epoch': 2, 'auc': 0.9334171925194089, 'pair_acc@5': 0.6912041392285984, 'pairs@5': 8504, 'pair_acc@10': 0.727217680896155, 'pairs@10': 6606, 'pair_acc@25': 0.7723684210526316, 'pairs@25': 4560, 'captured_pt': 5.009426124744376, 'oracle_pt': 12.14771855828221, 'capture_forks': 1956} -> decks/Alakazam/models/leaf_rank_v1.pt
+
+Gate-M（pair_acc@10 >= 70%）: 0.727 (n=6606) → **PASS**
+次: make eval-turn-search LEAF=rank GAMES=60 OPPONENTS=ionos ... （Gate-S1=52%）

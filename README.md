@@ -162,6 +162,7 @@ make arena          # ベースライン対戦 + rating
 | パス | 役割 |
 |------|------|
 | `decks/<deck>/deck.csv` | **このデッキのカードIDリスト**（唯一コミットされる入力。例: `decks/ver01/deck.csv`） |
+| `decks/<deck>/logs/` | 学習・評価・生成の実行ログ（`train_*.log` / `eval_*.log` 等）を集約 |
 | `decks/<deck>/runs/` | TensorBoardログ（学習進捗）※生成物・非追跡 |
 | `decks/<deck>/models/` | チェックポイント（`policy_latest.pt` 等）※生成物・非追跡 |
 | `decks/<deck>/replays/` | 試合リプレイ（公式SDK HTML / JSON）※生成物・非追跡 |
@@ -169,8 +170,13 @@ make arena          # ベースライン対戦 + rating
 | `src/ptcg_rl/agents/` | ポインタ型Actor-Critic・ランダム・推論エージェント＝共通 |
 | `src/ptcg_rl/training/` | PPO自己対戦・リーグ・IL(BC)＝共通 |
 | `src/ptcg_rl/eval/` | 監視・arena・TrueSkill rating・cabt公式リプレイ＝共通 |
-| `scripts/` | 学習/評価/リプレイ生成のCLI＝共通 |
+| `src/ptcg_rl/mcts_expert/` | ターン境界探索（EOT-VS / ランキング葉）＝共通 |
+| `src/ptcg_rl/soft_distill_v3/` | Soft蒸留BC・V_eot・ペア比較葉評価器＝共通 |
+| `scripts/` | 学習/評価/リプレイ生成/ラベル生成のCLI＝共通 |
 | `configs/` | 共通の学習設定YAML（今は全デッキ共通。将来デッキ別に分岐可） |
+| `tests/` | pytest（探索・葉評価・エンコード等の回帰テスト） |
+| `docs/` | 設計・検証の解説ドキュメント（例: `docs/MCTS探索ライン総括.md`） |
+| `data/` | 学習データ・Meta Kaggle CSV・ロールアウトラベル ※大容量・非追跡（再取得/再生成可） |
 | `submission/` | Kaggle提出用の軽量推論エージェント |
 
 > 学習方法は当面すべてのデッキで共通（`configs/ppo_selfplay.yaml`）。デッキごとに

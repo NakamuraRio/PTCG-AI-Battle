@@ -26,7 +26,7 @@ _MODEL_OPT = $(if $(MODEL),--model $(MODEL),) $(if $(HIDDEN),--hidden $(HIDDEN),
 .PHONY: setup test selfplay selfplay-bg selfplay-resume-bg attach \
         selfplay-pbrs selfplay-pbrs-bg selfplay-pbrs-resume-bg \
         tb tb-bg replay replay-all show train il gen-expert bc bc-dagger \
-        gen-soft-expert bc-soft bc-soft-bg eval-soft eval-hybrid eval-turn-search eval-turn-search-bg rudder-phase0 rudder-collect rudder-collect-bg rudder-validate rudder-phase2 rudder-phase2-bg rudder-phase3 rudder-phase3-bg soft-ppo soft-ppo-bg bcrl-bg bcrl-resume-bg \
+        gen-soft-expert bc-soft bc-soft-bg eval-soft eval-hybrid eval-turn-search eval-turn-search-bg rollout-labels rollout-labels-bg rollout-labels-gate rudder-phase0 rudder-collect rudder-collect-bg rudder-validate rudder-phase2 rudder-phase2-bg rudder-phase3 rudder-phase3-bg soft-ppo soft-ppo-bg bcrl-bg bcrl-resume-bg \
         episodes-filter episodes-leaderboard episodes-download episodes-audit episodes-convert \
         human-bc human-bc-bg value-phi value-phi-bg eval-phi \
         arena eval submit clean
@@ -47,22 +47,22 @@ selfplay:             ## デッキ別PPO自己対戦（フォアグラウンド�
 
 selfplay-bg:          ## screenバックグラウンド学習（SSH切断耐性あり）。DECK/STEPS/RUNで上書き可
 	screen -dmS $(SESS) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_selfplay.py --deck $(DECK) --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/train.log 2>&1" \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_selfplay.py --deck $(DECK) --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/logs/train.log 2>&1" \
 	&& echo "バックグラウンド学習を開始: セッション=$(SESS)  run=$(or $(RUN),auto)" \
 	|| { echo "セッション $(SESS) は起動中。次を実行: screen -r $(SESS)"; exit 1; }
 	@echo "  再接続 : screen -r $(SESS)  (または: make attach DECK=$(DECK) RUN=$(RUN))"
 	@echo "  デタッチ: Ctrl-a -> d"
-	@echo "  ログ確認: tail -f decks/$(DECK)/train.log"
+	@echo "  ログ確認: tail -f decks/$(DECK)/logs/train.log"
 	@echo "  停止   : screen -S $(SESS) -X stuff ''"
 
 selfplay-resume-bg:   ## resume_latest.pt からscreenバックグラウンド再開。STEPS=追加ステップ数, RUN=run名（同じ曲線に続く）
 	screen -dmS $(SESS) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_selfplay.py --deck $(DECK) --resume decks/$(DECK)/models/resume_latest.pt --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/train.log 2>&1" \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_selfplay.py --deck $(DECK) --resume decks/$(DECK)/models/resume_latest.pt --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/logs/train.log 2>&1" \
 	&& echo "バックグラウンド再開: セッション=$(SESS)  run=$(or $(RUN),auto)  (--steps=$(or $(STEPS),2000000) は追加ステップ数)" \
 	|| { echo "セッション $(SESS) は起動中。次を実行: screen -r $(SESS)"; exit 1; }
 	@echo "  再接続 : screen -r $(SESS)  (または: make attach DECK=$(DECK) RUN=$(RUN))"
 	@echo "  デタッチ: Ctrl-a -> d"
-	@echo "  ログ確認: tail -f decks/$(DECK)/train.log"
+	@echo "  ログ確認: tail -f decks/$(DECK)/logs/train.log"
 
 attach:               ## 学習中のscreenセッションに再接続。DECK/RUN指定可
 	screen -r $(SESS)
@@ -72,22 +72,22 @@ selfplay-pbrs:        ## PBRS付きPPO自己対戦（フォアグラウンド）
 
 selfplay-pbrs-bg:     ## PBRS付き screenバックグラウンド学習。DECK/STEPS/RUNで上書き可
 	screen -dmS $(SESS_PBRS) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_selfplay_pbrs.py --deck $(DECK) --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/train_pbrs.log 2>&1" \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_selfplay_pbrs.py --deck $(DECK) --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/logs/train_pbrs.log 2>&1" \
 	&& echo "PBRS学習を開始: セッション=$(SESS_PBRS)  run=$(or $(RUN),pbrs)" \
 	|| { echo "セッション $(SESS_PBRS) は起動中。次を実行: screen -r $(SESS_PBRS)"; exit 1; }
 	@echo "  再接続 : screen -r $(SESS_PBRS)"
 	@echo "  デタッチ: Ctrl-a -> d"
-	@echo "  ログ確認: tail -f decks/$(DECK)/train_pbrs.log"
+	@echo "  ログ確認: tail -f decks/$(DECK)/logs/train_pbrs.log"
 	@echo "  停止   : screen -S $(SESS_PBRS) -X stuff ''"
 
 selfplay-pbrs-resume-bg: ## PBRS付き resume_latest.pt からscreenバックグラウンド再開。STEPS=追加ステップ数
 	screen -dmS $(SESS_PBRS) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_selfplay_pbrs.py --deck $(DECK) --resume decks/$(DECK)/models/resume_latest.pt --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/train_pbrs.log 2>&1" \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_selfplay_pbrs.py --deck $(DECK) --resume decks/$(DECK)/models/resume_latest.pt --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/logs/train_pbrs.log 2>&1" \
 	&& echo "PBRS再開: セッション=$(SESS_PBRS)  (--steps=$(or $(STEPS),2000000) は追加ステップ数)" \
 	|| { echo "セッション $(SESS_PBRS) は起動中。次を実行: screen -r $(SESS_PBRS)"; exit 1; }
 	@echo "  再接続 : screen -r $(SESS_PBRS)"
 	@echo "  デタッチ: Ctrl-a -> d"
-	@echo "  ログ確認: tail -f decks/$(DECK)/train_pbrs.log"
+	@echo "  ログ確認: tail -f decks/$(DECK)/logs/train_pbrs.log"
 
 setup-opponents:      ## 公式サンプルエージェントを opponents/ から抽出（要: kaggle kernels pull 済み）
 	$(PY) scripts/setup_opponents.py
@@ -138,9 +138,9 @@ bc-soft:              ## v3 Soft Distillation BC（Candidate/同値Count/History
 
 bc-soft-bg:           ## v3 Soft Distillation BCをscreen背景実行
 	screen -dmS ptcg-softbc-$(DECK)$(_RUN_SUFFIX) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_soft_distill.py --deck $(DECK) \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_soft_distill.py --deck $(DECK) \
 	        $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),) \
-	        > decks/$(DECK)/train_soft_v3.log 2>&1" \
+	        > decks/$(DECK)/logs/train_soft_v3.log 2>&1" \
 	&& echo "Soft Distillation v3開始: ptcg-softbc-$(DECK)$(_RUN_SUFFIX)" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
@@ -158,25 +158,32 @@ eval-hybrid:          ## Opening Rule + PPO + Critical/Endgame PIMC-MCTS評価
 	    $(if $(OUT),--out $(OUT),) $(if $(STATE),--state $(STATE),) \
 	    $(if $(RESUME),--resume,) $(if $(OVERWRITE),--overwrite,)
 
-eval-turn-search:     ## H5 ターン境界PUCT探索を4相手で評価。GAMES/WORKERS/TIME_BUDGET/NDET/SIMS/DEVICE/OPPONENTS/OUT指定可
+eval-turn-search:     ## H6 序盤BC+終盤MCTS(葉=V_eot,PW枝刈り)を評価。GAMES/WORKERS/TIME_BUDGET/NDET/SIMS/VEOT/LEAF/EARLY_BC/PW_ALPHA/PW_C/CAND_CAP/POOL_CAP/ROOT_NOISE/OUT指定可
 	$(PY) scripts/eval_turn_search.py --deck $(DECK) \
 	    --policy $(or $(POLICY),decks/$(DECK)/models/human_bc_v1.pt) \
-	    --judge $(or $(JUDGE),decks/$(DECK)/models/iql_turn_phi_v1.pt) \
+	    --veot $(or $(VEOT),decks/$(DECK)/models/veot_v1.pt) \
+	    --early-bc-turns $(or $(EARLY_BC),8) \
+	    $(if $(LEAF),--leaf $(LEAF),) $(if $(LEAF_EVAL),--leaf-eval $(LEAF_EVAL),) \
+	    $(if $(ROLLOUT_MAX),--rollout-max-decisions $(ROLLOUT_MAX),) \
 	    $(if $(GAMES),--games $(GAMES),) $(if $(OPPONENTS),--opponents $(OPPONENTS),) \
 	    $(if $(WORKERS),--workers $(WORKERS),) \
 	    $(if $(TIME_BUDGET),--time-budget $(TIME_BUDGET),) \
 	    $(if $(NDET),--n-det $(NDET),) $(if $(SIMS),--sims $(SIMS),) \
-	    $(if $(MAX_ACTIONS),--max-actions $(MAX_ACTIONS),) \
-	    $(if $(OPP_MAX_ACTIONS),--opponent-max-actions $(OPP_MAX_ACTIONS),) \
+	    $(if $(PW_ALPHA),--pw-alpha $(PW_ALPHA),) $(if $(PW_C),--pw-c $(PW_C),) \
+	    $(if $(CAND_CAP),--candidate-cap $(CAND_CAP),) $(if $(POOL_CAP),--pool-cap $(POOL_CAP),) \
+	    $(if $(ROOT_NOISE),--root-dirichlet-frac $(ROOT_NOISE),) \
 	    $(if $(DEVICE),--device $(DEVICE),) \
 	    $(if $(PROGRESS),--progress-every $(PROGRESS),) \
 	    $(if $(OUT),--out $(OUT),)
 
-eval-turn-search-bg:  ## eval-turn-search をscreen背景実行。WORKERS指定可。ログ=decks/$(DECK)/eval_turn_search.log
+eval-turn-search-bg:  ## eval-turn-search をscreen背景実行。WORKERS/LEAF指定可。ログ=decks/$(DECK)/logs/eval_turn_search.log
 	screen -dmS ptcg-eval-turn-$(DECK) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/eval_turn_search.py --deck $(DECK) \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/eval_turn_search.py --deck $(DECK) \
 	        --policy $(or $(POLICY),decks/$(DECK)/models/human_bc_v1.pt) \
-	        --judge $(or $(JUDGE),decks/$(DECK)/models/iql_turn_phi_v1.pt) \
+	        --veot $(or $(VEOT),decks/$(DECK)/models/veot_v1.pt) \
+	        --early-bc-turns $(or $(EARLY_BC),8) \
+	        $(if $(LEAF),--leaf $(LEAF),) \
+	        $(if $(ROLLOUT_MAX),--rollout-max-decisions $(ROLLOUT_MAX),) \
 	        $(if $(GAMES),--games $(GAMES),) $(if $(OPPONENTS),--opponents $(OPPONENTS),) \
 	        $(if $(WORKERS),--workers $(WORKERS),) \
 	        $(if $(TIME_BUDGET),--time-budget $(TIME_BUDGET),) \
@@ -185,8 +192,42 @@ eval-turn-search-bg:  ## eval-turn-search をscreen背景実行。WORKERS指定�
 	        $(if $(DEVICE),--device $(DEVICE),) \
 	        $(if $(PROGRESS),--progress-every $(PROGRESS),) \
 	        $(if $(OUT),--out $(OUT),) \
-	        > decks/$(DECK)/eval_turn_search.log 2>&1"
-	@echo "背景起動: screen -r ptcg-eval-turn-$(DECK) / ログ decks/$(DECK)/eval_turn_search.log"
+	        > decks/$(DECK)/logs/eval_turn_search.log 2>&1"
+	@echo "背景起動: screen -r ptcg-eval-turn-$(DECK) / ログ decks/$(DECK)/logs/eval_turn_search.log"
+
+rollout-labels:       ## §8.8.13 ロールアウト・ラベル生成。GAMES/WORKERS/DEVICE/ROLLOUTS/PLANS/FORK_TURN/OUT_DIR/SEED指定可
+	$(PY) scripts/gen_rollout_labels.py --deck $(DECK) \
+	    --policy $(or $(POLICY),decks/$(DECK)/models/human_bc_v1.pt) \
+	    $(if $(GAMES),--games $(GAMES),) $(if $(WORKERS),--workers $(WORKERS),) \
+	    $(if $(DEVICE),--device $(DEVICE),) \
+	    $(if $(ROLLOUTS),--rollouts $(ROLLOUTS),) $(if $(PLANS),--plans $(PLANS),) \
+	    $(if $(FORK_TURN),--fork-turn $(FORK_TURN),) \
+	    $(if $(SEED),--seed $(SEED),) $(if $(SHARD_GAMES),--shard-games $(SHARD_GAMES),) \
+	    $(if $(OUT_DIR),--out-dir $(OUT_DIR),) $(if $(OVERWRITE),--overwrite,)
+
+rollout-labels-bg:    ## rollout-labels をscreen背景実行。ログ=decks/$(DECK)/logs/gen_rollout_labels.log
+	screen -dmS ptcg-labels-$(DECK) bash -c \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/gen_rollout_labels.py --deck $(DECK) \
+	        --policy $(or $(POLICY),decks/$(DECK)/models/human_bc_v1.pt) \
+	        $(if $(GAMES),--games $(GAMES),) $(if $(WORKERS),--workers $(WORKERS),) \
+	        $(if $(DEVICE),--device $(DEVICE),) \
+	        $(if $(ROLLOUTS),--rollouts $(ROLLOUTS),) $(if $(PLANS),--plans $(PLANS),) \
+	        $(if $(FORK_TURN),--fork-turn $(FORK_TURN),) \
+	        $(if $(SEED),--seed $(SEED),) $(if $(SHARD_GAMES),--shard-games $(SHARD_GAMES),) \
+	        $(if $(OUT_DIR),--out-dir $(OUT_DIR),) $(if $(OVERWRITE),--overwrite,) \
+	        > decks/$(DECK)/logs/gen_rollout_labels.log 2>&1"
+	@echo "背景起動: screen -r ptcg-labels-$(DECK) / ログ decks/$(DECK)/logs/gen_rollout_labels.log"
+
+rollout-labels-gate:  ## Gate-D判定（探索ヘッドルーム実測）。DIR/OUT指定可
+	$(PY) scripts/analyze_rollout_labels.py \
+	    $(if $(DIR),--dir $(DIR),) $(if $(OUT),--out $(OUT),)
+
+leaf-rank:            ## §8.8.13 ランキング葉の学習+Gate-M判定。LABELS_DIR/EPOCHS/DEVICE/OUT指定可
+	$(PY) scripts/train_pairwise_value.py --deck $(DECK) \
+	    $(if $(LABELS_DIR),--labels-dir $(LABELS_DIR),) \
+	    $(if $(INIT),--init $(INIT),) \
+	    $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(DEVICE),--device $(DEVICE),) \
+	    $(if $(SEED),--seed $(SEED),) $(if $(OUT),--out $(OUT),)
 
 rudder-phase0:        ## 既存v3教師データでRUDDERオフライン成立確認。EPOCHS/MAX_GAMES指定可
 	$(PY) scripts/rudder_phase0.py --deck $(DECK) \
@@ -199,10 +240,10 @@ rudder-collect:       ## Phase 1 trajectory収集。GAMES/SHARD_GAMES/RESUME/OVE
 
 rudder-collect-bg:    ## Phase 1 trajectoryをscreen背景収集
 	screen -dmS ptcg-rudder-$(DECK)-phase1 bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/collect_rudder_phase1.py --deck $(DECK) \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/collect_rudder_phase1.py --deck $(DECK) \
 	        $(if $(GAMES),--games $(GAMES),) $(if $(SHARD_GAMES),--shard-games $(SHARD_GAMES),) \
 	        $(if $(RESUME),--resume,) $(if $(OVERWRITE),--overwrite,) \
-	        > decks/$(DECK)/collect_rudder_phase1.log 2>&1" \
+	        > decks/$(DECK)/logs/collect_rudder_phase1.log 2>&1" \
 	&& echo "RUDDER Phase 1収集開始: ptcg-rudder-$(DECK)-phase1" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
@@ -215,9 +256,9 @@ rudder-phase2:        ## Phase 1 exact-actionデータでRUDDER寄与を再検�
 
 rudder-phase2-bg:     ## Phase 2をscreen背景実行（Phase 1完了後）。MAX_GAMES/EPOCHS指定可
 	screen -dmS ptcg-rudder-$(DECK)-phase2 bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/rudder_phase2.py --deck $(DECK) \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/rudder_phase2.py --deck $(DECK) \
 	        $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(MAX_GAMES),--max-games $(MAX_GAMES),) \
-	        > decks/$(DECK)/rudder_phase2.log 2>&1" \
+	        > decks/$(DECK)/logs/rudder_phase2.log 2>&1" \
 	&& echo "RUDDER Phase 2開始: ptcg-rudder-$(DECK)-phase2" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
@@ -227,8 +268,8 @@ rudder-phase3:        ## Phase 2 gate通過後にoff-policy estimatorを検証
 
 rudder-phase3-bg:     ## Phase 3をscreen背景実行
 	screen -dmS ptcg-rudder-$(DECK)-phase3 bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/rudder_phase3.py --deck $(DECK) \
-	        > decks/$(DECK)/rudder_phase3.log 2>&1" \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/rudder_phase3.py --deck $(DECK) \
+	        > decks/$(DECK)/logs/rudder_phase3.log 2>&1" \
 	&& echo "RUDDER Phase 3開始: ptcg-rudder-$(DECK)-phase3" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
@@ -260,10 +301,10 @@ human-bc:             ## H2a: 人間リプレイ hard-label BC + MARWIL（フォ
 
 human-bc-bg:          ## H2a human-BCをscreen背景実行。EPOCHS/BATCH/BETA指定可
 	screen -dmS ptcg-humanbc-$(DECK) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_human_bc.py --deck $(DECK) \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_human_bc.py --deck $(DECK) \
 	        $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),) \
-	        $(if $(BETA),--marwil-beta $(BETA),) > decks/$(DECK)/train_human_bc.log 2>&1" \
-	&& echo "H2a human-BC開始: ptcg-humanbc-$(DECK)  ログ: decks/$(DECK)/train_human_bc.log" \
+	        $(if $(BETA),--marwil-beta $(BETA),) > decks/$(DECK)/logs/train_human_bc.log 2>&1" \
+	&& echo "H2a human-BC開始: ptcg-humanbc-$(DECK)  ログ: decks/$(DECK)/logs/train_human_bc.log" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
 value-phi:            ## Φ v2学習（フォアグラウンド）。CONFIG/INIT/OUT/RUN/EPOCHS/BATCH指定可
@@ -274,7 +315,7 @@ value-phi:            ## Φ v2学習（フォアグラウンド）。CONFIG/INIT
 
 value-phi-bg:         ## Φ v2学習をscreen背景実行。RUN名がログ名にもなる
 	screen -dmS ptcg-valuephi-$(DECK)$(_RUN_SUFFIX) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_human_bc.py --deck $(DECK) \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_human_bc.py --deck $(DECK) \
 	        --config $(or $(CONFIG),configs/value_phi_v2_alakazam.yaml) \
 	        $(if $(INIT),--init $(INIT),) $(if $(OUT),--out $(OUT),) $(_RUN_OPT) \
 	        $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),) \
@@ -291,6 +332,26 @@ eval-phi:             ## Φ checkpoint評価。CHECKPOINT/DATA/OUT/GAMMA/DEVICE�
 	    --out $(or $(OUT),results/value_phi_metrics.json) \
 	    $(if $(GAMMA),--gamma $(GAMMA),) $(if $(DEVICE),--device $(DEVICE),)
 
+veot:                 ## H6 step1: End-of-Turn Value学習+校正+gate判定。CONFIG/INIT/OUT/RUN/EPOCHS/BATCH/FREEZE指定可
+	$(PY) scripts/train_veot.py --deck $(DECK) \
+	    --config $(or $(CONFIG),configs/veot_v1.yaml) \
+	    $(if $(INIT),--init $(INIT),) $(if $(OUT),--out $(OUT),) \
+	    $(if $(RUN),--run-name $(RUN),) \
+	    $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),) \
+	    $(if $(FREEZE),--freeze-encoder,)
+
+veot-bg:              ## H6 step1 V_eot学習をscreen背景実行。RUN名がログ名にもなる
+	screen -dmS ptcg-veot-$(DECK)$(_RUN_SUFFIX) bash -c \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_veot.py --deck $(DECK) \
+	        --config $(or $(CONFIG),configs/veot_v1.yaml) \
+	        $(if $(INIT),--init $(INIT),) $(if $(OUT),--out $(OUT),) \
+	        $(if $(RUN),--run-name $(RUN),) \
+	        $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),) \
+	        $(if $(FREEZE),--freeze-encoder,) \
+	        > decks/$(DECK)/train_$(or $(RUN),veot).log 2>&1" \
+	&& echo "V_eot学習開始: ptcg-veot-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/train_$(or $(RUN),veot).log" \
+	|| { echo "同名セッションが起動中です"; exit 1; }
+
 soft-ppo:             ## v3 BC→PPO自己対戦（フォアグラウンド）。DECK/STEPS/INIT/RUN/RESUME/CONFIG指定可
 	$(PY) scripts/train_soft_ppo.py --deck $(DECK) \
 	    $(if $(CONFIG),--config $(CONFIG),) \
@@ -298,36 +359,36 @@ soft-ppo:             ## v3 BC→PPO自己対戦（フォアグラウンド）�
 
 soft-ppo-bg:          ## v3 BC→PPO自己対戦をscreen背景実行。DECK/STEPS/INIT/RUN/RESUME/CONFIG指定可（RESUME=1でINITから継続）
 	screen -dmS ptcg-softppo-$(DECK)$(_RUN_SUFFIX) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_soft_ppo.py --deck $(DECK) \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_soft_ppo.py --deck $(DECK) \
 	        $(if $(CONFIG),--config $(CONFIG),) \
-	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT) > decks/$(DECK)/train_soft_ppo$(_RUN_SUFFIX).log 2>&1" \
-	&& echo "v3 PPO開始: ptcg-softppo-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/train_soft_ppo$(_RUN_SUFFIX).log" \
+	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT) > decks/$(DECK)/logs/train_soft_ppo$(_RUN_SUFFIX).log 2>&1" \
+	&& echo "v3 PPO開始: ptcg-softppo-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/logs/train_soft_ppo$(_RUN_SUFFIX).log" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
 bcrl-bg:              ## BC初期化+KLアンカーでRL移行（screen背景）。要 bc_init.pt。DECK/RUN/STEPS 指定可
 	screen -dmS $(SESS) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_selfplay.py --deck $(DECK) \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_selfplay.py --deck $(DECK) \
 	        --config configs/ppo_bc_rl.yaml \
 	        --init decks/$(DECK)/models/bc_init.pt \
 	        --bc-checkpoint decks/$(DECK)/models/bc_init.pt \
-	        --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/train.log 2>&1" \
+	        --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/logs/train.log 2>&1" \
 	&& echo "BC→RL学習を開始: セッション=$(SESS)  run=$(or $(RUN),pfsp)" \
 	|| { echo "セッション $(SESS) は起動中。次を実行: screen -r $(SESS)"; exit 1; }
 	@echo "  再接続 : make attach DECK=$(DECK) RUN=$(RUN)"
-	@echo "  ログ確認: tail -f decks/$(DECK)/train.log"
+	@echo "  ログ確認: tail -f decks/$(DECK)/logs/train.log"
 	@echo "  停止   : screen -S $(SESS) -X stuff ''"
 
 bcrl-resume-bg:       ## BC→RL を resume_latest.pt から追加学習（KLアンカー維持）。STEPS=追加分
 	screen -dmS $(SESS) bash -c \
-	    "cd $(CURDIR) && .venv/bin/python -u scripts/train_selfplay.py --deck $(DECK) \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_selfplay.py --deck $(DECK) \
 	        --config configs/ppo_bc_rl.yaml \
 	        --bc-checkpoint decks/$(DECK)/models/bc_init.pt \
 	        --resume decks/$(DECK)/models/resume_latest.pt \
-	        --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/train.log 2>&1" \
+	        --steps $(or $(STEPS),2000000) $(_RUN_OPT) > decks/$(DECK)/logs/train.log 2>&1" \
 	&& echo "BC→RL再開: セッション=$(SESS)  (--steps=$(or $(STEPS),2000000) は追加分)" \
 	|| { echo "セッション $(SESS) は起動中。次を実行: screen -r $(SESS)"; exit 1; }
 	@echo "  再接続 : make attach DECK=$(DECK) RUN=$(RUN)"
-	@echo "  ログ確認: tail -f decks/$(DECK)/train.log"
+	@echo "  ログ確認: tail -f decks/$(DECK)/logs/train.log"
 
 arena:                ## ベースライン対戦 + rating
 	$(PY) scripts/run_arena.py --a random --b random --games 50
@@ -341,7 +402,7 @@ tb:                   ## TensorBoard起動（port6006, 30秒毎自動更新, フ
 	$(VENV)/bin/tensorboard $(_TB_FLAGS)
 
 tb-bg:                ## TensorBoardをscreen背景起動（port6006, 30秒毎自動更新, 表示安定化）
-	screen -dmS ptcg-tb bash -c "cd $(CURDIR) && .venv/bin/tensorboard $(_TB_FLAGS)" \
+	screen -dmS ptcg-tb bash -c "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/tensorboard $(_TB_FLAGS)" \
 	&& echo "TensorBoard: http://localhost:6006  (セッション: ptcg-tb / 30秒毎に再走査)" \
 	|| echo "TensorBoard は起動中: screen -r ptcg-tb"
 

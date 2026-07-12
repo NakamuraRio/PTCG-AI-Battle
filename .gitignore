@@ -27,9 +27,9 @@ decks/*/runs/
 decks/*/models/
 decks/*/replays/
 decks/_archive/
-decks/*/collect_rudder_phase1.log
-decks/*/rudder_phase2.log
-decks/*/rudder_phase3.log
+decks/*/logs/collect_rudder_phase1.log
+decks/*/logs/rudder_phase2.log
+decks/*/logs/rudder_phase3.log
 *.pt
 *.pth
 *.ckpt
@@ -51,3 +51,14 @@ kaggle.json
 results/
 assets/*.js
 assets/cabt_visualizer.html
+
+# ---- 追加: 大容量・再生成可能データ / ビルド成果物（GitHub非追跡） ----
+# Meta Kaggle CSV のリフレッシュ前バックアップ（再DL可・25GB級）
+data/meta_kaggle_new/
+data/meta_kaggle_old_backup/
+# 案1 ロールアウト・ラベル（gen_rollout_labels.py で再生成可・2GB級）
+data/rollout_labels/
+# 提出zip（build_submission.py で再生成可）
+submissions/*.zip
+# シェル変数($SM 等)未展開で誤生成されるディレクトリの保険
+$SM/

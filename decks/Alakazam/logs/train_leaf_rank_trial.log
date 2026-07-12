@@ -1,0 +1,25 @@
+.venv/bin/python scripts/train_pairwise_value.py --deck Alakazam \
+    --labels-dir data/rollout_labels/Alakazam/v1 \
+     \
+     --device cuda:0 \
+     --out decks/Alakazam/models/leaf_rank_trial10k.pt
+[leaf_rank] labels=data/rollout_labels/Alakazam/v1 学習可能サンプル=8516
+[leaf_rank] エンコーダ初期化 <- decks/Alakazam/models/human_bc_v1.pt (epoch=31)
+[leaf_rank] encode開始 samples=8516
+  encode 5000/8516
+[leaf_rank] encoded=8516 forks=1717 (train 1495fork/7411 val 222fork/1105) device=cuda:0
+[leaf_rank] epoch=1/12 loss=0.3682 | val acc@25=0.612 acc@10=0.600(846) acc@5=0.592 auc=0.842
+[leaf_rank] epoch=2/12 loss=0.3361 | val acc@25=0.627 acc@10=0.610(846) acc@5=0.608 auc=0.877
+[leaf_rank] epoch=3/12 loss=0.3119 | val acc@25=0.643 acc@10=0.623(846) acc@5=0.617 auc=0.891
+[leaf_rank] epoch=4/12 loss=0.3028 | val acc@25=0.657 acc@10=0.639(846) acc@5=0.631 auc=0.903
+[leaf_rank] epoch=5/12 loss=0.2849 | val acc@25=0.645 acc@10=0.635(846) acc@5=0.625 auc=0.911
+[leaf_rank] epoch=6/12 loss=0.2748 | val acc@25=0.642 acc@10=0.625(846) acc@5=0.615 auc=0.919
+[leaf_rank] epoch=7/12 loss=0.2663 | val acc@25=0.640 acc@10=0.626(846) acc@5=0.619 auc=0.922
+[leaf_rank] epoch=8/12 loss=0.2576 | val acc@25=0.652 acc@10=0.629(846) acc@5=0.622 auc=0.926
+[leaf_rank] epoch=9/12 loss=0.2546 | val acc@25=0.645 acc@10=0.622(846) acc@5=0.611 auc=0.930
+[leaf_rank] epoch=10/12 loss=0.2533 | val acc@25=0.648 acc@10=0.626(846) acc@5=0.617 auc=0.931
+[leaf_rank] epoch=11/12 loss=0.2482 | val acc@25=0.647 acc@10=0.625(846) acc@5=0.616 auc=0.931
+[leaf_rank] epoch=12/12 loss=0.2484 | val acc@25=0.648 acc@10=0.626(846) acc@5=0.617 auc=0.931
+[leaf_rank] best: {'epoch': 4, 'auc': 0.9034062261437809, 'pair_acc@5': 0.6313276026743075, 'pairs@5': 1047, 'pair_acc@10': 0.6394799054373522, 'pairs@10': 846, 'pair_acc@25': 0.6566666666666666, 'pairs@25': 600} -> decks/Alakazam/models/leaf_rank_trial10k.pt
+
+Gate-M（pair_acc@10 >= 70%）: 0.639 (n=846) → **FAIL**

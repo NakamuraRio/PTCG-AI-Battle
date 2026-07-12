@@ -1,0 +1,24 @@
+.venv/bin/python scripts/train_pairwise_value.py --deck Alakazam \
+    --labels-dir /tmp/claude-1004/-home-nakamura-PTCG-AI-Battle/51422336-d744-4a16-9a2e-da457a3e73a8/scratchpad/labels_half \
+     \
+     --device cuda:0 \
+     --out /tmp/claude-1004/-home-nakamura-PTCG-AI-Battle/51422336-d744-4a16-9a2e-da457a3e73a8/scratchpad/leaf_rank_half.pt
+[leaf_rank] labels=/tmp/claude-1004/-home-nakamura-PTCG-AI-Battle/51422336-d744-4a16-9a2e-da457a3e73a8/scratchpad/labels_half 学習可能サンプル=4522
+[leaf_rank] エンコーダ初期化 <- decks/Alakazam/models/human_bc_v1.pt (epoch=31)
+[leaf_rank] encode開始 samples=4522
+[leaf_rank] encoded=4522 forks=908 (train 798fork/3994 val 110fork/528) device=cuda:0
+[leaf_rank] epoch=1/12 loss=0.3761 | val acc@25=0.513 acc@10=0.532(376) acc@5=0.543 auc=0.833
+[leaf_rank] epoch=2/12 loss=0.3405 | val acc@25=0.521 acc@10=0.543(376) acc@5=0.553 auc=0.868
+[leaf_rank] epoch=3/12 loss=0.3182 | val acc@25=0.552 acc@10=0.572(376) acc@5=0.577 auc=0.882
+[leaf_rank] epoch=4/12 loss=0.3101 | val acc@25=0.556 acc@10=0.585(376) acc@5=0.593 auc=0.902
+[leaf_rank] epoch=5/12 loss=0.2843 | val acc@25=0.567 acc@10=0.590(376) acc@5=0.593 auc=0.911
+[leaf_rank] epoch=6/12 loss=0.2850 | val acc@25=0.559 acc@10=0.585(376) acc@5=0.595 auc=0.919
+[leaf_rank] epoch=7/12 loss=0.2696 | val acc@25=0.586 acc@10=0.609(376) acc@5=0.618 auc=0.923
+[leaf_rank] epoch=8/12 loss=0.2665 | val acc@25=0.586 acc@10=0.606(376) acc@5=0.612 auc=0.924
+[leaf_rank] epoch=9/12 loss=0.2532 | val acc@25=0.594 acc@10=0.612(376) acc@5=0.616 auc=0.927
+[leaf_rank] epoch=10/12 loss=0.2577 | val acc@25=0.594 acc@10=0.606(376) acc@5=0.610 auc=0.928
+[leaf_rank] epoch=11/12 loss=0.2531 | val acc@25=0.594 acc@10=0.606(376) acc@5=0.612 auc=0.928
+[leaf_rank] epoch=12/12 loss=0.2610 | val acc@25=0.590 acc@10=0.604(376) acc@5=0.610 auc=0.928
+[leaf_rank] best: {'epoch': 9, 'auc': 0.9268997592780648, 'pair_acc@5': 0.6163522012578616, 'pairs@5': 477, 'pair_acc@10': 0.6117021276595744, 'pairs@10': 376, 'pair_acc@25': 0.5938697318007663, 'pairs@25': 261} -> /tmp/claude-1004/-home-nakamura-PTCG-AI-Battle/51422336-d744-4a16-9a2e-da457a3e73a8/scratchpad/leaf_rank_half.pt
+
+Gate-M（pair_acc@10 >= 70%）: 0.612 (n=376) → **FAIL**

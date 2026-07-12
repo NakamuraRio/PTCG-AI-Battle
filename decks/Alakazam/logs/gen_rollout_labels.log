@@ -1,0 +1,60 @@
+=== ロールアウト・ラベル生成 (§8.8.13) ===
+  games=200 blocks=8(x25) workers=24 device=cpu
+  fork: turn>=8 K=6 N=128 T=1.2 seed=43
+  out : data/rollout_labels/Alakazam/v1_holdout (config=808647d8c02991d7)
+[block 1/8] games=25 forks=132 samples=692 | headroom(preview)=+12.8pt (n=130) | trunc=0.0% opp_fb=0.0% dup=100 | 0.4games/分 経過63分
+[block 2/8] games=50 forks=265 samples=1415 | headroom(preview)=+13.4pt (n=263) | trunc=0.0% opp_fb=0.0% dup=175 | 0.6games/分 経過78分
+[block 3/8] games=75 forks=361 samples=1959 | headroom(preview)=+12.9pt (n=359) | trunc=0.0% opp_fb=0.0% dup=207 | 0.7games/分 経過109分
+[block 4/8] games=100 forks=452 samples=2442 | headroom(preview)=+13.2pt (n=449) | trunc=0.0% opp_fb=0.0% dup=270 | 0.9games/分 経過109分
+[block 5/8] games=125 forks=565 samples=3053 | headroom(preview)=+13.5pt (n=562) | trunc=0.0% opp_fb=0.0% dup=337 | 0.8games/分 経過154分
+[block 6/8] games=150 forks=650 samples=3510 | headroom(preview)=+13.0pt (n=647) | trunc=0.0% opp_fb=0.0% dup=390 | 1.0games/分 経過154分
+[block 7/8] games=175 forks=756 samples=4075 | headroom(preview)=+13.0pt (n=753) | trunc=0.0% opp_fb=0.0% dup=461 | 1.1games/分 経過154分
+[block 8/8] games=200 forks=866 samples=4690 | headroom(preview)=+12.6pt (n=863) | trunc=0.0% opp_fb=0.0% dup=506 | 1.3games/分 経過154分
+
+=== 完了 ===
+{
+  "totals": {
+    "forks": 866,
+    "fork_failures": 0,
+    "plans_rolled": 5196,
+    "plan_failures": 0,
+    "plans_terminal": 498,
+    "duplicates": 506,
+    "samples": 4690,
+    "rollouts": 536576,
+    "rollout_truncated": 2,
+    "opp_fallbacks": 0,
+    "opp_calls": 15563189,
+    "headroom_sum": 108.625,
+    "headroom_n": 863,
+    "games": 200
+  },
+  "per_opponent": {
+    "mega_lucario": {
+      "games": 40,
+      "samples": 488,
+      "we_won": 13
+    },
+    "ionos": {
+      "games": 40,
+      "samples": 1102,
+      "we_won": 17
+    },
+    "dragapult": {
+      "games": 40,
+      "samples": 887,
+      "we_won": 9
+    },
+    "mega_abomasnow": {
+      "games": 40,
+      "samples": 1017,
+      "we_won": 18
+    },
+    "mirror": {
+      "games": 40,
+      "samples": 1196,
+      "we_won": 13
+    }
+  }
+}
+Gate-D本判定は scripts/analyze_rollout_labels.py --dir data/rollout_labels/Alakazam/v1_holdout で実行

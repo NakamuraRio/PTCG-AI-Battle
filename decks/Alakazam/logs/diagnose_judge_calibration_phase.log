@@ -6,12 +6,9 @@
   10/60 試合完了 (累計records=38160)
   15/60 試合完了 (累計records=65782)
   20/60 試合完了 (累計records=84838)
-  25/60 試合完了 (累計records=113819)
-  30/60 試合完了 (累計records=145332)
-  35/60 試合完了 (累計records=180566)
-  40/60 試合完了 (累計records=206214)
-  45/60 試合完了 (累計records=240919)
-  50/60 試合完了 (累計records=278469)
+/usr/lib/python3.13/multiprocessing/resource_tracker.py:400: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-o8m08vwr', '/mp-f5wll84h', '/mp-5jdv4vmt', '/mp-msqa4ol6', '/mp-nk1skqev'}
+  warnings.warn(
+9)
   55/60 試合完了 (累計records=327495)
   60/60 試合完了 (累計records=379882)
 

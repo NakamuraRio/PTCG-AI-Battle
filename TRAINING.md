@@ -31,7 +31,7 @@ make gen-soft-expert DECK=Alakazam GAMES=3000
 
 # 2) BC v3 学習（GPU背景）→ decks/<DECK>/models/bc_soft_distill_v3.pt
 make bc-soft-bg DECK=Alakazam
-tail -f decks/Alakazam/train_soft_v3.log
+tail -f decks/Alakazam/logs/train_soft_v3.log
 
 # 3) BC v3 評価（4相手×100戦, 日本語テーブル）
 make eval-soft DECK=Alakazam GAMES=100 OUT=results/alakazam_soft_v3.json
@@ -39,7 +39,7 @@ make eval-soft DECK=Alakazam GAMES=100 OUT=results/alakazam_soft_v3.json
 # 4) v3 PPO（BC v3で初期化＋KLアンカー, 自己対戦0.4:ルールベース0.6）
 make soft-ppo-bg DECK=Alakazam STEPS=2000000          # 新規
 make soft-ppo-bg DECK=Alakazam INIT=decks/Alakazam/models/soft_ppo_latest.pt  # 続きから
-tail -f decks/Alakazam/train_soft_ppo.log
+tail -f decks/Alakazam/logs/train_soft_ppo.log
 
 # 5) v3 PPO 評価（ベスト重み）
 make eval-soft DECK=Alakazam GAMES=100 \
@@ -69,7 +69,7 @@ make eval-hybrid GAMES=100 OUT=results/alakazam_hybrid_mcts_long.json
 # 長時間の本評価をscreenでバックグラウンド実行（SSH切断後も継続）
 screen -dmS ptcg-hybrid-eval bash -c \
   'cd /home/nakamura/PTCG-AI-Battle && make eval-hybrid GAMES=100 \
-  OUT=results/alakazam_hybrid_mcts_long.json > decks/Alakazam/eval_hybrid.log 2>&1'
+  OUT=results/alakazam_hybrid_mcts_long.json > decks/Alakazam/logs/eval_hybrid.log 2>&1'
 
 # 相手を絞った調整
 make eval-hybrid GAMES=20 OPPONENTS=dragapult \
@@ -85,7 +85,7 @@ make eval-hybrid GAMES=20 OPPONENTS=dragapult \
 
 ```bash
 # 進捗確認
-tail -f decks/Alakazam/eval_hybrid.log
+tail -f decks/Alakazam/logs/eval_hybrid.log
 jq '.games | length' results/alakazam_hybrid_mcts_long.state.json
 
 # セッション一覧・再接続
@@ -95,7 +95,7 @@ screen -r ptcg-hybrid-eval
 # 中断後の再開（GAMES/OUT/探索overrideは開始時と完全一致させる）
 screen -dmS ptcg-hybrid-eval bash -c \
   'cd /home/nakamura/PTCG-AI-Battle && make eval-hybrid GAMES=100 RESUME=1 \
-  OUT=results/alakazam_hybrid_mcts_long.json >> decks/Alakazam/eval_hybrid.log 2>&1'
+  OUT=results/alakazam_hybrid_mcts_long.json >> decks/Alakazam/logs/eval_hybrid.log 2>&1'
 
 # 評価を停止
 screen -S ptcg-hybrid-eval -X quit
@@ -157,7 +157,7 @@ Phase 0の寄与値をPPO報酬へ直接使用しない。Phase 1の専用collec
 ```bash
 # 背景収集（data/rudder/Alakazam/phase1_v1）
 make rudder-collect-bg DECK=Alakazam GAMES=8000 SHARD_GAMES=100
-tail -f decks/Alakazam/collect_rudder_phase1.log
+tail -f decks/Alakazam/logs/collect_rudder_phase1.log
 
 # 中断後の再開
 make rudder-collect-bg DECK=Alakazam GAMES=8000 SHARD_GAMES=100 RESUME=1
@@ -183,7 +183,7 @@ make rudder-phase2 DECK=Alakazam MAX_GAMES=300 EPOCHS=1
 
 # Phase 1完了後の本検証
 make rudder-phase2-bg DECK=Alakazam
-tail -f decks/Alakazam/rudder_phase2.log
+tail -f decks/Alakazam/logs/rudder_phase2.log
 ```
 
 成果物:
@@ -206,7 +206,7 @@ trajectory WISとRUDDER-WPDISの誤差・ESS・順位・bootstrap CIを評価す
 ```bash
 # Phase 2全量gate通過後の本実行
 make rudder-phase3-bg DECK=Alakazam
-tail -f decks/Alakazam/rudder_phase3.log
+tail -f decks/Alakazam/logs/rudder_phase3.log
 
 # 開発時の配線確認のみ（Phase 2 gateを迂回するため本判定には使用禁止）
 .venv/bin/python scripts/rudder_phase3.py --deck Alakazam \
@@ -252,7 +252,7 @@ make eval DECK=Alakazam AGENT=policy CHECKPOINT=decks/Alakazam/models/policy_lat
 | 学習を追加再開（増分ステップ） | `make selfplay-resume-bg DECK=Alakazam RUN=pfsp_256 STEPS=2000000` |
 | 学習セッションに再接続 | `make attach DECK=Alakazam RUN=pfsp_256` |
 | セッションから抜ける（学習は継続） | `Ctrl-a → d` |
-| ログをリアルタイムで見る | `tail -f decks/Alakazam/train.log` |
+| ログをリアルタイムで見る | `tail -f decks/Alakazam/logs/train.log` |
 | 残りステップ数を確認 | （下記「step数の確認」） |
 | チェックポイントの実力を評価 | `make eval AGENT=policy DECK=Alakazam` |
 | ルールベース土台の実力を評価 | `make eval AGENT=rulebase DECK=Alakazam` |
@@ -316,7 +316,7 @@ screen -S ptcg-Alakazam-pfsp_256 -X stuff $'\003'   # グレースフル停止�
 ### ログの読み方
 
 ```bash
-tail -f decks/Alakazam/train.log
+tail -f decks/Alakazam/logs/train.log
 ```
 
 ```
