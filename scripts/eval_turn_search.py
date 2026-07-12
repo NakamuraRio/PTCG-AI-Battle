@@ -33,17 +33,47 @@ def _build(args: argparse.Namespace) -> dict:
     from ptcg_rl.mcts_expert.catalog import DeckCatalog
     from ptcg_rl.mcts_expert.evaluator import V3Evaluator
     from ptcg_rl.mcts_expert.turn_puct import TurnPUCTSearcher
-    from ptcg_rl.mcts_expert.turn_rollout import make_judge_value_fn
+    from ptcg_rl.mcts_expert.turn_rollout import (
+        GameRolloutLeaf,
+        make_judge_value_fn,
+        make_rank_value_fn,
+        make_veot_value_fn,
+    )
 
     deck = load_deck(f"decks/{args.deck}/deck.csv")
     policy_eval = V3Evaluator(args.policy, device=args.device)
-    judge_v = make_judge_value_fn(args.judge, device=args.device)
+    # 葉評価の選択:
+    #   veot(既定)  = 学習V_eot勝率メーター（§8.8.9）
+    #   judge      = 旧H5互換 iql_turn_phi
+    #   rollout    = §8.8.12 案3: 実勝敗ロールアウト（オラクル・概念検証専用）
+    leaf_rollout = None
+    if args.leaf == "rollout":
+        leaf_rollout = GameRolloutLeaf(
+            policy_eval, history_events=args.history_events,
+            max_decisions=args.rollout_max_decisions,
+        )
+        judge_v = lambda obs, hist: 0.0  # 木からNN葉を完全排除（未使用）
+    elif args.leaf == "rank":
+        judge_v = make_rank_value_fn(args.rank, device=args.device)
+    elif args.leaf == "judge":
+        judge_v = make_judge_value_fn(args.judge, device=args.device)
+    else:
+        judge_v = make_veot_value_fn(args.veot, device=args.device)
     belief = DeckBelief(DeckCatalog.from_yaml(args.catalog), seed=args.seed)
     searcher = TurnPUCTSearcher(
         policy_eval, judge_v, belief, deck,
+        leaf_rollout=leaf_rollout,
         cfg={
+            "turn_end_leaf_eval": (args.leaf_eval == "turn-end"),
             "max_actions": args.max_actions,
-            "opponent_max_actions": args.opponent_max_actions,
+            # Progressive Widening（§8.8.9）
+            "pw_alpha": args.pw_alpha,
+            "pw_c": args.pw_c,
+            "candidate_cap": args.candidate_cap,
+            "pool_cap": args.pool_cap,
+            "root_pw_c": args.root_pw_c,
+            "root_dirichlet_frac": args.root_dirichlet_frac,
+            "dirichlet_alpha": args.dirichlet_alpha,
         },
         history_events=args.history_events,
     )
@@ -72,6 +102,13 @@ def _init_worker(args: argparse.Namespace) -> None:
     _W = _build(args)
 
 
+def _rollout_stats() -> tuple[int, int, int, int]:
+    lr = getattr(_W.get("searcher"), "leaf_rollout", None)
+    if lr is None:
+        return (0, 0, 0, 0)
+    return (lr.rollouts, lr.truncated, lr.opp_calls, lr.opp_fallbacks)
+
+
 def _play_one(task: tuple[str, int]) -> tuple:
     from ptcg_rl.envs import play_game
     from ptcg_rl.mcts_expert.turn_puct import TurnSearchPolicy
@@ -83,12 +120,16 @@ def _play_one(task: tuple[str, int]) -> tuple:
     learner = TurnSearchPolicy(
         _W["searcher"], _W["policy_eval"], history_events=a.history_events,
         time_budget_s=a.time_budget, n_det=a.n_det, sims_per_det=a.sims,
+        early_bc_turns=a.early_bc_turns,
     )
+    rl_before = _rollout_stats()
     side = game_index % 2
     if side == 0:
         result = play_game(learner, opp_policy, deck, deck1=opp_deck)
     else:
         result = play_game(opp_policy, learner, opp_deck, deck1=deck)
+    rl_after = _rollout_stats()
+    rl_delta = tuple(b - a_ for a_, b in zip(rl_before, rl_after))
     if result.winner < 0:
         outcome = "draw"
     elif result.winner == side:
@@ -99,16 +140,19 @@ def _play_one(task: tuple[str, int]) -> tuple:
     players = (final.get("current") or {}).get("players") or [{}, {}]
     prize = players[side].get("prize") or []
     return (name, outcome, int(result.turns), 6 - len(prize),
-            learner.searches, learner.fallbacks, learner.cache_hits)
+            learner.searches, learner.fallbacks, learner.cache_hits, rl_delta)
 
 
 def _blank_acc() -> dict:
     return {"wins": 0, "losses": 0, "draws": 0, "turns": [], "prizes": [],
-            "searches": 0, "fallbacks": 0, "cache_hits": 0}
+            "searches": 0, "fallbacks": 0, "cache_hits": 0,
+            "rollouts": 0, "rollout_truncated": 0,
+            "opp_calls": 0, "opp_fallbacks": 0}
 
 
 def _apply(
-    acc: dict, outcome: str, turns: int, ptk: int, s: int, f: int, ch: int = 0
+    acc: dict, outcome: str, turns: int, ptk: int, s: int, f: int, ch: int = 0,
+    rl: tuple[int, int, int, int] = (0, 0, 0, 0),
 ) -> None:
     if outcome == "win":
         acc["wins"] += 1
@@ -121,10 +165,14 @@ def _apply(
     acc["searches"] += s
     acc["fallbacks"] += f
     acc["cache_hits"] += ch
+    acc["rollouts"] += rl[0]
+    acc["rollout_truncated"] += rl[1]
+    acc["opp_calls"] += rl[2]
+    acc["opp_fallbacks"] += rl[3]
 
 
 def _finalize(acc: dict, games: int) -> dict:
-    return {
+    out = {
         "games": games,
         "wins": acc["wins"], "losses": acc["losses"], "draws": acc["draws"],
         "winrate": acc["wins"] / max(games, 1),
@@ -133,6 +181,12 @@ def _finalize(acc: dict, games: int) -> dict:
         "searches": acc["searches"], "fallbacks": acc["fallbacks"],
         "cache_hits": acc["cache_hits"],
     }
+    if acc["rollouts"]:
+        # §8.8.12 sanityゲート: 打ち切り率<10%・botフォールバック率<5%
+        out["rollouts"] = acc["rollouts"]
+        out["rollout_truncated_rate"] = acc["rollout_truncated"] / acc["rollouts"]
+        out["opp_fallback_rate"] = acc["opp_fallbacks"] / max(acc["opp_calls"], 1)
+    return out
 
 
 def _run_parallel(args: argparse.Namespace, names: list[str]) -> dict:
@@ -154,8 +208,8 @@ def _run_parallel(args: argparse.Namespace, names: list[str]) -> dict:
     ) as ex:
         futures = [ex.submit(_play_one, t) for t in tasks]
         for fut in cf.as_completed(futures):
-            name, outcome, turns, ptk, s, f, ch = fut.result()
-            _apply(acc[name], outcome, turns, ptk, s, f, ch)
+            name, outcome, turns, ptk, s, f, ch, rl = fut.result()
+            _apply(acc[name], outcome, turns, ptk, s, f, ch, rl)
             done[name] += 1
             completed += 1
             if args.progress_every and (completed % args.progress_every == 0 or completed == total):
@@ -184,23 +238,33 @@ def _run_sequential(args: argparse.Namespace, built: dict) -> dict:
             built["searcher"], built["policy_eval"],
             history_events=args.history_events, time_budget_s=args.time_budget,
             n_det=args.n_det, sims_per_det=args.sims,
+            early_bc_turns=args.early_bc_turns,
         )
         print(f"\n[{name}] 開始 ({args.games}戦)…", flush=True)
         opp_start = time.perf_counter()
+        lr = getattr(built["searcher"], "leaf_rollout", None)
+
+        def _lr_snap() -> tuple[int, int, int, int]:
+            if lr is None:
+                return (0, 0, 0, 0)
+            return (lr.rollouts, lr.truncated, lr.opp_calls, lr.opp_fallbacks)
+
         for game_index in range(args.games):
             learner.reset()
+            rl_before = _lr_snap()
             side = game_index % 2
             if side == 0:
                 result = play_game(learner, opponent_policy, deck, deck1=opponent_deck)
             else:
                 result = play_game(opponent_policy, learner, opponent_deck, deck1=deck)
+            rl_delta = tuple(b - a for a, b in zip(rl_before, _lr_snap()))
             outcome = ("draw" if result.winner < 0
                        else ("win" if result.winner == side else "loss"))
             final = result.final_obs or {}
             players = (final.get("current") or {}).get("players") or [{}, {}]
             prize = players[side].get("prize") or []
             _apply(acc, outcome, int(result.turns), 6 - len(prize),
-                   learner.searches, learner.fallbacks, learner.cache_hits)
+                   learner.searches, learner.fallbacks, learner.cache_hits, rl_delta)
             done = game_index + 1
             if args.progress_every and (done % args.progress_every == 0 or done == args.games):
                 elapsed = time.perf_counter() - opp_start
@@ -223,7 +287,36 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--deck", default="Alakazam")
     ap.add_argument("--policy", default="decks/Alakazam/models/human_bc_v1.pt")
-    ap.add_argument("--judge", default="decks/Alakazam/models/iql_turn_phi_v1.pt")
+    ap.add_argument("--judge", default="decks/Alakazam/models/iql_turn_phi_v1.pt",
+                    help="旧H5互換の葉V(iql_turn_phi)。--veot未指定時のみ使用")
+    ap.add_argument("--veot", default="decks/Alakazam/models/veot_v1.pt",
+                    help="H6葉=End-of-Turn Value(勝率メーター)。--leaf veot 時に使用")
+    ap.add_argument("--leaf", choices=["veot", "judge", "rollout", "rank"],
+                    default="veot",
+                    help="葉評価: veot=学習V_eot / judge=旧iql_turn_phi / "
+                         "rollout=実勝敗ロールアウト(§8.8.12 オラクル概念検証・提出不可) / "
+                         "rank=ランキング葉(§8.8.13 leaf_rank, 提出可)")
+    ap.add_argument("--rank", default="decks/Alakazam/models/leaf_rank_v1.pt",
+                    help="--leaf rank 時のcheckpoint")
+    ap.add_argument("--leaf-eval", choices=["interim", "turn-end"],
+                    default="interim",
+                    help="自ターン途中ノードの評価: interim=直接モデル呼び(旧) / "
+                         "turn-end=BC greedyでターン終了まで進め終了盤面のみ評価"
+                         "(§8.8.11①、rank葉推奨)")
+    ap.add_argument("--rollout-max-decisions", type=int, default=400,
+                    help="rollout葉の1ロールアウト決定数上限（超過=引き分け扱い）")
+    ap.add_argument("--early-bc-turns", type=int, default=8,
+                    help="このターン未満は探索せずBC(序盤BC+終盤MCTS)。0=全ターン探索")
+    # Progressive Widening（§8.8.9 枝刈り刷新）
+    ap.add_argument("--pw-alpha", type=float, default=0.5,
+                    help="PW指数 allow=ceil(c·N^alpha)。0でPW無効(候補全開)")
+    ap.add_argument("--pw-c", type=float, default=1.0, help="PW係数c(非root)")
+    ap.add_argument("--candidate-cap", type=int, default=48, help="候補リザーバ深さ")
+    ap.add_argument("--pool-cap", type=int, default=20, help="多選択肢の組合せ母集団")
+    ap.add_argument("--root-pw-c", type=float, default=2.0, help="root用PW係数(広め)")
+    ap.add_argument("--root-dirichlet-frac", type=float, default=0.25,
+                    help="root priorへのDirichletノイズ混合率。0で無効")
+    ap.add_argument("--dirichlet-alpha", type=float, default=0.3)
     ap.add_argument("--catalog", default="configs/meta_decks.yaml")
     ap.add_argument("--games", type=int, default=100)
     ap.add_argument("--time-budget", type=float, default=2.0, help="1手の探索秒数")
@@ -244,9 +337,19 @@ def main() -> None:
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
-    print("\n=== ターン境界PUCT 評価 (H5) ===")
+    print("\n=== H6 EOT-VS 評価 (序盤BC+終盤MCTS) ===")
     print(f"  prior(policy) : {args.policy}")
-    print(f"  judge(leaf V) : {args.judge}")
+    if args.leaf == "rollout":
+        leaf_desc = ("実勝敗ロールアウト(§8.8.12 オラクル・概念検証専用, "
+                     f"max_decisions={args.rollout_max_decisions})")
+    elif args.leaf == "rank":
+        leaf_desc = args.rank + "(ランキング葉)"
+    elif args.leaf == "judge":
+        leaf_desc = args.judge + "(旧judge)"
+    else:
+        leaf_desc = args.veot
+    print(f"  leaf          : {leaf_desc}")
+    print(f"  早期BC        : turn<{args.early_bc_turns} はBC・以降MCTS")
     print(f"  試合数/相手   : {args.games} | 予算 {args.time_budget}s/手 "
           f"M={args.n_det} sims={args.sims} | workers={args.workers} device={args.device}")
 

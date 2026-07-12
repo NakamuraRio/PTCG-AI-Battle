@@ -43,14 +43,19 @@ import time
 from dataclasses import asdict, dataclass
 from typing import Any
 
+import numpy as np
+
 from ..envs import sdk_adapter
-from .actions import generate_actions
+from .actions import SearchAction, generate_actions
 from .belief import DeckBelief
 from .evaluator import V3Evaluator
-from .heuristics import opponent_action_score, state_value
 from .history import PublicHistory, append_events
 from .search import Edge, Node
 from .turn_rollout import ValueFn
+
+
+def _np_dirichlet(alpha: float, k: int) -> np.ndarray:
+    return np.random.default_rng().dirichlet([max(alpha, 1e-3)] * k)
 
 # cg.api.LogType のうち、盤面上で既知のカードのみを動かす／数値を変えるだけで、
 # 隠れ情報（自分の山札順・相手の手札や山札の中身）を一切明かさないと確認できる型。
@@ -134,19 +139,40 @@ class TurnPUCTSearcher:
         our_deck: list[int],
         cfg: dict | None = None,
         history_events: int = 96,
+        leaf_rollout: Any | None = None,
     ) -> None:
         cfg = cfg or {}
         self.policy_eval = policy_eval
         self.judge_v = judge_v
         self.belief = belief
         self.our_deck = list(our_deck)
+        # §8.8.12 案3: 非Noneなら全展開ノードの価値を「実勝敗ロールアウト」で
+        # 評価し、V_eot/judge_vは木から完全排除する（概念検証・提出不可構成）。
+        self.leaf_rollout = leaf_rollout
+        self._det_archetype: str = "unknown"
+        # §8.8.11診断①の処方箋: Trueなら自ターン途中ノードでjudge_vを直接呼ばず、
+        # BC greedyでターン終了まで進めて「終了盤面」だけを評価する。
+        # 学習分布（ランキング葉はターン終了盤面のみで訓練）と評価点を一致させ、
+        # 浅い評価と深い評価の楽観バイアス差がbackupに混ざるのを防ぐ。
+        self.turn_end_leaf_eval = bool(cfg.get("turn_end_leaf_eval", False))
         self.c_puct = float(cfg.get("c_puct", 1.5))
         self.max_actions = int(cfg.get("max_actions", 16))
-        # 相手ノードの分岐幅。汎用ヒューリスティック順で粗く枝刈りするため小さめが既定。
-        self.opponent_max_actions = int(cfg.get("opponent_max_actions", 6))
         self.history_events = int(history_events)
         # 木は「自分のターン＋相手のターン」を跨ぐため、従来より深く進む余地を確保。
         self.max_depth = int(cfg.get("max_turn_depth", 60))
+        # --- Progressive Widening（§8.8.9 枝刈り刷新）--------------------------
+        # ハードなtop-k枝刈りを廃し、候補リザーバから訪問数に応じて子を遅延開放する。
+        #   許容子数 = min(len(cand), max(1, ceil(pw_c · N^pw_alpha)))
+        # pw_alpha=0 で PW無効（=リザーバ全展開＝従来動作）。
+        self.pw_alpha = float(cfg.get("pw_alpha", 0.5))
+        self.pw_c = float(cfg.get("pw_c", 1.0))
+        # 候補リザーバ深さ（generate_actions が返すランク済み候補の上限）と多選択肢プール。
+        self.candidate_cap = int(cfg.get("candidate_cap", 48))
+        self.pool_cap = int(cfg.get("pool_cap", 20))
+        # root だけ広く開き（root_pw_c）、prior に Dirichlet ノイズを混ぜて探索を強制。
+        self.root_pw_c = float(cfg.get("root_pw_c", 2.0))
+        self.root_dirichlet_frac = float(cfg.get("root_dirichlet_frac", 0.25))
+        self.dirichlet_alpha = float(cfg.get("dirichlet_alpha", 0.3))
 
     # --- SDK helpers ---------------------------------------------------
     def _advance(
@@ -175,45 +201,104 @@ class TurnPUCTSearcher:
             node.expanded = True
             node.value = 0.0 if result == 2 else (1.0 if result == root_me else -1.0)
             return
+        # H6 clean EOT-VS(§8.8.9): 木は自ターンのみ。相手ターンへ遷移した瞬間
+        # (mover != root_me) = 自ターン終了 = 葉。V_eot(勝率メーター)で評価する。
+        # 相手ターンは一切展開しない＝未知の打ち筋を仮定せず、相手応手はVが期待値
+        # として吸収する（§8.8.2 不変原則1）。単位も勝率一本(§8.8.2 原則2)。
         mover = int(cur.get("yourIndex", root_me))
-        turn = int(cur.get("turn", start_turn))
-        if mover == root_me and turn != start_turn:
-            # 自分の次ターン開始 = 葉。審判Vは常に学習済み視点(自分視点)で呼ぶため
-            # 符号反転は不要（従来コードのOOD呼び出し=相手視点でのV評価を撤廃）。
+        if mover != root_me:
+            # 自ターン終了(相手手番へ) = 葉。
             node.terminal = True
             node.expanded = True
-            node.value = float(self.judge_v(node.obs, node.history))
+            if self.leaf_rollout is not None:
+                # §8.8.12: 実勝敗ロールアウト。返り値は常にroot視点なので
+                # 符号反転しない（判断はGameRolloutLeaf内で完結）。
+                node.value = float(self.leaf_rollout.rollout(
+                    api, node.state, node.obs, node.history,
+                    root_me, self._det_archetype,
+                ))
+            else:
+                # judge_v(V_eot) は yourIndex(=相手)視点の勝率(2p-1)を返すため
+                # root(自分)視点へ **符号反転** して backup する（§8.8.11 修正）。
+                node.value = -float(self.judge_v(node.obs, node.history))
             return
-        if mover == root_me:
-            # 自ターン継続: BC prior で分岐（従来通り、学習済み視点なのでVも安全）
-            pol = self.policy_eval.evaluate(node.obs, node.history)
-            node.value = float(self.judge_v(node.obs, node.history))
-            node.edges = [Edge(a) for a in generate_actions(
-                node.obs, pol, max_actions=self.max_actions
-            )]
+        # 自ターン継続: BC prior でランク済み候補リザーバを作り、内部値を推定。
+        # Progressive Widening のため edges は先頭1本だけ開き、残りは _widen で遅延追加。
+        pol = self.policy_eval.evaluate(node.obs, node.history)
+        if self.leaf_rollout is not None:
+            # §8.8.12: 途中ノードも同一のロールアウト評価（単一ものさし原則2。
+            # V_eotの途中盤面OOD=§8.8.11診断① も同時に排除される）。
+            node.value = float(self.leaf_rollout.rollout(
+                api, node.state, node.obs, node.history,
+                root_me, self._det_archetype,
+            ))
+        elif self.turn_end_leaf_eval:
+            # §8.8.11①: 途中盤面でモデルを呼ばず、BC greedyでターン終了まで
+            # 進めて終了盤面のみ評価（モデルを常に学習分布内で使う）。
+            node.value = self._bc_completion_value(api, node, root_me)
         else:
-            # 相手ターン: デッキ非依存ヒューリスティックのみで分岐・評価。
-            # NN(方策/審判)は一切呼ばない＝未知の打ち筋を仮定しない・OODを作らない。
-            # 候補優先度はopponent_action_score（§8.7.8: ATTACKは致命的/効く/効かない
-            # の3段階で動的判定。それ以外は旧_static_scoreと同じ固定順位）。
-            node.value = state_value(node.obs, root_me)
-            node.edges = [Edge(a) for a in generate_actions(
-                node.obs, None, max_actions=self.opponent_max_actions,
-                neural_prior=False, static_score_fn=opponent_action_score,
-            )]
+            node.value = float(self.judge_v(node.obs, node.history))
+        node.candidates = generate_actions(
+            node.obs, pol, max_actions=self.candidate_cap, pool_cap=self.pool_cap
+        )
+        node.edges = [Edge(node.candidates[0])] if node.candidates else []
         node.expanded = True
 
-    def _select(self, node: Node, root_me: int) -> Edge:
-        mover = int(node.obs.get("current", {}).get("yourIndex", root_me))
+    def _bc_completion_value(self, api: Any, node: Node, root_me: int) -> float:
+        """自ターン途中ノードを「BC greedyでターン終了まで進めた終了盤面」で評価する。
+
+        §8.8.11診断①の処方箋。終了盤面（相手手番開始, yourIndex=相手）でのみ
+        judge_vを呼び、root視点へ符号反転して返す。完了までに終局したら実結果±1。
+        完了用の中間状態は木に追加しない（使い捨て）。
+        """
+        state, obs, hist = node.state, node.obs, node.history
+        for _ in range(48):
+            cur = obs.get("current") or {}
+            result = int(cur.get("result", -1))
+            if result >= 0:
+                return 0.0 if result == 2 else (1.0 if result == root_me else -1.0)
+            if obs.get("select") is None:
+                idx: list[int] = []
+            elif int(cur.get("yourIndex", root_me)) != root_me:
+                return -float(self.judge_v(obs, hist))  # ターン終了盤面（相手視点）
+            else:
+                pol = self.policy_eval.evaluate(obs, hist)
+                acts = generate_actions(obs, pol, max_actions=1)
+                idx = list(acts[0].indices) if acts else []
+            try:
+                state = api.search_step(state.searchId, idx)
+            except Exception:
+                return 0.0  # 進行不能は中立値（安全側）
+            obs = asdict(state.observation)
+            hist = append_events(hist, obs.get("logs"), self.history_events)
+        return 0.0
+
+    def _widen(self, node: Node, is_root: bool = False) -> None:
+        """Progressive Widening: 訪問数 N に応じて候補リザーバ先頭から子を追加開放。
+        許容子数 = min(len(cand), max(1, ceil(c · N^alpha)))。pw_alpha=0で従来(全開)。
+        """
+        cands = node.candidates
+        if not cands or len(node.edges) >= len(cands):
+            return
+        if self.pw_alpha <= 0.0:
+            allow = len(cands)                       # PW無効=全開
+        else:
+            c = self.root_pw_c if is_root else self.pw_c
+            allow = max(1, math.ceil(c * (node.visits + 1) ** self.pw_alpha))
+        allow = min(allow, len(cands))
+        while len(node.edges) < allow:
+            node.edges.append(Edge(cands[len(node.edges)]))
+
+    def _select(self, node: Node, root_me: int, is_root: bool = False) -> Edge:
+        # 全ノードが自ターン(root_me視点)なので minimax 符号反転は不要（§8.8.9）。
+        self._widen(node, is_root=is_root)
         sqrt_n = math.sqrt(node.visits + 1)
         best: Edge | None = None
         best_score = -float("inf")
         for edge in node.edges:
             q = edge.q if edge.visits else node.value
-            # minimax: 相手ノードではrootにとって不利な手ほど選ばれやすくする
-            signed_q = q if mover == root_me else -q
             u = self.c_puct * edge.action.prior * sqrt_n / (1 + edge.visits)
-            score = signed_q + u
+            score = q + u
             if score > best_score:
                 best, best_score = edge, score
         assert best is not None
@@ -227,7 +312,7 @@ class TurnPUCTSearcher:
         edges: list[Edge] = []
         depth = 0
         while node.expanded and not node.terminal and node.edges and depth < self.max_depth:
-            edge = self._select(node, root_me)
+            edge = self._select(node, root_me, is_root=(node is root))
             edges.append(edge)
             if edge.child is None:
                 child_state = api.search_step(
@@ -272,10 +357,13 @@ class TurnPUCTSearcher:
         sims_cap: int,
     ) -> tuple[dict[tuple[int, ...], int], dict[tuple[int, ...], float], Node]:
         state = None
+        # ロールアウト葉の相手役bot選択用（§8.8.12）。この決定化の相手アーキタイプ。
+        self._det_archetype = str(getattr(determination, "archetype", "unknown"))
         try:
             state = api.search_begin(root_observation, **determination.search_kwargs())
             root = Node(state=state, obs=obs, history=history, hands={})
             self._expand(api, root, root_me, start_turn)
+            self._apply_root_noise(root)
             ran = 0
             while ran < sims_cap and time.perf_counter() < deadline:
                 self._simulate(api, root, root_me, start_turn)
@@ -288,6 +376,27 @@ class TurnPUCTSearcher:
             # 保持しない）。SDKの複数セッション同時保持の安全性を検証できないため。
             if state is not None:
                 api.search_end()
+
+    def _apply_root_noise(self, root: Node) -> None:
+        """root候補のpriorに Dirichlet ノイズを混ぜて探索を強制（AlphaZero流, §8.8.9⑤）。
+        prior' = (1−frac)·prior + frac·Dir(alpha)。frac=0で無効。候補は開放前の
+        リザーバ全体に適用するため、以降 _widen で開く子にもノイズが反映される。
+        """
+        frac = self.root_dirichlet_frac
+        cands = root.candidates
+        if frac <= 0.0 or len(cands) <= 1:
+            return
+        noise = _np_dirichlet(self.dirichlet_alpha, len(cands))
+        mixed = [
+            SearchAction(indices=c.indices,
+                         prior=(1.0 - frac) * c.prior + frac * float(nz))
+            for c, nz in zip(cands, noise)
+        ]
+        root.candidates = mixed
+        # 既に開いている先頭edgeのpriorも更新（1本だけ開かれている想定）
+        for i, e in enumerate(root.edges):
+            if i < len(mixed):
+                e.action = mixed[i]
 
     def _extract_plan(
         self,
@@ -415,6 +524,7 @@ class TurnSearchPolicy:
         time_budget_s: float = 2.0,
         n_det: int = 6,
         sims_per_det: int = 48,
+        early_bc_turns: int = 0,
     ) -> None:
         self.searcher = searcher
         self.policy_eval = policy_eval
@@ -422,6 +532,9 @@ class TurnSearchPolicy:
         self.time_budget_s = float(time_budget_s)
         self.n_det = int(n_det)
         self.sims_per_det = int(sims_per_det)
+        # 序盤(turn < early_bc_turns)はV_eotが低精度(§8.8.7)のため探索せずBCに委ねる。
+        # 0=全ターン探索。REQUIREMENTS §8.8.9 の「序盤BC+終盤MCTS」。
+        self.early_bc_turns = int(early_bc_turns)
         self.searches = 0
         self.fallbacks = 0
         self.cache_hits = 0
@@ -453,6 +566,12 @@ class TurnSearchPolicy:
             pass
 
         turn = int(obs["current"].get("turn", 0))
+        if turn < self.early_bc_turns:
+            # 序盤はV_eotが低精度(§8.8.7 序AUC0.63)。探索せずBC top-1に委ねる。
+            self._cached_plan = []
+            self._plan_turn = turn
+            return self._bc_action(obs, history)
+
         if self._plan_turn != turn:
             # ターンが変わっていれば手順キャッシュは無条件で無効
             self._cached_plan = []

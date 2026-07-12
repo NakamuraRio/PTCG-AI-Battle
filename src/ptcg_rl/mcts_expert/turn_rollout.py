@@ -67,6 +67,63 @@ def make_judge_value_fn(
     return value
 
 
+def make_veot_value_fn(
+    veot_ckpt: str, device: str = "cpu", history_events: int = 96
+) -> ValueFn:
+    """H6 葉評価器: End-of-Turn Value(勝率メーター)を v(obs, history)->[-1,1] にする。
+
+    REQUIREMENTS §8.8.9。value = 2·P_win_calibrated − 1（root=acting player視点）。
+    V_eotは終盤(turn8+)で精度が高い(clean AUC0.86)ため終盤MCTSの葉に用いる。序盤は
+    精度が低い(0.63)ため探索せずBCに委ねる（TurnSearchPolicy.early_bc_turns）。
+    """
+    import numpy as np
+
+    from ..soft_distill_v3.veot import load_veot
+
+    model, calibrator, _ = load_veot(veot_ckpt, device)
+    net = model.net
+    net.eval()
+
+    @torch.no_grad()
+    def value(obs: dict, history: tuple[dict, ...]) -> float:
+        me = int(obs["current"]["yourIndex"])
+        enc_hist = V3.encode_history(list(history), me)
+        sample = V3.encode_observation_v3(obs, enc_hist)
+        batch = collate_v3([sample], device)
+        state = net.state_embed(batch)
+        p = float(torch.sigmoid(net.value_head(state).squeeze(-1)).item())
+        p = float(calibrator.apply(np.asarray([p]))[0])
+        return 2.0 * p - 1.0
+
+    return value
+
+
+def make_rank_value_fn(
+    rank_ckpt: str, device: str = "cpu", history_events: int = 96
+) -> ValueFn:
+    """§8.8.13 ランキング葉: leaf_rank(ペア比較蒸留) を v(obs,history)->[-1,1] にする。
+
+    モデルは yourIndex視点勝率を出力する（学習ターゲット y=1−w, w=root視点）。
+    探索側は make_veot_value_fn と同一規約＝turn_puct._expand が符号反転して使う。
+    """
+    from ..soft_distill_v3.pairwise_value import load_leaf_rank
+
+    model, _ = load_leaf_rank(rank_ckpt, device)
+    net = model.net
+    net.eval()
+
+    @torch.no_grad()
+    def value(obs: dict, history: tuple[dict, ...]) -> float:
+        me = int(obs["current"]["yourIndex"])
+        enc_hist = V3.encode_history(list(history), me)
+        sample = V3.encode_observation_v3(obs, enc_hist)
+        batch = collate_v3([sample], device)
+        p = float(torch.sigmoid(model.logit(batch)).item())
+        return 2.0 * p - 1.0
+
+    return value
+
+
 def _describe(obs: dict, indices: tuple[int, ...]) -> str:
     options = (obs.get("select") or {}).get("option") or []
     parts: list[str] = []
@@ -195,3 +252,137 @@ class TurnRolloutSearcher:
             ))
         results.sort(key=lambda r: r.mean_value, reverse=True)
         return results
+
+
+# ---------------------------------------------------------------------------
+# §8.8.12 案3: オラクル・ロールアウト葉（概念検証・提出不可）
+# ---------------------------------------------------------------------------
+
+class GameRolloutLeaf:
+    """展開ノードから決定化セッション内で試合終了まで実際に打ち切り、
+    root視点の実勝敗（win/draw/lose = +1/0/−1）を葉価値として返す。
+
+    REQUIREMENTS §8.8.12。学習モデルの葉評価（V_eot/judge V）を完全に置き換え、
+    「探索機構＋真の結果信号ならBCを超えるのか」という概念自体を検証する。
+
+    ロールアウト中の方策:
+      - 自分側 = BC(policy_eval) top-1
+      - 相手側 = 決定化でサンプルしたアーキタイプの実ルールベースbot（特権。
+        §8.7.5で推論時使用を棄却したショートカットそのものであり、本構成は
+        概念検証専用・提出不可。合格時の本番経路は案1=オフライン蒸留）。
+        bot失敗・未知アーキタイプ時は最小合法手フォールバック（件数記録）。
+
+    返り値は常にroot視点なので、呼び出し側（turn_puct._expand）は相手ターン
+    遷移の葉でも**符号反転してはならない**。
+    """
+
+    def __init__(
+        self,
+        policy_eval: V3Evaluator | None,
+        history_events: int = 96,
+        max_decisions: int = 400,
+        our_action_fn: Callable[[dict, tuple[dict, ...]], list[int]] | None = None,
+        opponent_loader: Callable[[str], Any] | None = None,
+    ) -> None:
+        self.history_events = int(history_events)
+        self.max_decisions = int(max_decisions)
+        if our_action_fn is None:
+            if policy_eval is None:
+                raise ValueError("policy_eval か our_action_fn のどちらかが必要")
+
+            def our_action_fn(obs: dict, history: tuple[dict, ...]) -> list[int]:
+                pol = policy_eval.evaluate(obs, history)
+                acts = generate_actions(obs, pol, max_actions=1)
+                return list(acts[0].indices) if acts else []
+
+        self._our_action = our_action_fn
+        self._opponent_loader = opponent_loader or self._default_loader
+        self._opponents: dict[str, Any] = {}
+        # sanityゲート用統計（§8.8.12: botフォールバック率<5%・打ち切り率<10%）
+        self.rollouts = 0
+        self.truncated = 0
+        self.opp_calls = 0
+        self.opp_fallbacks = 0
+
+    @staticmethod
+    def _default_loader(archetype: str) -> Any:
+        """ロールアウト専用のbotインスタンスを新規ロード（実対戦相手と独立）。"""
+        from ..eval.rule_based_opponents import load_opponent
+        try:
+            _, policy = load_opponent(archetype)
+            return policy
+        except Exception:
+            return None  # unknown等 → 最小合法手フォールバック
+
+    def _opponent_policy(self, archetype: str) -> Any:
+        if archetype not in self._opponents:
+            self._opponents[archetype] = self._opponent_loader(archetype)
+        return self._opponents[archetype]
+
+    @staticmethod
+    def _minimal_action(sel: dict) -> list[int]:
+        """最小合法手: minCount=0なら見送り、必要数だけ先頭候補から選ぶ。"""
+        mn = max(0, int(sel.get("minCount", 0)))
+        n = len(sel.get("option") or [])
+        return list(range(min(mn, n)))
+
+    def rollout(
+        self,
+        api: Any,
+        state: Any,
+        obs: dict,
+        history: tuple[dict, ...],
+        root_me: int,
+        archetype: str,
+    ) -> float:
+        self.rollouts += 1
+        opp = self._opponent_policy(archetype)
+        if opp is not None and hasattr(opp, "reset"):
+            opp.reset()  # ゲーム途中から使うため内部状態を明示リセット
+        for _ in range(self.max_decisions):
+            cur = obs.get("current") or {}
+            result = int(cur.get("result", -1))
+            if result >= 0:
+                return 0.0 if result == 2 else (1.0 if result == root_me else -1.0)
+            sel = obs.get("select")
+            from_bot = False
+            if sel is None:
+                indices: list[int] = []  # 自動送り（_advanceと同じ規約）
+            else:
+                mover = int(cur.get("yourIndex", root_me))
+                if mover == root_me:
+                    indices = self._our_action(obs, history)
+                else:
+                    self.opp_calls += 1
+                    indices = None
+                    if opp is not None:
+                        try:
+                            # wants_history=True の相手役（例: ミラー戦のBC,
+                            # §8.8.13）は公開イベント履歴も受け取る
+                            if getattr(opp, "wants_history", False):
+                                indices = [int(i) for i in (opp(obs, history) or [])]
+                            else:
+                                indices = [int(i) for i in (opp(obs) or [])]
+                            from_bot = True
+                        except Exception:
+                            indices = None
+                    if indices is None:
+                        self.opp_fallbacks += 1
+                        indices = self._minimal_action(sel)
+            try:
+                state = api.search_step(state.searchId, indices)
+            except Exception:
+                if not from_bot:
+                    break  # 自側/フォールバック手でも進めない → 打ち切り
+                # botの不正な手 → 最小合法手で1回だけ再試行
+                self.opp_fallbacks += 1
+                try:
+                    state = api.search_step(
+                        state.searchId, self._minimal_action(sel or {})
+                    )
+                except Exception:
+                    break
+            obs = asdict(state.observation)
+            history = append_events(history, obs.get("logs"), self.history_events)
+        self.truncated += 1
+        return 0.0  # 上限到達/進行不能 = 引き分け相当（件数はsanityで監視）

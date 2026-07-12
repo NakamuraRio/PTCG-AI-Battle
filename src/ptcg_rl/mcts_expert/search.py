@@ -39,6 +39,9 @@ class Node:
     expanded: bool = False
     terminal: bool = False
     edges: list[Edge] = field(default_factory=list)
+    # Progressive Widening 用: prior降順の候補リザーバ。edges は訪問数に応じて
+    # この先頭から遅延追加される（turn_puct H6）。空なら従来通り全edges即時展開。
+    candidates: list = field(default_factory=list)
 
 
 @dataclass(frozen=True)

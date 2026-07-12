@@ -1,0 +1,28 @@
+# H6 ステップ1: End-of-Turn Value（V_eot）。REQUIREMENTS §8.8.4。
+# 「自分のターンを終えた瞬間の勝率」を人間リプレイ(Alakazam視点)から学習し、
+# H6探索の葉評価器にする。相手ターンは木で読まず、この学習済み勝率が期待値として吸収。
+# Gate: end-of-turn 局面で V_AUC ≥ 0.75 かつ ECE ≤ 0.03。
+seed: 42
+device: cuda:0
+
+# エンコーダ初期化元（BC表現を土台に value_head=勝率ロジットを微調整）
+init: "decks/Alakazam/models/human_bc_v1.pt"
+
+data:
+  # Alakazam 承認提出が打った側の end-of-turn 局面のみ = 実運用の葉と同一分布
+  expert_glob: "data/human_replay/pokemon-tcg-ai-battle/shard_*.pt"
+  history_events: 96
+
+veot:
+  epochs: 8
+  batch_size: 512
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  val_split: 0.1
+  freeze_encoder: false   # BC表現も微調整。過学習/漂流時に true を検討
+  ece_bins: 15
+
+output:
+  checkpoint: "decks/Alakazam/models/veot_v1.pt"
+  tensorboard: "decks/Alakazam/runs/veot_v1"

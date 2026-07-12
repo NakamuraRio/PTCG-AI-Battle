@@ -56,17 +56,23 @@ def _make_policy(name: str, mod: types.ModuleType) -> Policy:
     """ゲーム開始（select=None）時にグローバル状態をリセットするラッパを返す。"""
     reset_defaults = _RESET_VARS.get(name, {})
 
+    def _reset() -> None:
+        for var, default in reset_defaults.items():
+            if hasattr(mod, var):
+                setattr(mod, var, default)
+        # plan オブジェクトが存在するなら初期化クラスで作り直す
+        if hasattr(mod, "plan") and hasattr(mod, "AttackPlan"):
+            mod.plan = mod.AttackPlan()
+
     def policy(obs_dict: dict) -> list[int]:
         if obs_dict.get("select") is None:
             # 新ゲーム開始: 状態変数をリセット
-            for var, default in reset_defaults.items():
-                if hasattr(mod, var):
-                    setattr(mod, var, default)
-            # plan オブジェクトが存在するなら初期化クラスで作り直す
-            if hasattr(mod, "plan") and hasattr(mod, "AttackPlan"):
-                mod.plan = mod.AttackPlan()
+            _reset()
         return mod.agent(obs_dict)
 
+    # ゲーム途中の状態から使う場合（探索内ロールアウト等）の明示リセット用。
+    # select=None を経由しない呼び出し元は開始前にこれを呼ぶこと。
+    policy.reset = _reset  # type: ignore[attr-defined]
     return policy
 
 

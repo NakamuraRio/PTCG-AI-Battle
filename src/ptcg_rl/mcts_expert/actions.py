@@ -48,10 +48,15 @@ def generate_actions(
     max_actions: int = 32,
     neural_prior: bool = True,
     static_score_fn: Callable[[dict, dict], float] | None = None,
+    pool_cap: int = 12,
 ) -> list[SearchAction]:
     """static_score_fn(option, obs)->float を渡すと neural_prior=False 時の優先度を
     差し替えられる（既定は _static_score(option) と同じ・obsは無視）。相手ターンの
     脅威度評価(heuristics.opponent_action_score)などobs依存のスコア関数を使うため。
+
+    pool_cap: 合法手が max_actions を超える多選択肢時に、組合せ列挙の母集団とする
+    prior上位オプション数（既定12）。Progressive Widening では大きめ(例20)にして
+    リザーバを広げる。単一選択(hi=1)では全オプションが対象なので影響しない。
     """
     sel = obs["select"]
     options = sel.get("option") or []
@@ -78,7 +83,7 @@ def generate_actions(
     # Enumerate all combinations when small. Otherwise keep a policy-ranked pool
     # and retain the strongest bounded set-actions.
     total_combinations = sum(math.comb(n, k) for k in range(lo, hi + 1))
-    pool = list(range(n)) if total_combinations <= max_actions else ranks[: min(n, 12)]
+    pool = list(range(n)) if total_combinations <= max_actions else ranks[: min(n, pool_cap)]
     scored: list[tuple[tuple[int, ...], float]] = []
     for k in range(lo, hi + 1):
         for combination in itertools.combinations(pool, k):
