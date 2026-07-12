@@ -147,6 +147,34 @@ PPO自己対戦 + 模倣学習(IL)温め を中核に、シミュレータSDK未
 - **rating整合**: ローカル評価は TrueSkill（μ₀=600）でμ/σ推定（`eval/rating.py`）。
 - **SDK疎結合**: 実シミュレータは `envs/sdk_adapter.py` に結合点を閉じ込め、`dummy`→`ptcg` を1ファイル修正で差し替え可能。
 
+## クローン手順（他の人が最初に読む）
+このリポジトリは **コードと設定のみ** を追跡し、大容量物（学習データ・Meta Kaggle CSV・モデル `*.pt`）は
+`.gitignore` で除外しています。clone直後はコードが動く状態ですが、学習データとモデル重みは別途取得が必要です。
+
+**1. 前提ソフト**
+- Git ／ **Python 3.13**（venvが3.13前提）／ `virtualenv`（この環境は `ensurepip` 非搭載のため。無ければ `python3 -m pip install --user virtualenv`）
+- GPU は任意。**コードを動かす・テストするだけなら CPU で可**（学習は RTX A6000級を想定）
+
+**2. clone とセットアップ**
+```bash
+git clone https://github.com/NakamuraRio/PTCG-AI-Battle.git
+cd PTCG-AI-Battle
+make setup     # virtualenv(3.13) + requirements + editable install (pip install -e .)
+make test      # pytest（dummy環境でグリーンなら導入成功）
+```
+
+**3. リポジトリに含まれないもの（別途取得・再生成）**
+
+| 無いもの | 入手・再生成方法 |
+|---|---|
+| コンペ提供データ（カードCSV・SDK） | `~/.kaggle/kaggle.json` を置き `bash scripts/download_data.sh`（詳細 `data/README.md`）|
+| 人間リプレイ（学習データ） | `make episodes-download` → `make episodes-convert` |
+| ロールアウトラベル（案1の葉学習データ） | `make rollout-labels`（GPU推奨・時間大）|
+| モデル重み `*.pt`（BC / PPO / 葉評価器） | repo非同梱。学習し直す（`make bc` / `make soft-ppo` 等）か、Releases等で別配布分を取得 |
+
+> **注意**: 学習済み `*.pt` が無いと「探索53.3%」等の結果はそのまま再現できません。
+> コードを読む・自分で学習し直す用途なら重みは不要。既存結果をすぐ再現したい場合は配布された重みを `decks/<deck>/models/` に配置してください。
+
 ## セットアップ
 ```bash
 make setup          # python3.13 venv + 依存 + editable install
