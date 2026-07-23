@@ -390,6 +390,66 @@ bcrl-resume-bg:       ## BC→RL を resume_latest.pt から追加学習（KLア
 	@echo "  再接続 : make attach DECK=$(DECK) RUN=$(RUN)"
 	@echo "  ログ確認: tail -f decks/$(DECK)/logs/train.log"
 
+VLLM_PY := .venv-vllm/bin/vllm
+VLLM_MODEL := Qwen/Qwen3.6-27B-FP8
+# Qwen3.5系のハイブリッド線形注意カーネルはnvccでJITコンパイルされる。
+# この機体に /usr/local/cuda は無いので、pip同梱のCUDA Toolkitを指す。
+VLLM_CUDA_HOME := $(CURDIR)/.venv-vllm/lib/python3.13/site-packages/nvidia/cu13
+VLLM_ENV := CUDA_HOME=$(VLLM_CUDA_HOME) PATH=$(VLLM_CUDA_HOME)/bin:$$PATH
+
+llm-serve-a:          ## H7 vLLMレプリカA(GPU0:8000)を起動。docs/LLM_PoC要件.md §3.2
+	CUDA_VISIBLE_DEVICES=0 $(VLLM_ENV) $(VLLM_PY) serve $(VLLM_MODEL) --port 8000 \
+	    --tensor-parallel-size 1 --max-model-len $(or $(MAXLEN),16384) \
+	    --gpu-memory-utilization $(or $(GPUUTIL),0.92) \
+	    --structured-outputs-config.reasoning_parser qwen3 \
+	    --limit-mm-per-prompt '{"image":0,"video":0}'
+
+llm-serve-b:          ## H7 vLLMレプリカB(GPU1:8001)を起動
+	CUDA_VISIBLE_DEVICES=1 $(VLLM_ENV) $(VLLM_PY) serve $(VLLM_MODEL) --port 8001 \
+	    --tensor-parallel-size 1 --max-model-len $(or $(MAXLEN),16384) \
+	    --gpu-memory-utilization $(or $(GPUUTIL),0.92) \
+	    --structured-outputs-config.reasoning_parser qwen3 \
+	    --limit-mm-per-prompt '{"image":0,"video":0}'
+
+llm-serve-bg:         ## レプリカA/Bをscreenで両方起動。ログ=logs/vllm_{a,b}.log
+	@mkdir -p logs
+	screen -dmS ptcg-vllm-a bash -c "cd $(CURDIR) && CUDA_VISIBLE_DEVICES=0 $(VLLM_ENV) $(VLLM_PY) serve $(VLLM_MODEL) \
+	    --port 8000 --tensor-parallel-size 1 --max-model-len $(or $(MAXLEN),16384) \
+	    --gpu-memory-utilization $(or $(GPUUTIL),0.92) \
+	    --structured-outputs-config.reasoning_parser qwen3 \
+	    --limit-mm-per-prompt '{\"image\":0,\"video\":0}' > logs/vllm_a.log 2>&1"
+	screen -dmS ptcg-vllm-b bash -c "cd $(CURDIR) && CUDA_VISIBLE_DEVICES=1 $(VLLM_ENV) $(VLLM_PY) serve $(VLLM_MODEL) \
+	    --port 8001 --tensor-parallel-size 1 --max-model-len $(or $(MAXLEN),16384) \
+	    --gpu-memory-utilization $(or $(GPUUTIL),0.92) \
+	    --structured-outputs-config.reasoning_parser qwen3 \
+	    --limit-mm-per-prompt '{\"image\":0,\"video\":0}' > logs/vllm_b.log 2>&1"
+	@echo "起動待ち: tail -f logs/vllm_a.log  (Application startup complete で準備完了)"
+
+llm-serve-stop:       ## vLLMレプリカを停止
+	-pkill -f "vllm serve" && echo "停止しました" || echo "起動中のvLLMはありません"
+
+eval-llm:             ## H7 Gate-LLM0: LLM単体を4相手と対戦評価。GAMES/OPPONENTS/WORKERS/THINK_TOKENS/LOG/OUT指定可
+	$(PY) scripts/eval_llm.py --deck $(DECK) \
+	    $(if $(GAMES),--games $(GAMES),) $(if $(OPPONENTS),--opponents $(OPPONENTS),) \
+	    $(if $(WORKERS),--workers $(WORKERS),) \
+	    $(if $(THINK_TOKENS),--think-tokens $(THINK_TOKENS),) \
+	    $(if $(ENDPOINTS),--endpoints $(ENDPOINTS),) \
+	    $(if $(NO_THINKING),--no-thinking,) $(if $(NO_BC),--no-bc,) \
+	    $(if $(LOG),--log-jsonl $(LOG),) \
+	    $(if $(OUT),--out $(OUT),)
+
+eval-llm-bg:          ## eval-llm をscreen背景実行。ログ=decks/$(DECK)/logs/eval_llm.log
+	screen -dmS ptcg-eval-llm-$(DECK) bash -c \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/eval_llm.py --deck $(DECK) \
+	        $(if $(GAMES),--games $(GAMES),) $(if $(OPPONENTS),--opponents $(OPPONENTS),) \
+	        $(if $(WORKERS),--workers $(WORKERS),) \
+	        $(if $(THINK_TOKENS),--think-tokens $(THINK_TOKENS),) \
+	        $(if $(ENDPOINTS),--endpoints $(ENDPOINTS),) \
+	        $(if $(NO_THINKING),--no-thinking,) $(if $(NO_BC),--no-bc,) \
+	        $(if $(LOG),--log-jsonl $(LOG),) \
+	        $(if $(OUT),--out $(OUT),) > decks/$(DECK)/logs/eval_llm.log 2>&1"
+	@echo "ログ: tail -f decks/$(DECK)/logs/eval_llm.log"
+
 arena:                ## ベースライン対戦 + rating
 	$(PY) scripts/run_arena.py --a random --b random --games 50
 

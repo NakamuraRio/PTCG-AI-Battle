@@ -62,3 +62,7 @@ data/rollout_labels/
 submissions/*.zip
 # シェル変数($SM 等)未展開で誤生成されるディレクトリの保険
 $SM/
+# vLLMサーバの標準出力ログ（make llm-serve-bg で再生成可・数百MB級に育つ）
+logs/vllm_*.log
+# H7 LLM推論トレース（eval_llm.py --log-jsonl で再生成可・1試合数MB）
+decks/*/logs/llm_*.jsonl
