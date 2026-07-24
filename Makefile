@@ -26,7 +26,7 @@ _MODEL_OPT = $(if $(MODEL),--model $(MODEL),) $(if $(HIDDEN),--hidden $(HIDDEN),
 .PHONY: setup test selfplay selfplay-bg selfplay-resume-bg attach \
         selfplay-pbrs selfplay-pbrs-bg selfplay-pbrs-resume-bg \
         tb tb-bg replay replay-all show train il gen-expert bc bc-dagger \
-        gen-soft-expert bc-soft bc-soft-bg eval-soft eval-hybrid eval-turn-search eval-turn-search-bg rollout-labels rollout-labels-bg rollout-labels-gate rudder-phase0 rudder-collect rudder-collect-bg rudder-validate rudder-phase2 rudder-phase2-bg rudder-phase3 rudder-phase3-bg soft-ppo soft-ppo-bg bcrl-bg bcrl-resume-bg \
+        gen-soft-expert bc-soft bc-soft-bg eval-soft eval-hybrid eval-turn-search eval-turn-search-bg rollout-labels rollout-labels-bg rollout-labels-gate rudder-phase0 rudder-collect rudder-collect-bg rudder-validate rudder-phase2 rudder-phase2-bg rudder-phase3 rudder-phase3-bg soft-ppo soft-ppo-bg train-exploiter train-exploiter-bg train-nashpg train-nashpg-bg bcrl-bg bcrl-resume-bg \
         episodes-filter episodes-leaderboard episodes-download episodes-audit episodes-convert \
         human-bc human-bc-bg value-phi value-phi-bg eval-phi \
         arena eval submit clean
@@ -363,6 +363,34 @@ soft-ppo-bg:          ## v3 BC→PPO自己対戦をscreen背景実行。DECK/STE
 	        $(if $(CONFIG),--config $(CONFIG),) \
 	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT) > decks/$(DECK)/logs/train_soft_ppo$(_RUN_SUFFIX).log 2>&1" \
 	&& echo "v3 PPO開始: ptcg-softppo-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/logs/train_soft_ppo$(_RUN_SUFFIX).log" \
+	|| { echo "同名セッションが起動中です"; exit 1; }
+
+train-exploiter:      ## H8-A: 凍結TARGETへのエクスプロイター訓練（フォアグラウンド）。TARGET必須。DECK/STEPS/CONFIG/BC_INIT/OUT/EVAL_GAMES/RUN指定可
+	$(PY) scripts/train_exploiter.py --target-checkpoint $(TARGET) --deck $(DECK) \
+	    $(if $(CONFIG),--config $(CONFIG),) \
+	    $(if $(STEPS),--steps $(STEPS),) $(if $(BC_INIT),--bc-init $(BC_INIT),) \
+	    $(if $(OUT),--out $(OUT),) $(if $(EVAL_GAMES),--eval-games $(EVAL_GAMES),) $(_RUN_OPT)
+
+train-exploiter-bg:   ## H8-A エクスプロイター訓練をscreen背景実行。TARGET必須。DECK/STEPS/CONFIG/BC_INIT/OUT/EVAL_GAMES/RUN指定可
+	screen -dmS ptcg-exploiter-$(DECK)$(_RUN_SUFFIX) bash -c \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_exploiter.py --target-checkpoint $(TARGET) --deck $(DECK) \
+	        $(if $(CONFIG),--config $(CONFIG),) \
+	        $(if $(STEPS),--steps $(STEPS),) $(if $(BC_INIT),--bc-init $(BC_INIT),) \
+	        $(if $(OUT),--out $(OUT),) $(if $(EVAL_GAMES),--eval-games $(EVAL_GAMES),) $(_RUN_OPT) > decks/$(DECK)/logs/train_exploiter$(_RUN_SUFFIX).log 2>&1" \
+	&& echo "エクスプロイター訓練開始: ptcg-exploiter-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/logs/train_exploiter$(_RUN_SUFFIX).log" \
+	|| { echo "同名セッションが起動中です"; exit 1; }
+
+train-nashpg:         ## H8-B: NashPG/R-NaD均衡探索セルフプレイ（フォアグラウンド）。DECK/STEPS/INIT/RUN/RESUME/CONFIG指定可
+	$(PY) scripts/train_nashpg.py --deck $(DECK) \
+	    $(if $(CONFIG),--config $(CONFIG),) \
+	    $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT)
+
+train-nashpg-bg:      ## H8-B NashPG学習をscreen背景実行。DECK/STEPS/INIT/RUN/RESUME/CONFIG指定可（RESUME=1でINITから継続）
+	screen -dmS ptcg-nashpg-$(DECK)$(_RUN_SUFFIX) bash -c \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_nashpg.py --deck $(DECK) \
+	        $(if $(CONFIG),--config $(CONFIG),) \
+	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT) > decks/$(DECK)/logs/train_nashpg$(_RUN_SUFFIX).log 2>&1" \
+	&& echo "NashPG学習開始: ptcg-nashpg-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/logs/train_nashpg$(_RUN_SUFFIX).log" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
 bcrl-bg:              ## BC初期化+KLアンカーでRL移行（screen背景）。要 bc_init.pt。DECK/RUN/STEPS 指定可

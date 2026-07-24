@@ -8,7 +8,9 @@
     特徴dict」を保持すれば良く、更新時は collate_v3 でバッチ化して再forwardするだけ
     （recurrent BPTT 不要）。HistoryTracker は収集時のみ試合ごとに保持する。
   - critic は value_head を流用。BC v3 への KL アンカー（減衰付き）で忘却抑制。
-  - 相手は 自己対戦 : ルールベース4種 を self_play_ratio で混合。
+  - 相手は 自己対戦 : 相手プール を self_play_ratio で混合。相手プールは既定で
+    ルールベース4種、fit(opponents=...) で任意の {name: (deck, Policy)} を注入可能
+    （H8-A エクスプロイター訓練は凍結checkpoint 1体だけを注入し ratio=0 で使う）。
 """
 from __future__ import annotations
 
@@ -272,6 +274,12 @@ class SoftPPOTrainer:
         side = self._rng.randint(0, 1)
         deck0 = self.deck if side == 0 else opp_deck
         deck1 = opp_deck if side == 0 else self.deck
+        # 状態を持つ相手（ルールベースのモジュール変数・凍結方策の履歴Tracker）を
+        # 試合ごとに初期化する。rule_based_opponents の契約どおり「select=None を
+        # 経由しない呼び出し元は開始前に reset を呼ぶ」。reset の無い相手は素通し。
+        opp_reset = getattr(opp_policy, "reset", None)
+        if callable(opp_reset):
+            opp_reset()
         g = PTCGGame(deck0, deck1)
         obs = g.reset()
         tracker = V3.HistoryTracker(self.history_events)
@@ -451,8 +459,11 @@ class SoftPPOTrainer:
             beh: Counter = Counter()
             usage: Counter = Counter()
             prizes: list[int] = []
+            opp_reset = getattr(opp_policy, "reset", None)
             for gi in range(games):
                 learner.reset()
+                if callable(opp_reset):  # 状態持ち相手の試合毎初期化（_play_vs_oppと同契約）
+                    opp_reset()
                 side = gi % 2
                 if side == 0:
                     res = play_game(learner, opp_policy, self.deck, deck1=opp_deck)
@@ -524,9 +535,11 @@ class SoftPPOTrainer:
         pbrs_coef: float = 0.0,
         pbrs_coef_end: float = 0.0,
         pbrs_decay_steps: int = 0,
+        opponents: Optional[dict[str, tuple[list[int], Policy]]] = None,
     ) -> None:
         self.tb = TBLogger(tb_dir) if tb_dir else None
-        self._opponents = load_all_opponents()
+        # 相手プール注入（H8-A等）。省略時は従来どおりルールベース4種＝完全後方互換。
+        self._opponents = opponents if opponents is not None else load_all_opponents()
         log.info("相手プール: %s | self_play_ratio=%.2f",
                  list(self._opponents.keys()), float(self.cfg.get("self_play_ratio", 0.5)))
         if bc_checkpoint:

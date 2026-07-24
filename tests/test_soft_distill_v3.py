@@ -91,6 +91,47 @@ def test_soft_ppo_update_runs():
     assert all(np.isfinite(v) for v in stats.values())
 
 
+def _tiny_ppo_trainer(self_play_ratio: float):
+    from ptcg_rl.soft_distill_v3.ppo import SoftPPOTrainer
+    net = SoftDistillV3(ModelConfig(hidden_dim=32, card_emb_dim=8,
+                                    history_dim=16, type_emb_dim=8))
+    cfg = dict(lr=1e-3, gamma=0.99, gae_lambda=0.95, clip_eps=0.2, epochs=1,
+               minibatch_size=4, ent_coef=0.01, vf_coef=0.5, max_grad_norm=1.0,
+               self_play_ratio=self_play_ratio, seed=0, device="cpu")
+    return SoftPPOTrainer(net, deck=[1] * 60, cfg=cfg)
+
+
+def test_soft_ppo_fit_opponent_injection(tmp_path):
+    """fit(opponents=...) が load_all_opponents を経由せず注入相手を採用すること
+    （H8-A: 凍結checkpointのみを相手にする経路。total_steps=0でSDK不要）。"""
+    tr = _tiny_ppo_trainer(self_play_ratio=0.0)
+    frozen = {"frozen": ([1] * 60, lambda obs: [])}
+    tr.fit(total_steps=0, games_per_iter=1, save_dir=str(tmp_path),
+           opponents=frozen)
+    assert tr._opponents is frozen
+
+
+def test_soft_ppo_collect_ratio_zero_routes_all_to_opponent(monkeypatch):
+    """self_play_ratio=0.0 なら collect が全試合を相手戦へ回すこと（SDK不要）。"""
+    tr = _tiny_ppo_trainer(self_play_ratio=0.0)
+    tr._opponents = {"frozen": ([1] * 60, lambda obs: [])}
+    calls = {"opp": 0, "self": 0}
+
+    def fake_vs_opp(policy, deck):
+        calls["opp"] += 1
+        return [], True, 10
+
+    def fake_self():
+        calls["self"] += 1
+        return [], [], 0, 10
+
+    monkeypatch.setattr(tr, "_play_vs_opp", fake_vs_opp)
+    monkeypatch.setattr(tr, "_play_self", fake_self)
+    data, stats = tr.collect(8)
+    assert calls == {"opp": 8, "self": 0}
+    assert stats["opp_games"] == 8 and stats["vs_opp_winrate"] == 1.0
+
+
 def test_teacher_distribution_matches_reference():
     """ベクトル化版が旧ループ版と数値一致すること（多様な形状・尺度で）。"""
     rng = np.random.default_rng(0)

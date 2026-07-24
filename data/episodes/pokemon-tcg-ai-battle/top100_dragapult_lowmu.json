@@ -1,0 +1,32 @@
+{
+  "top100_dragapult_lowmu": [
+    {
+      "submission": 54068739,
+      "team": "tmizm",
+      "mu": 944.9,
+      "episodes": 447,
+      "win_rate": 0.474
+    },
+    {
+      "submission": 53895624,
+      "team": "Yasuo 0/10/0",
+      "mu": 880.0,
+      "episodes": 853,
+      "win_rate": 0.506
+    },
+    {
+      "submission": 53868870,
+      "team": "Akito Maruo",
+      "mu": 844.1,
+      "episodes": 607,
+      "win_rate": 0.483
+    },
+    {
+      "submission": 53981766,
+      "team": "yoshimasak",
+      "mu": 826.6,
+      "episodes": 604,
+      "win_rate": 0.467
+    }
+  ]
+}

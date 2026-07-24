@@ -1,0 +1,53 @@
+# H8-B NashPG/R-NaD 均衡探索型セルフプレイ（docs/H8_自律検証要件.md §3 H8-B / Gate-B0）
+# ppo_soft_v3.yaml ベース。相違点は3つ:
+#   - total_steps: 2M → 200k（Gate-B0 判定予算: L1がBCアンカーPPO同等±3ptか）
+#   - nashpg 節を追加（報酬正則化 r' = r − η(logπ − logπ_ref) が主線）
+#   - kl_reg（BCアンカー）を弱め＋早期減衰: 忘却抑制の役割は π_ref 正則化が
+#     引き継ぐため、初期崩壊の防止だけに限定する
+# self_play_ratio 等その他は ppo_soft_v3 と同値に固定 → Gate-B0 比較で
+# 「差分は正則化のみ」という統制を保つ。
+seed: 42
+device: auto
+
+# 初期化＋KLアンカー元（アーキ・次元はこのcheckpointから復元されるのでmodel節は不要）
+bc_checkpoint: "decks/Alakazam/models/bc_soft_distill_v3.pt"
+history_events: 96
+
+ppo:
+  total_steps: 200000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005        # 拡散を抑えるため控えめ（ppo_soft_v3と同値）
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4   # ppo_soft_v3と同値（Gate-B0の統制条件）
+  # --- 非対称(特権情報)Critic ---
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+# --- H8-B 均衡正則化（NashPGTrainer 固有・詳細は nashpg.py docstring） ---
+nashpg:
+  nashpg_eta: 0.2            # 報酬正則化係数 η。不安定なら η×ref周期の小格子1回で撤退判定（要件書§8）
+  ref_update_steps: 20000    # π_ref 更新間隔（環境step）。200kで10回の regularized iteration
+  nashpg_mode: "reward"      # 'reward'（主・R-NaD流）| 'kl'（副・NashPG/MMD流）| 'both'
+  nashpg_kl_coef: 0.05       # 'kl'/'both' 時の KL(π‖π_ref) 損失係数
+  nashpg_logdiff_clip: 10.0  # logπ − logπ_ref のクリップ幅（数値安定性）
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# KL(π_θ‖π_BC) アンカー（既定は弱め＋早期減衰。0.0にすれば完全オフ）
+kl_reg:
+  kl_coef: 0.02
+  kl_coef_end: 0.0
+  kl_decay_steps: 50000
+
+# output.save_dir は意図的に未指定: train_nashpg.py が
+# decks/<DECK>/models/nashpg_v1/ を既定にし、
+# 既存の soft_ppo_best.pt / soft_ppo_latest.pt を絶対に上書きしない。

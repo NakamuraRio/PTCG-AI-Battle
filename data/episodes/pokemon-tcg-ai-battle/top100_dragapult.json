@@ -1,0 +1,39 @@
+{
+ "top100_dragapult": [
+  {
+   "submission": "53919565",
+   "team": "NecromanAlbert",
+   "mu": 1302.8055926607897,
+   "episodes": 153,
+   "win_rate": 0.6339869281045751
+  },
+  {
+   "submission": "53916326",
+   "team": "shibushun",
+   "mu": 1294.0645918287594,
+   "episodes": 172,
+   "win_rate": 0.622093023255814
+  },
+  {
+   "submission": "53920686",
+   "team": "LagrangianLocomotive",
+   "mu": 1264.9629108090357,
+   "episodes": 145,
+   "win_rate": 0.6206896551724138
+  },
+  {
+   "submission": "53931158",
+   "team": "TG_Aetheryx",
+   "mu": 1217.499621511331,
+   "episodes": 149,
+   "win_rate": 0.5704697986577181
+  },
+  {
+   "submission": "53962440",
+   "team": "halup",
+   "mu": 1214.7295029370503,
+   "episodes": 67,
+   "win_rate": 0.7014925373134329
+  }
+ ]
+}
