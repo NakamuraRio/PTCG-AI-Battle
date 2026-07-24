@@ -1,0 +1,49 @@
+# H8-B NashPG v2（Gate-B0再試行・2026-07-25）: v1のGate-B0 FAIL(49.75% vs 対照55.25%)を受けた
+# §8既定の「1回だけの再試行」。v1は「Nash正則化」と「BCアンカー弱化」の2変数が対照と違う
+# 交絡設計だったため、v2はBCアンカーを ppo_soft_v3/対照と完全一致(0.1→0.01/75k)させ、
+# 差分をNash正則化(η=0.2, ref 20k)のみに統制する。これでFAILならH8-B凍結（要件書§5）。
+seed: 42
+device: auto
+
+# 初期化＋KLアンカー元（アーキ・次元はこのcheckpointから復元されるのでmodel節は不要）
+bc_checkpoint: "decks/Alakazam/models/bc_soft_distill_v3.pt"
+history_events: 96
+
+ppo:
+  total_steps: 200000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005        # 拡散を抑えるため控えめ（ppo_soft_v3と同値）
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4   # ppo_soft_v3と同値（Gate-B0の統制条件）
+  # --- 非対称(特権情報)Critic ---
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+# --- H8-B 均衡正則化（NashPGTrainer 固有・詳細は nashpg.py docstring） ---
+nashpg:
+  nashpg_eta: 0.2            # 報酬正則化係数 η。不安定なら η×ref周期の小格子1回で撤退判定（要件書§8）
+  ref_update_steps: 20000    # π_ref 更新間隔（環境step）。200kで10回の regularized iteration
+  nashpg_mode: "reward"      # 'reward'（主・R-NaD流）| 'kl'（副・NashPG/MMD流）| 'both'
+  nashpg_kl_coef: 0.05       # 'kl'/'both' 時の KL(π‖π_ref) 損失係数
+  nashpg_logdiff_clip: 10.0  # logπ − logπ_ref のクリップ幅（数値安定性）
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# KL(π_θ‖π_BC) アンカー（既定は弱め＋早期減衰。0.0にすれば完全オフ）
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 75000
+
+# output.save_dir は意図的に未指定: train_nashpg.py が
+# decks/<DECK>/models/nashpg_v1/ を既定にし、
+# 既存の soft_ppo_best.pt / soft_ppo_latest.pt を絶対に上書きしない。
