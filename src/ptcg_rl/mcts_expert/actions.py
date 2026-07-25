@@ -72,7 +72,16 @@ def generate_actions(
             key=lambda i: policy.candidate_logits[i],
             reverse=True,
         )
-        candidate_scores = list(policy.candidate_logits)
+        # 候補ヘッドは softmax-CE 学習で、生logitの絶対値（共通オフセット）に意味は
+        # ない。k枚組の合計 Σlogit に使うとオフセットが k·offset として混入し、
+        # count_logits（kに依らず1回だけ加算）との比較が壊れる。実害例: Dragapult
+        # mix_bc は候補logitが約-20〜-45で、min0選択の k=0 が常勝＝ドローサーチ全
+        # 拒否→即死。log-softmax 正規化で score = logP(k) + Σ logP(i)（結合対数
+        # 尤度、count側の共通logZは全kに等しく乗るため順位に影響しない）に揃える。
+        raw = [policy.candidate_logits[i] for i in range(n)]
+        top = max(raw)
+        lse = top + math.log(sum(math.exp(x - top) for x in raw))
+        candidate_scores = [x - lse for x in raw]
         count_scores = list(policy.count_logits)
     else:
         score_fn = static_score_fn or (lambda opt, _obs: _static_score(opt))

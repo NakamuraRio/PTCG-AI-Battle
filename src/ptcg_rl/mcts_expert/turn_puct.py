@@ -262,9 +262,9 @@ class TurnPUCTSearcher:
             elif int(cur.get("yourIndex", root_me)) != root_me:
                 return -float(self.judge_v(obs, hist))  # ターン終了盤面（相手視点）
             else:
+                # BC greedy = SoftDistillPolicy 同一規則（_bc_action と同じ整合）
                 pol = self.policy_eval.evaluate(obs, hist)
-                acts = generate_actions(obs, pol, max_actions=1)
-                idx = list(acts[0].indices) if acts else []
+                idx = self.policy_eval.greedy_action(obs, pol)
             try:
                 state = api.search_step(state.searchId, idx)
             except Exception:
@@ -550,9 +550,11 @@ class TurnSearchPolicy:
         self._plan_turn = None
 
     def _bc_action(self, obs: dict, history: tuple[dict, ...]) -> list[int]:
+        # SoftDistillPolicy と同一規則（count argmax → logit top-k）。単体評価の
+        # blueprint と完全一致させる（Dragapult は1%逸脱≈▲2.6pt の実測があり、
+        # 序盤BC・探索失敗フォールバックで独自の近似を挟まない）。
         pol = self.policy_eval.evaluate(obs, history)
-        acts = generate_actions(obs, pol, max_actions=1)
-        return list(acts[0].indices) if acts else []
+        return self.policy_eval.greedy_action(obs, pol)
 
     def __call__(self, obs: dict) -> list[int]:
         sel = obs.get("select")
