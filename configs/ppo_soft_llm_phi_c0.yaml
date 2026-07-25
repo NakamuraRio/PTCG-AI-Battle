@@ -1,0 +1,44 @@
+# H8-C Gate-C0: LLM意図ラベル蒸留Φ(llm_phi_v1.pt)によるPBRS付きPPO 200k。
+# ベースライン ppo200k_ctrl（configs/ppo_soft_v3.yaml + STEPS=200000）と
+# pbrs: 節以外は完全同一にし、L1差分をΦの寄与として読めるようにする。
+# λは前例（PHI_V2_PBRS_REPORT.md v5: 0.05→0.00）に合わせ全期間で線形減衰。
+seed: 42
+device: auto
+
+bc_checkpoint: "decks/Alakazam/models/bc_soft_distill_v3.pt"
+history_events: 96
+
+ppo:
+  total_steps: 200000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 500000
+
+pbrs:
+  phi_checkpoint: "decks/Alakazam/models/llm_phi_v1.pt"
+  lambda_coef: 0.05
+  lambda_coef_end: 0.0
+  lambda_decay_steps: 200000
+
+output:
+  save_dir: "decks/Alakazam/models/ppo200k_llmphi"
+  tensorboard: "decks/Alakazam/runs/ppo200k_llmphi"
