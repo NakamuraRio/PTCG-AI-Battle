@@ -26,7 +26,7 @@ _MODEL_OPT = $(if $(MODEL),--model $(MODEL),) $(if $(HIDDEN),--hidden $(HIDDEN),
 .PHONY: setup test selfplay selfplay-bg selfplay-resume-bg attach \
         selfplay-pbrs selfplay-pbrs-bg selfplay-pbrs-resume-bg \
         tb tb-bg replay replay-all show train il gen-expert bc bc-dagger \
-        gen-soft-expert bc-soft bc-soft-bg eval-soft eval-hybrid eval-turn-search eval-turn-search-bg rollout-labels rollout-labels-bg rollout-labels-gate rudder-phase0 rudder-collect rudder-collect-bg rudder-validate rudder-phase2 rudder-phase2-bg rudder-phase3 rudder-phase3-bg soft-ppo soft-ppo-bg train-exploiter train-exploiter-bg train-nashpg train-nashpg-bg bcrl-bg bcrl-resume-bg \
+        gen-soft-expert bc-soft bc-soft-bg eval-soft eval-hybrid eval-turn-search eval-turn-search-bg rollout-labels rollout-labels-bg rollout-labels-gate rudder-phase0 rudder-collect rudder-collect-bg rudder-validate rudder-phase2 rudder-phase2-bg rudder-phase3 rudder-phase3-bg soft-ppo soft-ppo-bg train-exploiter train-exploiter-bg train-nashpg train-nashpg-bg train-nashpg-oracle train-nashpg-oracle-bg bcrl-bg bcrl-resume-bg \
         episodes-filter episodes-leaderboard episodes-download episodes-audit episodes-convert \
         human-bc human-bc-bg value-phi value-phi-bg eval-phi \
         arena eval submit clean
@@ -391,6 +391,19 @@ train-nashpg-bg:      ## H8-B NashPG学習をscreen背景実行。DECK/STEPS/INI
 	        $(if $(CONFIG),--config $(CONFIG),) \
 	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT) > decks/$(DECK)/logs/train_nashpg$(_RUN_SUFFIX).log 2>&1" \
 	&& echo "NashPG学習開始: ptcg-nashpg-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/logs/train_nashpg$(_RUN_SUFFIX).log" \
+	|| { echo "同名セッションが起動中です"; exit 1; }
+
+train-nashpg-oracle:  ## H8-W2: NashPG＋オラクル中間報酬（フォアグラウンド）。DECK/STEPS/INIT/RUN/RESUME/CONFIG指定可
+	$(PY) scripts/train_nashpg_oracle.py --deck $(DECK) \
+	    $(if $(CONFIG),--config $(CONFIG),) \
+	    $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT)
+
+train-nashpg-oracle-bg: ## H8-W2 NashPG＋オラクル中間報酬をscreen背景実行。DECK/STEPS/INIT/RUN/RESUME/CONFIG指定可
+	screen -dmS ptcg-nashorc-$(DECK)$(_RUN_SUFFIX) bash -c \
+	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_nashpg_oracle.py --deck $(DECK) \
+	        $(if $(CONFIG),--config $(CONFIG),) \
+	        $(if $(STEPS),--steps $(STEPS),) $(if $(INIT),--init $(INIT),) $(if $(RESUME),--resume,) $(_RUN_OPT) > decks/$(DECK)/logs/train_nashpg_oracle$(_RUN_SUFFIX).log 2>&1" \
+	&& echo "NashPG+Oracle学習開始: ptcg-nashorc-$(DECK)$(_RUN_SUFFIX)  ログ: decks/$(DECK)/logs/train_nashpg_oracle$(_RUN_SUFFIX).log" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
 bcrl-bg:              ## BC初期化+KLアンカーでRL移行（screen背景）。要 bc_init.pt。DECK/RUN/STEPS 指定可

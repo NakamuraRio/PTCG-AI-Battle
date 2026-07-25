@@ -1,0 +1,57 @@
+# H8-W2 NashPG＋PerfectDou式オラクル中間報酬（Dragapult本走・2026-07-25）:
+# nashpg_dragapult_v1.yaml をベースに oracle 節を追加した合成構成。
+# Φ=リーサル距離差のPBRS差分を毎手の中間報酬にして疎報酬の信用割当を加速する
+# （src/ptcg_rl/soft_distill_v3/oracle_reward.py docstring 参照）。差分形式なので
+# 方策不変・距離近似の粗さは学習速度にのみ影響。初期化/KLアンカーは最新best BC
+# (mix_bc_v1) へ更新。
+seed: 42
+device: auto
+
+# 初期化＋KLアンカー元（アーキ・次元はこのcheckpointから復元されるのでmodel節は不要）
+bc_checkpoint: "decks/Dragapult/models/mix_bc_v1.pt"
+history_events: 96
+
+ppo:
+  total_steps: 600000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005        # 拡散を抑えるため控えめ（ppo_soft_v3と同値）
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4   # ppo_soft_v3と同値（対照比較の統制条件）
+  # --- 非対称(特権情報)Critic ---
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+# --- H8-B 均衡正則化（NashPGTrainer 固有・詳細は nashpg.py docstring） ---
+nashpg:
+  nashpg_eta: 0.2            # 報酬正則化係数 η
+  ref_update_steps: 20000    # π_ref 更新間隔（環境step）
+  nashpg_mode: "reward"      # 'reward'（主・R-NaD流）| 'kl' | 'both'
+  nashpg_kl_coef: 0.05       # 'kl'/'both' 時の KL(π‖π_ref) 損失係数
+  nashpg_logdiff_clip: 10.0  # logπ − logπ_ref のクリップ幅（数値安定性）
+
+# --- H8-W2 オラクル中間報酬（OracleRewardMixin 固有） ---
+oracle:
+  oracle_coef: 0.1           # λ_oracle。Φ∈[-1,1]なので1stepの寄与は最大±0.2λ程度
+  oracle_coef_end: 0.0       # 終盤は勝敗報酬に信用割当を譲る
+  oracle_decay_steps: 450000 # 600kの75%で線形にゼロへ（以降は素のNashPGと同一）
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# KL(π_θ‖π_BC) アンカー（nashpg_dragapult_v1/対照と同値の統制条件）
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 75000
+
+# output.save_dir は意図的に未指定: train_nashpg_oracle.py が
+# decks/<DECK>/models/nashpg_oracle_v1/ を既定にし、
+# 既存の nashpg_v1 / soft_ppo_best.pt を絶対に上書きしない。
