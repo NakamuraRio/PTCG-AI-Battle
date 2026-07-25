@@ -41,6 +41,8 @@ oracle:
   oracle_coef: 0.1           # λ_oracle。Φ∈[-1,1]なので1stepの寄与は最大±0.2λ程度
   oracle_coef_end: 0.0       # 終盤は勝敗報酬に信用割当を譲る
   oracle_decay_steps: 450000 # 600kの75%で線形にゼロへ（以降は素のNashPGと同一）
+  oracle_dmg_coef: 0.0       # W2当時の挙動を明示再現（ダメカン経済はW3の
+                             # nashpg_oracle_userdeck.yaml で導入。既定は0.05）
 
 eval:
   eval_every: 10

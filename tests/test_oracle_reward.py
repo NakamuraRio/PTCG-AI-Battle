@@ -1,16 +1,19 @@
-"""H8-W2 オラクル中間報酬のユニットテスト。
+"""H8-W2/W3 オラクル中間報酬のユニットテスト。
 
 合成カード/ワザテーブルを注入するため実SDK不要（CPUで数秒）。検証項目:
   1. lethal_distance の妥当性（打点十分→距離小・エネ不足/サイド多で単調増加）
   2. oracle_advantage の符号（自分有利→正）
   3. PBRS差分の望遠鏡性: γ=1 で Σshaping = −λΦ(s_0)（終端Φ=0）
+  4. damage_economy の妥当性（凸性: ばら撒き<集約・サイド価値重み・対称性・範囲）
+  5. Φ_total 合成の後方互換（w2=0 で oracle_advantage と一致）と望遠鏡性
 """
 from types import SimpleNamespace
 
 import pytest
 
 from ptcg_rl.soft_distill_v3.oracle_reward import (
-    DIST_CAP, apply_oracle_shaping, lethal_distance, oracle_advantage)
+    DIST_CAP, PRIZES_NORM, apply_oracle_shaping, damage_economy,
+    lethal_distance, oracle_advantage, oracle_phi_total)
 from ptcg_rl.soft_distill_v3.ppo import TransitionV3
 
 # ---------------- 合成テーブル ----------------
@@ -41,17 +44,17 @@ def _mon(cid: int, hp: int | None = None, energies: int = 0) -> dict:
 
 
 def _cur(my_prizes=2, opp_prizes=6, my_active=None, opp_active=None,
-         my_hand_ids=(), yourIndex=0):
+         my_hand_ids=(), yourIndex=0, my_bench=(), opp_bench=()):
     p0 = {
         "prize": [{}] * my_prizes,
         "active": [my_active] if my_active else [],
-        "bench": [],
+        "bench": list(my_bench),
         "hand": [{"id": i} for i in my_hand_ids],
     }
     p1 = {
         "prize": [{}] * opp_prizes,
         "active": [opp_active] if opp_active else [],
-        "bench": [],
+        "bench": list(opp_bench),
         "hand": [],
     }
     return {"yourIndex": yourIndex, "players": [p0, p1]}
@@ -161,3 +164,107 @@ def test_zero_coef_noop():
     deltas = apply_oracle_shaping(traj, 0.0, gamma=1.0)
     assert all(d == 0.0 for d in deltas)
     assert traj[-1].reward == -1.0
+
+
+# ---------------- 4. damage_economy の妥当性 ----------------
+def _econ(cur, player=0):
+    return damage_economy(cur, player, cards=CARDS)
+
+
+def test_damage_economy_zero_on_clean_board():
+    """ダメカンの無い盤面は経済ゼロ。"""
+    cur = _cur(my_active=_mon(1), opp_active=_mon(2))
+    assert _econ(cur) == 0.0
+
+
+def test_concentration_beats_spread():
+    """同量級のダメカンでも「1体に90%集約」>「2体に45%ばら撒き」（凸性 q²）。"""
+    # 集約: HP130 の相手に 117 ダメカン（q=0.9）
+    stacked = _cur(my_active=_mon(1), opp_active=_mon(2, hp=13))
+    # ばら撒き: HP130 の相手2体に 58 ダメカンずつ（q≈0.446, 総量116でほぼ同じ）
+    spread = _cur(my_active=_mon(1), opp_active=_mon(2, hp=72),
+                  opp_bench=[_mon(2, hp=72)])
+    e_stack, e_spread = _econ(stacked), _econ(spread)
+    assert e_stack > e_spread > 0.0
+    # 数値も凸重みどおり: 0.9² = 0.81 > 2×(58/130)² ≈ 0.398
+    assert e_stack == pytest.approx(0.9 ** 2 / PRIZES_NORM)
+    assert e_spread == pytest.approx(2 * (58 / 130) ** 2 / PRIZES_NORM)
+
+
+def test_prize_value_weights_ex():
+    """同じKO到達度なら ex（サイド2枚）の経済価値は非exのちょうど2倍。"""
+    on_basic = _cur(my_active=_mon(1), opp_active=_mon(2, hp=65))   # 130の50%
+    on_ex = _cur(my_active=_mon(1), opp_active=_mon(4, hp=140))     # 280の50%
+    assert _econ(on_basic) > 0.0
+    assert _econ(on_ex) == pytest.approx(2.0 * _econ(on_basic))
+
+
+def test_damage_economy_antisymmetric():
+    """視点反転で厳密に符号反転（zero-sumポテンシャル）。被ダメはマイナス。"""
+    cur = _cur(my_active=_mon(1, hp=100), opp_active=_mon(2, hp=13))
+    assert _econ(cur, 0) == pytest.approx(-_econ(cur, 1))
+    hurt_only_me = _cur(my_active=_mon(1, hp=100), opp_active=_mon(2))
+    assert _econ(hurt_only_me, 0) < 0.0
+
+
+def test_damage_economy_clipped_range():
+    """ex級4体をKO寸前まで削った盤面でも [-1, 1] を超えない。"""
+    cur = _cur(my_active=_mon(1), opp_active=_mon(4, hp=1),
+               opp_bench=[_mon(4, hp=1) for _ in range(3)])
+    assert _econ(cur, 0) == 1.0   # 4体×pv2×q²≈7.94 → /6 → clip
+    assert _econ(cur, 1) == -1.0
+
+
+def test_ko_progress_maxhp_fallback():
+    """maxHp 欠落時はカードデータの hp からダメカンを推定する。"""
+    mon = {"id": 2, "hp": 65, "energies": []}  # maxHp なし → CARDS[2].hp=130
+    cur = _cur(my_active=_mon(1), opp_active=mon)
+    assert _econ(cur) == pytest.approx(0.5 ** 2 / PRIZES_NORM)
+
+
+# ---------------- 5. Φ_total 合成（後方互換・望遠鏡性） ----------------
+def _obs_damaged():
+    cur = _cur(my_active=_mon(1, energies=2), opp_active=_mon(2, hp=13))
+    return {"current": cur}, cur
+
+
+def test_phi_total_backward_compat_w2_zero():
+    """w2=0 なら oracle_advantage と完全一致（従来runの再現性を保証）。"""
+    obs, _ = _obs_damaged()
+    total, lethal, dmg = oracle_phi_total(
+        obs, dmg_coef=0.0, cards=CARDS, attacks=ATTACKS)
+    assert total == pytest.approx(
+        oracle_advantage(obs, cards=CARDS, attacks=ATTACKS))
+    assert total == pytest.approx(lethal)
+    assert dmg > 0.0  # 分解値は w2 に依らず報告される
+
+
+def test_phi_total_composition():
+    """Φ_total = Φ_lethal + w2·Φ_dmg の合成式そのもの。"""
+    obs, cur = _obs_damaged()
+    total, lethal, dmg = oracle_phi_total(
+        obs, dmg_coef=0.05, cards=CARDS, attacks=ATTACKS)
+    assert total == pytest.approx(lethal + 0.05 * dmg)
+    assert dmg == pytest.approx(damage_economy(cur, 0, cards=CARDS))
+
+
+def test_phi_total_telescopes_gamma1():
+    """Φ_total を焼き込んだ軌跡でも Σshaping = −λΦ_total(s_0)。
+
+    ポテンシャルが状態のみの関数である限り、成分をいくつ合成しても
+    PBRS の方策不変性（望遠鏡和）は壊れないことの回帰テスト。
+    """
+    states = [
+        _cur(my_active=_mon(1, energies=2), opp_active=_mon(2)),
+        _cur(my_active=_mon(1, energies=2), opp_active=_mon(2, hp=72),
+             opp_bench=[_mon(2, hp=72)]),
+        _cur(my_active=_mon(1, energies=2), opp_active=_mon(2, hp=13)),
+    ]
+    phis = [
+        oracle_phi_total({"current": s}, dmg_coef=0.05,
+                         cards=CARDS, attacks=ATTACKS)[0]
+        for s in states
+    ]
+    coef = 0.1
+    deltas = apply_oracle_shaping(_traj(phis), coef, gamma=1.0)
+    assert sum(deltas) == pytest.approx(-coef * phis[0])

@@ -1,0 +1,61 @@
+# H8-W3 NashPG＋オラクル中間報酬（ユーザー原案Dragapultデッキ本走・2026-07-26）:
+# nashpg_oracle_dragapult.yaml をベースに
+#   1) 初期化/KLアンカーをユーザー原案デッキのrule-base BC (user_rule_bc_v1) へ変更
+#   2) oracle 節へ第2ポテンシャル「ダメカン経済」(oracle_dmg_coef) を追加
+# した合成構成。ファントムダイブのばら撒き→マシマシラ移動集約のシナジーを、
+# カード固有ハードコードなしの汎用凸重み（KO到達度²×サイド価値）で価値づける
+# （src/ptcg_rl/soft_distill_v3/oracle_reward.py docstring 参照）。
+# Φはポテンシャル差分（PBRS）なので方策不変・近似の粗さは学習速度にのみ影響。
+seed: 42
+device: auto
+
+# 初期化＋KLアンカー元（アーキ・次元はこのcheckpointから復元されるのでmodel節は不要）
+bc_checkpoint: "decks/Dragapult/models/user_rule_bc_v1.pt"
+history_events: 96
+
+ppo:
+  total_steps: 600000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005        # 拡散を抑えるため控えめ（ppo_soft_v3と同値）
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4   # ppo_soft_v3と同値（対照比較の統制条件）
+  # --- 非対称(特権情報)Critic ---
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+# --- H8-B 均衡正則化（NashPGTrainer 固有・詳細は nashpg.py docstring） ---
+nashpg:
+  nashpg_eta: 0.2            # 報酬正則化係数 η
+  ref_update_steps: 20000    # π_ref 更新間隔（環境step）
+  nashpg_mode: "reward"      # 'reward'（主・R-NaD流）| 'kl' | 'both'
+  nashpg_kl_coef: 0.05       # 'kl'/'both' 時の KL(π‖π_ref) 損失係数
+  nashpg_logdiff_clip: 10.0  # logπ − logπ_ref のクリップ幅（数値安定性）
+
+# --- H8-W2/W3 オラクル中間報酬（OracleRewardMixin 固有） ---
+oracle:
+  oracle_coef: 0.1           # λ_oracle。Φ∈[-1,1]なので1stepの寄与は最大±0.2λ程度
+  oracle_coef_end: 0.0       # 終盤は勝敗報酬に信用割当を譲る
+  oracle_decay_steps: 450000 # 600kの75%で線形にゼロへ（以降は素のNashPGと同一）
+  oracle_dmg_coef: 0.05      # w2: Φ_total = Φ_lethal + w2·Φ_dmg（ダメカン経済）
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# KL(π_θ‖π_BC) アンカー（nashpg_dragapult_v1/対照と同値の統制条件）
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 75000
+
+# output.save_dir は意図的に未指定: train_nashpg_oracle.py の --save-dir か既定の
+# decks/<DECK>/models/nashpg_oracle_v1/ を使う。本走では --run-name/--save-dir を
+# userdeck 用（例 nashpg_oracle_userdeck_v1）に分け、既存 nashpg_oracle_v1 を
+# 上書きしないこと。

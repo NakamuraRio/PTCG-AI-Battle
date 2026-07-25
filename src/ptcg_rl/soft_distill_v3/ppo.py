@@ -126,9 +126,12 @@ class TransitionV3:
     reward: float = 0.0
     adv: float = 0.0
     ret: float = 0.0
-    # H8-W2 オラクル進捗ポテンシャル Φ = oracle_advantage（収集時に oracle_reward の
+    # H8-W2 オラクル進捗ポテンシャル Φ_total（収集時に oracle_reward の
     # mixin が焼き込む。素の SoftPPOTrainer では常に 0.0 のまま＝完全後方互換）。
     oracle_phi: float = 0.0
+    # Φ_total のうちダメカン経済成分 Φ_dmg（統計ログ用。shaping は oracle_phi 側で
+    # 合成済みなので、この値自体は報酬へ二重加算されない）。
+    oracle_dmg: float = 0.0
 
 
 def pbrs_shaped_rewards(

@@ -19,13 +19,28 @@ PTCGへの翻訳 — 最短リーサル距離:
   完全情報の経路は特権Criticと同一: 自手札は自分の obs から、相手手札は
   収集ループがキャッシュする opp_hand_ids（ppo.py _own_hand_ids）から読む。
 
+第2ポテンシャル — ダメカン経済（H8-W3, damage_economy）:
+  リーサル距離は「打点×エネ×サイド」の粗い到達時間であり、盤面に既に乗っている
+  ダメカンの**配置効率**を区別できない（90%乗った1体と45%×2体は距離上ほぼ同価値）。
+  そこで各ポケモンの KO到達度 q = 乗っているダメカン/最大HP ∈ [0,1] を
+    ・サイド価値（megaEx=3 > ex=2 > 1）
+    ・凸重み q²（KOに近いダメカンほど価値が加速する）
+  で重み付けし、相手盤面の合算から自分盤面の合算を引いて総サイド枚数6で正規化する:
+    Φ_dmg = clip[ (Σ_opp pv·q² − Σ_own pv·q²) / 6, -1, 1 ]
+  凸性 q² が「ばら撒き < 集約」を自然に表現する（0.9² = 0.81 > 2×0.45² = 0.405）
+  ため、ばら撒き→移動集約でΦが増加する。特定カード（マシマシラ等）への
+  ハードコードは無く、「ダメカンの配置効率」という汎用概念のみで書かれている。
+
+合成:
+  Φ_total = Φ_lethal + w2·Φ_dmg（w2 = cfg.oracle_dmg_coef, 既定0.05, 0で従来と同一）
+
 方策不変性:
-  Φ = oracle_advantage = (相手距離 − 自分距離)/DIST_CAP ∈ [-1,1] をポテンシャル
-  とし、既存 PBRS と同じ Ng et al. (1999) 形 r'_t = r_t + λ(γΦ(s_{t+1}) − Φ(s_t))
-  （終端Φ=0, ppo.py pbrs_shaped_rewards を再利用）で shaping する。γ≈1 では
-  PerfectDou の adv_t − adv_{t-1} 差分形式と一致し、望遠鏡和により
-  Σshaping = λ(0 − Φ(s_0)) となって最適方策を変えない。距離近似の粗さは
-  学習速度にのみ影響し、正しさ（収束先）には影響しない。
+  Φ_total ∈ [-1-w2, 1+w2] をポテンシャルとし、既存 PBRS と同じ Ng et al. (1999)
+  形 r'_t = r_t + λ(γΦ(s_{t+1}) − Φ(s_t))（終端Φ=0, ppo.py pbrs_shaped_rewards
+  を再利用）で shaping する。γ≈1 では PerfectDou の adv_t − adv_{t-1} 差分形式と
+  一致し、望遠鏡和により Σshaping = λ(0 − Φ(s_0)) となって最適方策を変えない。
+  Φ が状態のみの関数である限り成分をいくつ合成しても不変性は保たれる。
+  距離/経済近似の粗さは学習速度にのみ影響し、正しさ（収束先）には影響しない。
 """
 from __future__ import annotations
 
@@ -172,6 +187,85 @@ def oracle_advantage(
     return (opp_dist - my_dist) / DIST_CAP
 
 
+# ---------------- 第2ポテンシャル: ダメカン経済（H8-W3） ----------------
+# 正規化分母 = 標準ルールの総サイド枚数。両陣営の Σ(サイド価値×KO到達度²) の差を
+# このスケールで割ることで、勝敗報酬±1・Φ_lethal と同じ土俵に載せる。
+PRIZES_NORM = 6.0
+
+
+def _ko_progress(mon: Mapping, cards: Mapping[int, Any]) -> tuple[float, float]:
+    """(KO到達度 q ∈ [0,1], サイド価値) を返す。
+
+    q = 乗っているダメカン / 最大HP。状態dictは hp=残りHP / maxHp=最大HP を持つ
+    （features.py _entity_feats と同じ読み方）。maxHp 欠落時は カードデータの
+    hp → _DEFAULT_HP の順でフォールバックする（lethal_distance と同じ流儀）。
+    """
+    cdata = cards.get(int(mon.get("id", 0)))
+    max_hp = mon.get("maxHp")
+    if max_hp is None:
+        max_hp = getattr(cdata, "hp", None) if cdata is not None else None
+    max_hp = float(max_hp or _DEFAULT_HP)
+    hp = mon.get("hp")
+    remain = max_hp if hp is None else float(hp)
+    counters = max(0.0, max_hp - remain)
+    q = min(1.0, counters / max(max_hp, 10.0))
+    return q, _prize_value(cdata)
+
+
+def _side_economy(field: list[dict], cards: Mapping[int, Any]) -> float:
+    """片陣営のダメカン経済 = Σ サイド価値 × q²（凸重み）。
+
+    凸性 q² により同量のダメカンでも「集約」が「ばら撒き」より高評価になる
+    （1体に90% → 0.81 > 45%×2体 → 0.405）。ばら撒き→移動で集約する行動は
+    Φ_dmg の増分として毎手の即時報酬に現れる。
+    """
+    total = 0.0
+    for mon in field:
+        q, pv = _ko_progress(mon, cards)
+        total += pv * q * q
+    return total
+
+
+def damage_economy(
+    cur: Mapping,
+    player: int,
+    cards: Mapping[int, Any] | None = None,
+) -> float:
+    """Φ_dmg = (相手盤面のダメカン経済 − 自分盤面の同指標) / 6 ∈ [-1, 1]。
+
+    「相手に乗せたダメカンの価値」から「自分が受けたダメカンの価値」を対称に
+    引くため、視点反転で厳密に符号が反転する（zero-sum ポテンシャル）。
+    特定カードのハードコードは無い: ダメカン移動・ばら撒き・ベンチ狙撃など
+    あらゆるダメカン操作が「配置効率」という同一の物差しで評価される。
+    """
+    if cards is None:
+        cards = sdk_adapter.card_table()
+    players = cur.get("players") or []
+    if not 0 <= player < len(players):
+        return 0.0
+    gain = _side_economy(_field_pokemon(players[1 - player]), cards)
+    loss = _side_economy(_field_pokemon(players[player]), cards)
+    val = (gain - loss) / PRIZES_NORM
+    return max(-1.0, min(1.0, val))
+
+
+def oracle_phi_total(
+    obs: Mapping,
+    opp_hand_ids: list[int] | None = None,
+    dmg_coef: float = 0.05,
+    cards: Mapping[int, Any] | None = None,
+    attacks: Mapping[int, Any] | None = None,
+) -> tuple[float, float, float]:
+    """Φ_total = Φ_lethal + w2·Φ_dmg を計算し (total, lethal, dmg) を返す。
+
+    w2=0 で従来の oracle_advantage と完全一致（後方互換）。分解値は統計ログ用。
+    """
+    phi_l = oracle_advantage(obs, opp_hand_ids, cards, attacks)
+    cur = obs.get("current") or {}
+    phi_d = damage_economy(cur, int(cur.get("yourIndex", 0)), cards)
+    return phi_l + dmg_coef * phi_d, phi_l, phi_d
+
+
 def apply_oracle_shaping(
     traj: list[TransitionV3],
     coef: float,
@@ -207,6 +301,8 @@ class OracleRewardMixin:
       oracle_coef_end    : 減衰後の値（既定 0.0）
       oracle_decay_steps : 線形減衰の環境step数（既定 0 = 減衰なし）。
                            終盤は勝敗報酬に信用割当を譲るため本走では減衰を推奨。
+      oracle_dmg_coef    : Φ_total = Φ_lethal + w2·Φ_dmg の w2（既定 0.05。
+                           0.0 で従来のリーサル距離のみに戻る）。
     """
 
     def __init__(self, net, deck: list[int], cfg: dict) -> None:
@@ -214,23 +310,29 @@ class OracleRewardMixin:
         self._oracle_coef0 = float(cfg.get("oracle_coef", 0.1))
         self._oracle_coef_end = float(cfg.get("oracle_coef_end", 0.0))
         self._oracle_decay_steps = int(cfg.get("oracle_decay_steps", 0))
+        self._oracle_dmg_coef = float(cfg.get("oracle_dmg_coef", 0.05))
         self._oracle_coef = self._oracle_coef0
         # collect 毎にリセットする shaping 統計
         self._orc_sum = 0.0
         self._orc_abs = 0.0
         self._orc_phi_sum = 0.0
+        self._orc_dmg_sum = 0.0
+        self._orc_dmg_abs = 0.0
         self._orc_n = 0
         log.info(
             "オラクル中間報酬: λ=%.3f→%.3f over %d steps"
-            "（Φ=リーサル距離差/%.0f, PBRS形式で方策不変）",
+            "（Φ_total=リーサル距離差/%.0f + %.3f×ダメカン経済, PBRS形式で方策不変）",
             self._oracle_coef0, self._oracle_coef_end,
-            self._oracle_decay_steps, DIST_CAP,
+            self._oracle_decay_steps, DIST_CAP, self._oracle_dmg_coef,
         )
 
     # ---- 収集: 生obsが見える唯一の共通点で Φ を焼き込む ----
     def _act(self, obs: dict, tracker, opp_hand_ids: list[int] | None = None):
         tr, chosen = super()._act(obs, tracker, opp_hand_ids)
-        tr.oracle_phi = oracle_advantage(obs, opp_hand_ids)
+        phi_total, _, phi_dmg = oracle_phi_total(
+            obs, opp_hand_ids, self._oracle_dmg_coef)
+        tr.oracle_phi = phi_total
+        tr.oracle_dmg = phi_dmg
         return tr, chosen
 
     # ---- GAE前の軌跡後処理: 基底の後にオラクル差分を加算 ----
@@ -243,6 +345,8 @@ class OracleRewardMixin:
         self._orc_sum += sum(deltas)
         self._orc_abs += sum(abs(d) for d in deltas)
         self._orc_phi_sum += sum(tr.oracle_phi for tr in traj)
+        self._orc_dmg_sum += sum(tr.oracle_dmg for tr in traj)
+        self._orc_dmg_abs += sum(abs(tr.oracle_dmg) for tr in traj)
         self._orc_n += len(deltas)
 
     def collect(self, n_games: int) -> tuple[list[TransitionV3], dict]:
@@ -256,6 +360,7 @@ class OracleRewardMixin:
         else:
             self._oracle_coef = self._oracle_coef0
         self._orc_sum = self._orc_abs = self._orc_phi_sum = 0.0
+        self._orc_dmg_sum = self._orc_dmg_abs = 0.0
         self._orc_n = 0
         data, stats = super().collect(n_games)
         stats["oracle_coef"] = self._oracle_coef
@@ -264,9 +369,13 @@ class OracleRewardMixin:
             stats["oracle_shaping_mean"] = self._orc_sum / self._orc_n
             stats["oracle_shaping_abs_mean"] = self._orc_abs / self._orc_n
             stats["oracle_phi_mean"] = self._orc_phi_sum / self._orc_n
+            stats["oracle_dmg_mean"] = self._orc_dmg_sum / self._orc_n
+            stats["oracle_dmg_abs_mean"] = self._orc_dmg_abs / self._orc_n
             log.info(
-                "[Oracle] λ=%.4f mean(Φ)=%.4f mean(shaping)=%.5f mean(|shaping|)=%.5f n=%d",
+                "[Oracle] λ=%.4f mean(Φ_total)=%.4f mean(Φ_dmg)=%.4f "
+                "mean(|Φ_dmg|)=%.4f mean(shaping)=%.5f mean(|shaping|)=%.5f n=%d",
                 self._oracle_coef, stats["oracle_phi_mean"],
+                stats["oracle_dmg_mean"], stats["oracle_dmg_abs_mean"],
                 stats["oracle_shaping_mean"], stats["oracle_shaping_abs_mean"],
                 self._orc_n,
             )
