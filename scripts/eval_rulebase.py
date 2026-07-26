@@ -32,8 +32,9 @@ if str(_HERE / "src") not in sys.path:
     sys.path.insert(0, str(_HERE / "src"))
 
 
-def rulebase_dir(deck: str) -> Path:
-    return _HERE / "decks" / deck / "rulebase"
+def rulebase_dir(deck: str, sub: str = "rulebase") -> Path:
+    """decks/<deck>/<sub>/ を返す（sub 既定は従来どおり rulebase/）。"""
+    return _HERE / "decks" / deck / sub
 
 
 @contextlib.contextmanager
@@ -47,8 +48,8 @@ def _chdir(path: Path):
         os.chdir(old)
 
 
-def load_rulebase_agent(deck: str) -> tuple[list[int], "callable"]:
-    """decks/<deck>/rulebase の cgルールベースを (deck_ids, policy) で返す。
+def load_rulebase_agent(deck: str, sub: str = "rulebase") -> tuple[list[int], "callable"]:
+    """decks/<deck>/<sub> の cgルールベースを (deck_ids, policy) で返す。
 
     rule_agent_*.py は冒頭で cwd の deck.csv を読み込むため、
     モジュール読み込み中だけ rulebase ディレクトリへ chdir する。
@@ -56,11 +57,11 @@ def load_rulebase_agent(deck: str) -> tuple[list[int], "callable"]:
     from ptcg_rl.envs import sdk_adapter
     sdk_adapter.load_sdk()  # `import cg` を解決（先に呼ばないと exec で失敗する）
 
-    rb = rulebase_dir(deck)
+    rb = rulebase_dir(deck, sub)
     cands = sorted(rb.glob("rule_agent_*.py"))
     if not cands:
         raise FileNotFoundError(
-            f"{rb}/rule_agent_*.py が見つかりません。decks/{deck}/rulebase/ を確認してください。"
+            f"{rb}/rule_agent_*.py が見つかりません。decks/{deck}/{sub}/ を確認してください。"
         )
     main_py = cands[0]
 
@@ -80,7 +81,10 @@ def parse_args() -> argparse.Namespace:
         description="デッキのルールベース vs サンプルルールベース 勝率算出"
     )
     ap.add_argument("--deck", default="Alakazam",
-                    help="評価するデッキ名 (decks/<deck>/rulebase/ を使用)")
+                    help="評価するデッキ名 (decks/<deck>/<rulebase-dir>/ を使用)")
+    ap.add_argument("--rulebase-dir", default="rulebase",
+                    help="decks/<deck>/ 配下のルールベースディレクトリ名 "
+                         "(デフォルト: rulebase。改良版は rulebase_v2 等)")
     ap.add_argument("--games", type=int, default=100,
                     help="対戦相手ごとの試合数 (デフォルト: 100)")
     ap.add_argument("--opponents", default="dragapult,ionos,mega_lucario,mega_abomasnow",
@@ -95,10 +99,10 @@ def main() -> None:
     from ptcg_rl.envs import play_game
     from ptcg_rl.eval.rule_based_opponents import load_opponent, OPPONENT_NAMES
 
-    our_deck, our_policy = load_rulebase_agent(args.deck)
+    our_deck, our_policy = load_rulebase_agent(args.deck, args.rulebase_dir)
     opp_names = [o.strip() for o in args.opponents.split(",") if o.strip()]
 
-    print(f"=== {args.deck} ルールベース vs サンプルルールベース ===")
+    print(f"=== {args.deck} ルールベース({args.rulebase_dir}) vs サンプルルールベース ===")
     print(f"  試合数/相手 : {args.games}（先攻/後攻を1戦ごとに交互）")
     print(f"  対戦相手    : {', '.join(opp_names)}\n")
 
