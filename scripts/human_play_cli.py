@@ -66,6 +66,10 @@ def _parse_args() -> argparse.Namespace:
                     help="システムプロンプトに追加するデッキ知識ファイル")
     ap.add_argument("--llm-thinking-tokens", type=int, default=512,
                     help="LLMの思考トークン上限（0=思考無効。速度と質のトレードオフ）")
+    ap.add_argument("--stop-scope", default="wide",
+                    choices=["wide", "attach-advisor"],
+                    help="main actionの停止範囲。attach-advisor=方策がATTACHを"
+                         "選ぶ時と特性がある時のみ（LLMの決定範囲を絞る）")
     ap.add_argument("--stop-contexts", default=None,
                     help="停止するselect.contextのカンマ区切り（既定: エネ/装着/ダメカン系）")
     ap.add_argument("--history-events", type=int, default=96)
@@ -257,21 +261,35 @@ def _build_llm(args, deck_file: str, match_dir: Path, game_id: str,
     )
 
 
-def _should_stop(sel: dict, stop_contexts: frozenset[int]) -> bool:
+def _should_stop(sel: dict, stop_contexts: frozenset[int],
+                 suggest: list[int] | None = None,
+                 scope: str = "wide") -> bool:
     """テイクオーバー時にこの決定で人間/LLMへ渡すか。
 
-    main action(ctx0) は次のとき停止する:
-      - 特性オプションがある（アドレナブレイン等の発動判断）
-      - 装着オプションがある（エネ手貼りはctx0の直接ATTACHで行われ、
-        ctx21/22は効果経由のみ。誤装着59%の主戦場はここ＝v1バッチで実証）
+    main action(ctx0) の停止条件は scope で切り替える:
+      wide           : 特性 or 装着オプションが存在（v2/v3構成）。装着完了まで
+                       毎main actionが停止対象になり決定範囲が膨張する副作用あり
+      attach-advisor : 特性がある時と「ベース方策がATTACHを選ぼうとしている」時
+                       だけ停止（v4構成）。攻撃・展開のテンポは方策に委ね、
+                       誤装着の発生点だけを添削する
     """
     ctx = int(sel.get("context", 0))
     if ctx in stop_contexts:
         return True
-    if ctx == 0:
-        return any(int(o.get("type", -1)) in (ABILITY_OPTION_TYPE,
-                                              ATTACH_OPTION_TYPE)
-                   for o in (sel.get("option") or []))
+    if ctx != 0:
+        return False
+    opts = sel.get("option") or []
+    has_ability = any(int(o.get("type", -1)) == ABILITY_OPTION_TYPE
+                      for o in opts)
+    if scope == "wide":
+        return has_ability or any(int(o.get("type", -1)) == ATTACH_OPTION_TYPE
+                                  for o in opts)
+    if has_ability:
+        return True
+    if suggest:
+        return any(0 <= i < len(opts)
+                   and int(opts[i].get("type", -1)) == ATTACH_OPTION_TYPE
+                   for i in suggest)
     return False
 
 
@@ -365,7 +383,9 @@ def play_one_game(args, game_index: int, names: dict[int, str],
             else:
                 suggest = ([int(i) for i in (policy(obs) or [])]
                            if policy is not None else None)
-                stop_here = (_should_stop(sel, stop_contexts)
+                stop_here = (_should_stop(sel, stop_contexts,
+                                          suggest=suggest,
+                                          scope=args.stop_scope)
                              or not _selection_ok(list(suggest or []), sel))
                 if args.actor == "policy":  # 対照ベースライン: 停止なし
                     chosen, source = list(suggest or []), "policy"

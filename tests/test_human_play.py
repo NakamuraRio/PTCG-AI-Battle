@@ -245,3 +245,17 @@ def test_should_stop_attach_in_main(cli):
     assert cli._should_stop({"context": 0, "option": [{"type": 7}, {"type": 8}]}, stop)
     # 装着も特性も無いmain actionは停止しない
     assert not cli._should_stop({"context": 0, "option": [{"type": 7}, {"type": 13}]}, stop)
+
+
+def test_should_stop_attach_advisor_scope(cli):
+    stop = frozenset(cli.DEFAULT_STOP_CONTEXTS)
+    sel = {"context": 0, "option": [{"type": 7}, {"type": 8}, {"type": 13}]}
+    # advisor: 方策がATTACH(1番)を選ぶ時だけ停止
+    assert cli._should_stop(sel, stop, suggest=[1], scope="attach-advisor")
+    assert not cli._should_stop(sel, stop, suggest=[2], scope="attach-advisor")
+    assert not cli._should_stop(sel, stop, suggest=[0], scope="attach-advisor")
+    # 特性があればsuggestに関係なく停止
+    sel2 = {"context": 0, "option": [{"type": 10}, {"type": 13}]}
+    assert cli._should_stop(sel2, stop, suggest=[1], scope="attach-advisor")
+    # wideは従来どおりATTACH存在で停止
+    assert cli._should_stop(sel, stop, suggest=[2], scope="wide")
