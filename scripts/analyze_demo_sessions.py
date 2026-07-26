@@ -94,15 +94,29 @@ def analyze_game(match_dir: Path) -> dict | None:
     return g
 
 
+def _llm_valid(match_dir: Path, max_fallback: float) -> bool:
+    """LLMデモ試合の有効性: フォールバック率が閾値未満（H7 §7の規律）。"""
+    p = match_dir / "llm_stats.json"
+    if not p.exists():
+        return False
+    s = json.loads(p.read_text())
+    return s.get("fallback_rate", 1.0) <= max_fallback
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("sessions", nargs="+", help="セッションdir（複数可）")
     ap.add_argument("--json", default=None, help="集計JSONの保存先")
+    ap.add_argument("--require-llm", type=float, default=None, metavar="MAX_FB",
+                    help="LLM試合のみ集計し、フォールバック率がこの値以下の"
+                         "試合に限定（例: 0.2。サーバ障害中の汚染試合を除外）")
     args = ap.parse_args()
 
     games = []
     for s in args.sessions:
         for d in sorted(Path(s).glob("game*")):
+            if args.require_llm is not None and not _llm_valid(d, args.require_llm):
+                continue
             g = analyze_game(d)
             if g and not g.get("aborted"):
                 games.append(g)

@@ -237,3 +237,11 @@ def test_build_pool_layers_and_dedup(tmp_path):
     # remaining小（終局近い）ほど層番号が小さい
     by_rem = sorted(entries, key=lambda e: e["remaining"])
     assert by_rem[0]["layer"] == 0 and by_rem[-1]["layer"] == 3
+
+
+def test_should_stop_attach_in_main(cli):
+    stop = frozenset(cli.DEFAULT_STOP_CONTEXTS)
+    # main actionに装着(type8)があれば停止（エネ手貼りの采配を渡す）
+    assert cli._should_stop({"context": 0, "option": [{"type": 7}, {"type": 8}]}, stop)
+    # 装着も特性も無いmain actionは停止しない
+    assert not cli._should_stop({"context": 0, "option": [{"type": 7}, {"type": 13}]}, stop)

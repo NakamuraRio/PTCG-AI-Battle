@@ -38,6 +38,7 @@ if str(_REPO / "src") not in sys.path:
 #   模範プレイブックと照合の上で追加を判断する）
 DEFAULT_STOP_CONTEXTS = (13, 14, 15, 16, 21, 22, 26, 30, 31, 32, 33, 39, 40)
 ABILITY_OPTION_TYPE = 10
+ATTACH_OPTION_TYPE = 8   # エネ/どうぐの装着（main actionに直接現れる）
 JP_CARD_CSV = _REPO / "data" / "raw" / "JP_Card_Data.csv"
 
 
@@ -257,12 +258,19 @@ def _build_llm(args, deck_file: str, match_dir: Path, game_id: str,
 
 
 def _should_stop(sel: dict, stop_contexts: frozenset[int]) -> bool:
-    """テイクオーバー時にこの決定で人間へ渡すか。"""
+    """テイクオーバー時にこの決定で人間/LLMへ渡すか。
+
+    main action(ctx0) は次のとき停止する:
+      - 特性オプションがある（アドレナブレイン等の発動判断）
+      - 装着オプションがある（エネ手貼りはctx0の直接ATTACHで行われ、
+        ctx21/22は効果経由のみ。誤装着59%の主戦場はここ＝v1バッチで実証）
+    """
     ctx = int(sel.get("context", 0))
     if ctx in stop_contexts:
         return True
-    if ctx == 0:  # main action に特性があれば必ず停止（アドレナブレイン等）
-        return any(int(o.get("type", -1)) == ABILITY_OPTION_TYPE
+    if ctx == 0:
+        return any(int(o.get("type", -1)) in (ABILITY_OPTION_TYPE,
+                                              ATTACH_OPTION_TYPE)
                    for o in (sel.get("option") or []))
     return False
 
