@@ -179,11 +179,9 @@ function tidyViewer() {{
   try {{
     const doc = iframe.contentDocument;
     if (!doc) return;
-    // Kaggle向けポップアウトの「Open Visualizer」ボタンはローカルでは
-    // 機能しない上に紛らわしいので取り除く。
-    for (const b of doc.querySelectorAll('button')) {{
-      if ((b.textContent || '').indexOf('Open Visualizer') >= 0) b.remove();
-    }}
+    // 「Open Visualizer」ボタンは公式カード画像ビジュアライザ
+    // (ptcgvis.heroz.jp) へリプレイJSONをPOSTして新タブで開く入口なので残す。
+    // 送信されるのはこのページが受け取った視点制限済みデータのみ。
     if (!paused) {{
       // 自動再生を止めて「常に最新盤面」へピン留めする。
       // コントロールバーはテキスト無しのアイコンbutton列
@@ -215,7 +213,8 @@ async function poll() {{
         {{ environment: env, agents: agents, step: Math.max(0, nsteps - 1) }}, '*');
       const done = (env.statuses || []).indexOf('DONE') >= 0;
       bar.textContent = (done ? '対局終了' : '対局中') + ' | step ' + nsteps +
-        ' | ' + ((env.info && env.info.TeamNames) || []).join(' vs ');
+        ' | ' + ((env.info && env.info.TeamNames) || []).join(' vs ') +
+        ' | カード画像表示: 盤面上の「Open Visualizer」ボタン（新タブ・要ネット接続）';
     }}
     setTimeout(tidyViewer, 300);
   }} catch (e) {{ bar.textContent = '状態取得エラー: ' + e; }}
