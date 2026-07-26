@@ -258,7 +258,7 @@ def play_one_game(args, game_index: int, names: dict[int, str],
             try:
                 viewer = LiveViewer(team_names, port=port,
                                     title=f"{human_name} vs {opp_label}",
-                                    auto_open_name=human_name)
+                                    viewer_side=me)  # 実バトル同様に情報を制限
                 url = viewer.start()
                 break
             except OSError as e:
@@ -339,7 +339,8 @@ def play_one_game(args, game_index: int, names: dict[int, str],
     except Exception:
         pass
 
-    result = rec.finalize(winner, turns, steps, viz, team_names, aborted=aborted)
+    result = rec.finalize(winner, turns, steps, viz, team_names,
+                          aborted=aborted, viewer_side=me)
     outcome = ("中断" if aborted else
                "引き分け" if winner < 0 else
                "勝ち" if winner == me else "負け")

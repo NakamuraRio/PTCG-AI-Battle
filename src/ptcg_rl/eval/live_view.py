@@ -60,6 +60,53 @@ def build_env_json(viz: list, team_names: list[str],
     return env
 
 
+def redact_viz_for_player(viz: list, viewer: int) -> list:
+    """可視化配列を「viewer側の人間が実バトルで見てよい情報」だけに削る。
+
+    SDKの visualize_data() は観戦者用の完全情報（両者の手札・サイド・山札の
+    中身と順序・相手の選択UI）を含むため、そのまま配信すると実バトル条件に
+    ならない。ブラウザへ送るデータ自体から隠すことで「開発者ツールで見れば
+    見える」も封じる。
+
+    隠す: 相手の手札の中身 / 両者のサイドの中身 / 両者の山札の中身と順序 /
+          相手手番の選択UI(select/selected)・logs・looking
+    残す: バトル場・ベンチ・付属カード・トラッシュ・スタジアム・特殊状態・
+          枚数情報(handCount/deckCount/サイド枚数)・自分手番の選択UIとlogs
+    """
+    import copy
+    out = []
+    for item in viz:
+        it = copy.deepcopy(item)
+        cur = it.get("current") or {}
+        actor = int(cur.get("yourIndex", viewer))
+        players = cur.get("players") or []
+        for p, ps in enumerate(players):
+            if not isinstance(ps, dict):
+                continue
+            # 山札: 中身と順序は誰のものも見えない（枚数はdeckCountで残る）
+            if ps.get("deck"):
+                ps["deck"] = []
+            # サイド: 実バトルでは自分の分も裏向き（枚数=リスト長は保つ）
+            prize = ps.get("prize")
+            if prize:
+                ps["prize"] = [None] * len(prize)
+            # 相手の手札: 裏向きプレースホルダに置換（枚数は保つ）
+            if p != viewer:
+                hand = ps.get("hand")
+                if hand:
+                    ps["hand"] = [{"id": 0, "serial": -1, "playerIndex": p,
+                                   "name": "???"} for _ in hand]
+        if actor != viewer:
+            # 相手の意思決定UIは一切見せない（選択肢は相手の私有情報を含む）
+            it["select"] = None
+            it["selected"] = None
+            it["logs"] = []
+            if cur.get("looking"):
+                cur["looking"] = None
+        out.append(it)
+    return out
+
+
 class _EnvShim:
     """cabt_replay.build_replay_html が期待する env.toJSON() 契約の最小実装。"""
 
@@ -74,13 +121,20 @@ class _EnvShim:
 def save_static_html(viz: list, path: str | Path, team_names: list[str],
                      done: bool = True, rewards: Optional[list[float]] = None,
                      visualizer_html: str | Path | None = None,
-                     title: str = "Human Match Replay") -> Path:
-    """対局の可視化配列から自己完結リプレイHTMLを保存する（official描画）。"""
+                     title: str = "Human Match Replay",
+                     viewer_side: Optional[int] = None) -> Path:
+    """対局の可視化配列から自己完結リプレイHTMLを保存する（official描画）。
+
+    viewer_side を渡すとそのプレイヤー視点に情報を削る（実バトル条件の再現）。
+    Noneなら完全情報（対局後の検討用）。
+    """
     vis_path = Path(visualizer_html) if visualizer_html else default_visualizer_path()
     if not vis_path.exists():
         raise FileNotFoundError(
             f"公式ビジュアライザが見つかりません: {vis_path}\n"
             "bash scripts/build_cabt_visualizer.sh で生成してください。")
+    if viewer_side is not None:
+        viz = redact_viz_for_player(viz, viewer_side)
     env = build_env_json(viz, team_names, done=done, rewards=rewards)
     html = build_replay_html(_EnvShim(env), vis_path.read_text(encoding="utf-8"),
                              title=title, agent_names=team_names)
@@ -90,18 +144,16 @@ def save_static_html(viz: list, path: str | Path, team_names: list[str],
     return out
 
 
-def build_live_html(title: str = "PTCG Live", poll_ms: int = 1000,
-                    auto_open_name: str | None = None) -> str:
+def build_live_html(title: str = "PTCG Live", poll_ms: int = 1000) -> str:
     """ライブ表示のプレイヤーページ。
 
-    /visualizer.html を Blob iframe に読み込み、ready 受信後に /state.json を
-    ポーリングして変化があれば {environment, step: 最新} を再投入する。
-    auto_open_name を渡すと、ビジュアライザ初期画面の視点選択ボタン
-    「Open Visualizer <名前>」を自動クリックして盤面へ直行する
-    （Blob は生成元と同一オリジンなので contentDocument へ触れる）。
+    /visualizer.html を Blob iframe に読み込み、ready 受信後に /version を
+    ポーリングして変化があれば /state.json を取得し {environment, step: 最新}
+    を再投入する。Blob は生成元と同一オリジンなので contentDocument に触れ、
+    Kaggle向けポップアウト用の「Open Visualizer」ボタン除去と自動一時停止
+    （最新盤面へのピン留め）を行う。
     """
     title_js = _js_safe(json.dumps(title, ensure_ascii=False))
-    open_js = _js_safe(json.dumps(auto_open_name or "", ensure_ascii=False))
     return f"""<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -118,26 +170,19 @@ html,body{{margin:0;height:100%;background:#1b1b1f;color:#ddd;font:12px sans-ser
 <div id="bar">接続中…</div>
 <iframe id="vis" title={title_js}></iframe>
 <script>
-const AUTO_OPEN = {open_js};
 const iframe = document.getElementById('vis');
 const bar = document.getElementById('bar');
-let ready = false, lastRev = null, opened = false;
+let ready = false, lastRev = null;
 
 let paused = false;
-function autoOpen() {{
-  if (!AUTO_OPEN) return;
+function tidyViewer() {{
   try {{
     const doc = iframe.contentDocument;
     if (!doc) return;
-    if (!opened) {{
-      for (const b of doc.querySelectorAll('button')) {{
-        if ((b.textContent || '').indexOf(AUTO_OPEN) >= 0) {{
-          b.click();
-          opened = true;
-          break;
-        }}
-      }}
-      return;  // 一時停止は次回tick（描画反映後）
+    // Kaggle向けポップアウトの「Open Visualizer」ボタンはローカルでは
+    // 機能しない上に紛らわしいので取り除く。
+    for (const b of doc.querySelectorAll('button')) {{
+      if ((b.textContent || '').indexOf('Open Visualizer') >= 0) b.remove();
     }}
     if (!paused) {{
       // 自動再生を止めて「常に最新盤面」へピン留めする。
@@ -151,7 +196,7 @@ function autoOpen() {{
         lastRev = null;  // 直後のpollで最新stepを再送してピン留め
       }}
     }}
-  }} catch (e) {{ /* cross-origin等は手動クリックにフォールバック */ }}
+  }} catch (e) {{ /* 触れない場合は手動操作にフォールバック */ }}
 }}
 
 async function poll() {{
@@ -172,7 +217,7 @@ async function poll() {{
       bar.textContent = (done ? '対局終了' : '対局中') + ' | step ' + nsteps +
         ' | ' + ((env.info && env.info.TeamNames) || []).join(' vs ');
     }}
-    setTimeout(autoOpen, 300);
+    setTimeout(tidyViewer, 300);
   }} catch (e) {{ bar.textContent = '状態取得エラー: ' + e; }}
   setTimeout(poll, {poll_ms});
 }}
@@ -204,7 +249,9 @@ class LiveViewer:
     def __init__(self, team_names: list[str], port: int = 8765,
                  visualizer_html: str | Path | None = None,
                  title: str = "PTCG Live",
-                 auto_open_name: str | None = None) -> None:
+                 viewer_side: Optional[int] = None) -> None:
+        """viewer_side を渡すと、そのプレイヤーが実バトルで見てよい情報だけを
+        配信する（redact_viz_for_player適用）。Noneなら完全情報（観戦用）。"""
         self._vis_path = (Path(visualizer_html) if visualizer_html
                           else default_visualizer_path())
         if not self._vis_path.exists():
@@ -212,13 +259,13 @@ class LiveViewer:
                 f"公式ビジュアライザが見つかりません: {self._vis_path}")
         self._template = load_env_template()
         self._team_names = list(team_names)
+        self._viewer_side = viewer_side
         self._lock = threading.Lock()
         self._rev = 0  # /version用の更新カウンタ（クライアントの軽量変更検知）
         self._state_json = json.dumps(
             build_env_json([], self._team_names, template=self._template),
             ensure_ascii=False)
-        self._player_html = build_live_html(title=title,
-                                            auto_open_name=auto_open_name)
+        self._player_html = build_live_html(title=title)
         self._vis_html = self._vis_path.read_text(encoding="utf-8")
         self._port = port
         self._httpd: ThreadingHTTPServer | None = None
@@ -227,6 +274,8 @@ class LiveViewer:
     # -- 配信内容の更新 --------------------------------------------------
     def update(self, viz: list, done: bool = False,
                rewards: Optional[list[float]] = None) -> None:
+        if self._viewer_side is not None:
+            viz = redact_viz_for_player(viz, self._viewer_side)
         env = build_env_json(viz, self._team_names, done=done, rewards=rewards,
                              template=self._template)
         text = json.dumps(env, ensure_ascii=False)

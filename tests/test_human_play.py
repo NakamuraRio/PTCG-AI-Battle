@@ -42,6 +42,43 @@ def test_build_env_json_done_and_empty():
     assert len(env["steps"]) == 1  # 空でも最低1ステップ
 
 
+def _viz_item(actor: int) -> dict:
+    return {
+        "current": {"yourIndex": actor, "looking": [{"id": 5}], "players": [
+            {"hand": [{"id": 7, "name": "A"}], "prize": [{"id": 1}, None],
+             "deck": [{"id": 2}], "deckCount": 1, "handCount": 1,
+             "discard": [{"id": 8}]},
+            {"hand": [{"id": 9, "name": "B"}], "prize": [{"id": 3}],
+             "deck": [{"id": 4}], "deckCount": 1, "handCount": 1,
+             "discard": [{"id": 6}]},
+        ]},
+        "select": {"option": [{}]}, "selected": [0], "logs": [{"type": 4}],
+    }
+
+
+def test_redact_viz_opponent_turn():
+    from ptcg_rl.eval.live_view import redact_viz_for_player
+    item = _viz_item(actor=1)
+    red = redact_viz_for_player([item], viewer=0)[0]
+    p0, p1 = red["current"]["players"]
+    assert p0["hand"][0]["id"] == 7                    # 自分の手札は見える
+    assert p1["hand"][0]["id"] == 0                    # 相手の手札は裏向き
+    assert p0["deck"] == [] and p1["deck"] == []       # 山札は両者中身なし
+    assert p0["prize"] == [None, None] and p1["prize"] == [None]  # サイド裏向き
+    assert p0["discard"] and p1["discard"]             # トラッシュは公開
+    assert red["select"] is None and red["selected"] is None  # 相手の選択UI遮断
+    assert red["logs"] == [] and red["current"]["looking"] is None
+    assert item["current"]["players"][1]["hand"][0]["id"] == 9  # 元は非破壊
+
+
+def test_redact_viz_own_turn_keeps_ui():
+    from ptcg_rl.eval.live_view import redact_viz_for_player
+    red = redact_viz_for_player([_viz_item(actor=0)], viewer=0)[0]
+    assert red["select"] is not None and red["selected"] == [0]
+    assert red["logs"] and red["current"]["looking"]   # 自分手番はUI/logs維持
+    assert red["current"]["players"][1]["hand"][0]["id"] == 0  # 相手手札は常に裏
+
+
 def test_env_template_exists():
     from ptcg_rl.eval.live_view import load_env_template
     tpl = load_env_template()

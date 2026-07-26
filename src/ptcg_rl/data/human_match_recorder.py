@@ -73,7 +73,10 @@ class HumanMatchRecorder:
     # -- 終了処理 -------------------------------------------------------------
     def finalize(self, winner: int, turns: int, steps: int, viz: list,
                  team_names: list[str], aborted: bool = False,
-                 save_html: bool = True) -> dict:
+                 save_html: bool = True,
+                 viewer_side: Optional[int] = None) -> dict:
+        """対局を確定保存する。viewer_side を渡すと完全情報版 replay.html に
+        加えて、そのプレイヤー視点（隠れ情報なし）の replay_player.html も出す。"""
         result = {
             "winner": int(winner),
             "turns": int(turns),
@@ -96,8 +99,16 @@ class HumanMatchRecorder:
                                 1 if winner == 1 else -1])
                     save_static_html(viz, self.dir / "replay.html", team_names,
                                      done=not aborted, rewards=rewards,
-                                     title=self.dir.name)
+                                     title=f"{self.dir.name}（完全情報・検討用）")
                     result["replay_html"] = str(self.dir / "replay.html")
+                    if viewer_side is not None:
+                        save_static_html(
+                            viz, self.dir / "replay_player.html", team_names,
+                            done=not aborted, rewards=rewards,
+                            title=f"{self.dir.name}（対局視点）",
+                            viewer_side=viewer_side)
+                        result["replay_player_html"] = str(
+                            self.dir / "replay_player.html")
                 except FileNotFoundError:
                     pass  # ビジュアライザ未配置でも記録自体は成立させる
                 except Exception as e:  # HTMLは再生成可能・記録を優先
