@@ -56,6 +56,9 @@ OPT_PLAY, OPT_ATTACH, OPT_ABILITY = 7, 8, 10
 AREA_HAND, AREA_ACTIVE, AREA_BENCH = 2, 4, 5
 
 ALL_RULES = ("g1", "g2", "g3", "g4")
+# ハード禁止規則（行動空間の再定義として学習時マスクに使える規則）。
+# G2-4はソフトブースト＝logit汚染になるため学習時には適用してはならない。
+HARD_RULES = ("g1",)
 
 
 # ---------------------------------------------------------------------------
@@ -297,6 +300,22 @@ def compute_guard_adjustments(
             fired.add("g1")
 
     return adjust, fired, banned
+
+
+def hard_ban_indices(
+    obs: dict, cfg: GuardConfig, rules: Iterable[str]
+) -> list[int]:
+    """ハード禁止規則(G1)が禁止する選択肢indexのみを返す（学習時マスク用）。
+
+    ``compute_guard_adjustments`` と同一の判定ロジックを共有する薄いラッパ。
+    ``rules`` からハード規則だけを抽出して評価するため、呼び出し側が
+    "g1,g2" 等を渡してもソフトブーストが学習経路へ混入することはない。
+    """
+    hard = frozenset(rules) & set(HARD_RULES)
+    if not hard:
+        return []
+    _, _, banned = compute_guard_adjustments(obs, cfg, hard)
+    return banned
 
 
 # ---------------------------------------------------------------------------

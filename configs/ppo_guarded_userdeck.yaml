@@ -1,0 +1,51 @@
+# H8-W5: 知識ガード付き自己対戦PPO — G1色規律ハードマスクを「収集経路」にも適用して8Mへ。
+# 根拠: 推論時ガードのみで +6pt (24.5→30.5%, 同一ハーネス対照400戦, 2026-07-26)。
+#       診断で悪エネ誤装着59%が主因と確定。学習中から行動空間を正しく再定義することで
+#       (i) 誤装着経験へのサンプル浪費をなくし (ii)「悪エネ=マシマシラ」の前提上で
+#       アドレナブレイン活用の探索を始めさせる、の二重効果を狙う。
+# 設計: 学習時はハードマスク(G1)のみ。マスク=行動空間の再定義であり方策勾配と整合。
+#       ソフトブースト(G2-4)は収集logitの汚染になるため学習では不適用（推論時に合成）。
+#       保存logpはマスク後分布で計算・update側も同マスクで再計算（on-policy整合）。
+# 起動: userdeck_ppo5m/soft_ppo_latest.pt (5M) から --resume で +3M（total 8M）。
+seed: 42
+device: auto
+
+# 初期化＋KLアンカー元（アーキ・次元はこのcheckpointから復元されるのでmodel節は不要）
+bc_checkpoint: "decks/Dragapult/models/user_rule_bc_v1.pt"
+history_events: 96
+
+ppo:
+  total_steps: 8000000   # 5M resume + 3M（global_stepは絶対値で継続）
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005        # 拡散を抑えるため控えめ（旧PPOのエントロピー上昇対策）
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4   # 0.4=自己対戦 / 0.6=ルールベース4種（目的方向の勾配を濃く）
+  # --- 非対称(特権情報)Critic ---
+  critic_hidden: 256
+  critic_warmup_iters: 8  # resume時は特権Critic復元でスキップされる
+  # --- 知識ガード（学習時ハードマスクのみ・H8-W5） ---
+  # G1色規律: 悪エネ→マシマシラ以外（と超/炎→マシマシラ）を行動空間から除外。
+  # ソフト規則(g2-4)を書いても学習経路では自動的に無視される（警告ログのみ）。
+  guard_rules: "g1"
+  # guard_config: {}      # 省略= GuardConfig既定値（ユーザー原案Dragapultのカード表）
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# KL(π_θ‖π_BC) アンカー（5M時点で減衰済み → β=0.01 固定で継続）
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 500000
+
+output:
+  save_dir: "decks/Dragapult/models/guarded_8m"
+  tensorboard: "decks/Dragapult/runs/soft_ppo_guarded_8m"

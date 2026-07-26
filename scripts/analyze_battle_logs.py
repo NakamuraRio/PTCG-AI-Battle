@@ -579,7 +579,7 @@ class GameAnalyzer:
 
 def run_opponent(opponent: str, games: int, checkpoint: str, deck_path: str,
                  history_events: int, shard_path: str,
-                 max_steps: int = 20000) -> list[dict]:
+                 max_steps: int = 20000, use_guards: bool = False) -> list[dict]:
     """指定相手と games 戦して per-game 指標リストを返す。JSONLはシャードへ書く。"""
     import torch
 
@@ -595,7 +595,12 @@ def run_opponent(opponent: str, games: int, checkpoint: str, deck_path: str,
     info = CardInfo()
     deck = load_deck(deck_path)
     net, _ = load_checkpoint(checkpoint, "cpu")
-    learner = SoftDistillPolicy(net, device="cpu", history_events=history_events)
+    if use_guards:  # 知識ガード付き方策のドメイン指標を測る場合
+        from ptcg_rl.soft_distill_v3.guarded_policy import GuardedPolicy
+
+        learner = GuardedPolicy(net, device="cpu", history_events=history_events)
+    else:
+        learner = SoftDistillPolicy(net, device="cpu", history_events=history_events)
     opp_deck, opp_policy = load_opponent(opponent)
 
     per_game: list[dict] = []
@@ -823,6 +828,8 @@ def main() -> None:
     parser.add_argument("--out-jsonl", default="logs/battle_logs_userdeck_2m.jsonl")
     parser.add_argument("--opponents", nargs="*",
                         default=["mega_lucario", "ionos", "dragapult", "mega_abomasnow"])
+    parser.add_argument("--guards", choices=["on", "off"], default="off",
+                        help="on で知識ガード付き方策(GuardedPolicy)を測る")
     args = parser.parse_args()
 
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")  # 分析はCPUで（GPUは学習中）
@@ -841,7 +848,8 @@ def main() -> None:
     with cf.ProcessPoolExecutor(max_workers=args.workers, mp_context=ctx) as ex:
         futs = {
             ex.submit(run_opponent, name, args.games, args.checkpoint, args.deck,
-                      args.history_events, shard_paths[name], args.max_steps): name
+                      args.history_events, shard_paths[name], args.max_steps,
+                      args.guards == "on"): name
             for name in args.opponents
         }
         for fut in cf.as_completed(futs):
@@ -873,6 +881,7 @@ def main() -> None:
             "deck": args.deck,
             "games_per_opponent": args.games,
             "opponents": args.opponents,
+            "guards": args.guards,
             "date": time.strftime("%Y-%m-%d %H:%M:%S"),
             "elapsed_sec": round(time.time() - t0, 1),
             "turn_convention": "ターンは学習側の自分Nターン目（先後で換算済み）",

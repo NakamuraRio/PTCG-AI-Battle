@@ -30,6 +30,8 @@ from ..eval.rating import RatingTracker
 from ..eval.rule_based_opponents import load_all_opponents
 from ..utils.logging import TBLogger, get_logger
 from . import features as V3
+from .guarded_policy import (ALL_RULES, HARD_RULES, GuardConfig, GuardedPolicy,
+                             hard_ban_indices)
 from .model import (BatchV3, ModelConfig, PrivilegedCritic, SoftDistillPolicy,
                     SoftDistillV3, collate_v3, load_checkpoint, pool_opp_hand)
 
@@ -135,6 +137,10 @@ class TransitionV3:
     # Φ_total のうち LLM 抽出コンボ即応度の自相差分 Φ_combo(自)−Φ_combo(相)
     # （H8-W4。統計ログ用・oracle_dmg と同じく報酬へ二重加算されない）。
     oracle_combo: float = 0.0
+    # H8-W5 知識ガード(G1)が収集時にハード禁止した選択肢index。update() の
+    # logp再計算でも同じマスクを適用し on-policy 整合を保つ。空= ガード非発火
+    # またはガード無効（既定＝完全後方互換）。
+    banned: tuple[int, ...] = ()
 
 
 def pbrs_shaped_rewards(
@@ -193,6 +199,12 @@ class SoftPPOTrainer:
         for m in self.net.modules():
             if isinstance(m, torch.nn.Dropout):
                 m.p = 0.0
+            elif isinstance(m, torch.nn.MultiheadAttention):
+                # MultiheadAttention の dropout は nn.Dropout 子モジュールではなく
+                # float属性→関数適用のため、上の走査では0化されない。trainモードの
+                # 収集forwardとupdate再forwardで注意重みのマスクが変わり logp/比率が
+                # 確率的にずれる（ガード導入時のon-policy整合テストで発覚）ので0化する。
+                m.dropout = 0.0
         self.net.train()
         self.deck = deck
         # 非対称(特権情報)Critic: state + 相手手札プール → V。Actorとは別モジュール
@@ -220,6 +232,26 @@ class SoftPPOTrainer:
         # PBRS-Φ（凍結勝率ポテンシャル）。Noneまたはλ=0で完全無効。
         self._phi_net: Optional[SoftDistillV3] = None
         self._pbrs_coef = 0.0
+        # --- 知識ガード（学習時ハードマスク）。guard_rules 未指定＝完全後方互換 ---
+        # ハード禁止(G1)のみを収集/更新/評価の行動空間へ適用する。マスクは
+        # 「行動空間の再定義」であり方策勾配と整合する一方、ソフトブースト
+        # (G2-4)は収集logitの汚染になるため学習時には決して適用しない。
+        spec = cfg.get("guard_rules") or ""
+        if isinstance(spec, str):
+            spec = [r for r in spec.replace(",", " ").split() if r]
+        requested = frozenset(spec)
+        unknown = requested - set(ALL_RULES)
+        if unknown:
+            raise ValueError(f"未知の guard_rules: {sorted(unknown)}")
+        self._guard_rules = requested & set(HARD_RULES)
+        if requested - self._guard_rules:
+            log.warning("学習時ガードはハード規則のみ適用（logit汚染防止）。無視: %s",
+                        sorted(requested - self._guard_rules))
+        self._guard_cfg = GuardConfig.from_dict(dict(cfg.get("guard_config") or {}))
+        if self._guard_rules:
+            log.info("学習時知識ガード有効: %s（G1ハードマスク＝行動空間の再定義）",
+                     sorted(self._guard_rules))
+        self._guard_ctr: Counter = Counter()  # collect毎にリセットする発火統計
         # 相手プール（ルールベース）
         self._opponents: dict[str, tuple[list[int], Policy]] = {}
         # TrueSkill μ（旧PPOと同じくローカルスキル推定, μ0=600）
@@ -238,14 +270,45 @@ class SoftPPOTrainer:
         value = self.critic(state, opp_pool)
         n = int(batch.candidate_mask[0].sum().item())
         lo, hi = _bounds(sel, n)
+        valid = batch.candidate_mask[0]
+        banned: tuple[int, ...] = ()
+        if self._guard_rules:
+            banned = self._guard_ban(obs, valid, lo)
+            if banned:
+                # ハードマスク＝行動空間の再定義。禁止候補を valid から外すと
+                # sample_action 内の log_softmax が残候補だけで正規化されるため、
+                # 保存する logp は自動的に「マスク後分布」の値になる。
+                valid = valid.clone()
+                valid[list(banned)] = False
+                hi = min(hi, int(valid.sum().item()))
         k, chosen, logp = sample_action(
-            cand_logits[0], count_logits[0], batch.candidate_mask[0], lo, hi
+            cand_logits[0], count_logits[0], valid, lo, hi
         )
         tr = TransitionV3(
             sample=sample, chosen=chosen, k=k, lo=lo, hi=hi,
-            logp=float(logp), value=float(value[0]),
+            logp=float(logp), value=float(value[0]), banned=banned,
         )
         return tr, chosen
+
+    def _guard_ban(self, obs: dict, valid: torch.Tensor, lo: int) -> tuple[int, ...]:
+        """G1ハード禁止の選択肢index列（安全弁・発火統計込み）。
+
+        安全弁: マスク後の残候補数が最低選択数 max(lo,1) を割る場合は
+        マスクを見送る（-inf化は絶対禁止なので、必要枚数を満たせなくなる
+        決定ではガードより行動可能性を優先する）。
+        """
+        self._guard_ctr["decisions"] += 1
+        banned = [i for i in hard_ban_indices(obs, self._guard_cfg, self._guard_rules)
+                  if i < int(valid.shape[0]) and bool(valid[i])]
+        if not banned:
+            return ()
+        remain = int(valid.sum().item()) - len(banned)
+        if remain < max(int(lo), 1):
+            self._guard_ctr["safety_skip"] += 1
+            return ()
+        self._guard_ctr["fired"] += 1
+        self._guard_ctr["banned_options"] += len(banned)
+        return tuple(banned)
 
     @torch.no_grad()
     def _play_self(self) -> tuple[list[TransitionV3], list[TransitionV3], int, int]:
@@ -348,6 +411,7 @@ class SoftPPOTrainer:
 
     def collect(self, n_games: int) -> tuple[list[TransitionV3], dict]:
         data: list[TransitionV3] = []
+        self._guard_ctr = Counter()
         wins = {-1: 0, 0: 0, 1: 0}
         opp_wins = 0; opp_games = 0
         turns_all: list[int] = []
@@ -377,6 +441,11 @@ class SoftPPOTrainer:
             "vs_opp_winrate": opp_wins / max(opp_games, 1),
             "opp_games": opp_games,
         }
+        if self._guard_rules:
+            gc = self._guard_ctr
+            stats["guard_g1_fire_rate"] = gc["fired"] / max(gc["decisions"], 1)
+            stats["guard_g1_banned_options"] = gc["banned_options"]
+            stats["guard_safety_skips"] = gc["safety_skip"]
         return data, stats
 
     def update(self, data: list[TransitionV3]) -> dict:
@@ -406,8 +475,14 @@ class SoftPPOTrainer:
                 value = self.critic(state.detach(), opp_pool)
                 lps, ents = [], []
                 for r, i in enumerate(sl):
+                    # 収集時にG1でマスクした遷移は、更新時のlogp/エントロピーも
+                    # 同じマスク後分布で計算する（on-policy整合。banned空=従来通り）。
+                    valid_r = batch.candidate_mask[r]
+                    if data[i].banned:
+                        valid_r = valid_r.clone()
+                        valid_r[list(data[i].banned)] = False
                     lp, ent = action_logprob_entropy(
-                        cand_logits[r], count_logits[r], batch.candidate_mask[r],
+                        cand_logits[r], count_logits[r], valid_r,
                         data[i].lo, data[i].hi, data[i].k, data[i].chosen,
                     )
                     lps.append(lp); ents.append(ent)
@@ -423,6 +498,11 @@ class SoftPPOTrainer:
                 if not warmup:
                     loss = loss + pg - float(self.cfg["ent_coef"]) * entropy
                     if use_kl:
+                        # KL(π‖π_BC) は意図的に「ガード前の全有効候補」で取る。
+                        # 禁止候補は logp（方策勾配）から完全に遮断済みなので
+                        # 汚染はなく、正則化は分布形状の忘却抑制としてのみ働く。
+                        # 遷移ごとのbanned差でBC側supportを削るとklBC系列の
+                        # 比較可能性も失われるため従来定義を維持する。
                         with torch.no_grad():
                             bc_logits, _, _ = self._bc_net(batch)
                         valid = batch.candidate_mask
@@ -461,7 +541,14 @@ class SoftPPOTrainer:
         from ..envs import play_game
         self.net.eval()
         results: dict[str, dict] = {}
-        learner = SoftDistillPolicy(self.net, self.device, self.history_events)
+        if self._guard_rules:
+            # 学習(収集)と同じハード規則のみで評価し、行動空間を一致させる。
+            learner = GuardedPolicy(
+                self.net, self.device, self.history_events,
+                config=self._guard_cfg, rules=self._guard_rules,
+            )
+        else:
+            learner = SoftDistillPolicy(self.net, self.device, self.history_events)
         for name, (opp_deck, opp_policy) in self._opponents.items():
             w = l = d = 0
             turns: list[int] = []
@@ -496,6 +583,8 @@ class SoftPPOTrainer:
                 "mean_prizes_taken": float(np.mean(prizes)) if prizes else 0.0,
                 "behavior": dict(beh), "card_usage": dict(usage),
             }
+        if isinstance(learner, GuardedPolicy):
+            log.info("[評価ガード] %s", learner.stats.as_dict())
         self.net.train()
         return results
 
@@ -595,11 +684,16 @@ class SoftPPOTrainer:
             data, cstats = self.collect(games_per_iter)
             ustats = self.update(data) if data else {}
             it += 1
+            guard_note = (
+                f" | G1発火{cstats['guard_g1_fire_rate']:.3f}"
+                if "guard_g1_fire_rate" in cstats else ""
+            )
             log.info(
-                "[反復%d] step%d | ターン%.1f vs相手勝率%.2f | pg%.4f vf%.4f ent%.3f KL%.4f klBC%.4f β%.4f",
+                "[反復%d] step%d | ターン%.1f vs相手勝率%.2f | pg%.4f vf%.4f ent%.3f KL%.4f klBC%.4f β%.4f%s",
                 it, self.global_step, cstats["mean_turns"], cstats["vs_opp_winrate"],
                 ustats.get("pg", 0), ustats.get("vf", 0), ustats.get("ent", 0),
                 ustats.get("kl", 0), ustats.get("kl_bc", 0), self._kl_coef,
+                guard_note,
             )
             if self.tb:
                 # タグ名は旧PPO(ppo_ptcg)と揃え、TensorBoardで同一グラフに比較できるようにする
@@ -613,6 +707,9 @@ class SoftPPOTrainer:
                     "mean_turns": "5_その他/収集ターン数_平均",
                     "samples": "5_その他/収集サンプル数",
                     "vs_opp_winrate": "5_その他/vs相手_勝率",
+                    "guard_g1_fire_rate": "6_ガード/G1発火率_収集",
+                    "guard_g1_banned_options": "6_ガード/G1禁止選択肢数_収集",
+                    "guard_safety_skips": "6_ガード/安全弁スキップ数_収集",
                 }
                 for k, v in {**cstats, **ustats, "beta_kl": self._kl_coef}.items():
                     if isinstance(v, (int, float)):
