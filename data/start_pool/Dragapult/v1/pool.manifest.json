@@ -1,0 +1,41 @@
+{
+ "schema": "start_pool_v1",
+ "entries": 4669,
+ "duplicates_skipped": 906,
+ "layers": 4,
+ "layer_bounds_remaining": [
+  38,
+  78,
+  123,
+  291
+ ],
+ "by_layer": {
+  "3": 1167,
+  "2": 1161,
+  "1": 1168,
+  "0": 1173
+ },
+ "by_source": {
+  "opponent": 2438,
+  "llm": 607,
+  "policy": 1624
+ },
+ "by_tag": {
+  "munki_in_play": 1541,
+  "munki_armed": 1054,
+  "opp_low_hp": 1310,
+  "own_damage": 2510,
+  "adrena_ready": 370
+ },
+ "sessions": [
+  "data/human_matches/llm_batch_v3_ionos",
+  "data/human_matches/llm_batch_v3_mega_lucario",
+  "data/human_matches/llm_batch_v3_dragapult",
+  "data/human_matches/llm_batch_v3_mega_abomasnow",
+  "data/human_matches/llm_batch_v4_ionos",
+  "data/human_matches/llm_batch_v4_mega_lucario",
+  "data/human_matches/llm_batch_v4_dragapult",
+  "data/human_matches/llm_batch_v4_mega_abomasnow",
+  "data/human_matches/baseline_policy"
+ ]
+}
