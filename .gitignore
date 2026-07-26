@@ -66,3 +66,4 @@ $SM/
 logs/vllm_*.log
 # H7 LLM推論トレース（eval_llm.py --log-jsonl で再生成可・1試合数MB）
 decks/*/logs/llm_*.jsonl
+data/human_matches/

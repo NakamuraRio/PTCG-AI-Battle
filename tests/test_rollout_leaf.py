@@ -232,6 +232,13 @@ def _searcher_turn_end(judge_values, our_action=None):
         def evaluate(self, obs, hist):
             return None  # generate_actionsは静的スコアへ
 
+        def greedy_action(self, obs, output):
+            # 本体は評価器のgreedy規則（commit 2046409でBC完了経路が要求）。
+            # FakeApiは選択内容を見ないため最小合法手で足りる。
+            sel = obs.get("select") or {}
+            n = len(sel.get("option") or [])
+            return list(range(min(n, max(0, int(sel.get("minCount", 0))))))
+
     s.policy_eval = _Pol()
     return s
 

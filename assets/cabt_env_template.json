@@ -1,0 +1,83 @@
+{
+ "id": "local-live",
+ "name": "cabt",
+ "title": "Card Battle",
+ "description": "Limited Card Battle.",
+ "version": "1.0.0",
+ "module_version": "1.30.1",
+ "configuration": {
+  "episodeSteps": 10000,
+  "actTimeout": 0,
+  "runTimeout": 3000
+ },
+ "specification": {
+  "action": {
+   "description": "List of option index.",
+   "type": "array",
+   "default": []
+  },
+  "agents": [
+   2
+  ],
+  "configuration": {
+   "episodeSteps": {
+    "description": "Maximum number of steps in the episode.",
+    "type": "integer",
+    "minimum": 1,
+    "default": 10000
+   },
+   "actTimeout": {
+    "description": "Maximum runtime (seconds) to obtain an action from an agent.",
+    "type": "number",
+    "minimum": 0,
+    "default": 0
+   },
+   "runTimeout": {
+    "description": "Maximum runtime (seconds) of an episode (not necessarily DONE).",
+    "type": "number",
+    "minimum": 0,
+    "default": 3000
+   }
+  },
+  "info": {},
+  "observation": {
+   "remainingOverageTime": {
+    "description": "Total remaining banked time (seconds) that can be used in excess of per-step actTimeouts -- agent is disqualified with TIMEOUT status when this drops below 0.",
+    "shared": false,
+    "type": "number",
+    "minimum": 0,
+    "default": 600
+   },
+   "step": {
+    "description": "Current step within the episode.",
+    "type": "integer",
+    "shared": true,
+    "minimum": 0,
+    "default": 0
+   }
+  },
+  "reward": {
+   "description": "Lost:-1, Won:1, Draw:0",
+   "enum": [
+    -1,
+    0,
+    1
+   ],
+   "default": 0,
+   "type": [
+    "number",
+    "null"
+   ]
+  }
+ },
+ "rewards": [
+  0,
+  0
+ ],
+ "statuses": [
+  "ACTIVE",
+  "INACTIVE"
+ ],
+ "schema_version": 1,
+ "info": {}
+}
