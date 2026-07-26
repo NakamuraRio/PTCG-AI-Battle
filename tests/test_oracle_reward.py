@@ -1,19 +1,22 @@
-"""H8-W2/W3 オラクル中間報酬のユニットテスト。
+"""H8-W2/W3/W4 オラクル中間報酬のユニットテスト。
 
 合成カード/ワザテーブルを注入するため実SDK不要（CPUで数秒）。検証項目:
   1. lethal_distance の妥当性（打点十分→距離小・エネ不足/サイド多で単調増加）
   2. oracle_advantage の符号（自分有利→正）
   3. PBRS差分の望遠鏡性: γ=1 で Σshaping = −λΦ(s_0)（終端Φ=0）
   4. damage_economy の妥当性（凸性: ばら撒き<集約・サイド価値重み・対称性・範囲）
-  5. Φ_total 合成の後方互換（w2=0 で oracle_advantage と一致）と望遠鏡性
+  5. Φ_total 合成の後方互換（w2=w3=0 で oracle_advantage と一致）と望遠鏡性
+  6. combo_readiness / combo_advantage（H8-W4: 各指示関数の発火条件・
+     鏡面相殺・反対称性・clip・w3=0後方互換・合成後の望遠鏡性）
 """
 from types import SimpleNamespace
 
 import pytest
 
 from ptcg_rl.soft_distill_v3.oracle_reward import (
-    DIST_CAP, PRIZES_NORM, apply_oracle_shaping, damage_economy,
-    lethal_distance, oracle_advantage, oracle_phi_total)
+    COMBO_KNOWLEDGE, DIST_CAP, PRIZES_NORM, apply_oracle_shaping,
+    combo_advantage, combo_readiness, damage_economy, lethal_distance,
+    oracle_advantage, oracle_phi_total)
 from ptcg_rl.soft_distill_v3.ppo import TransitionV3
 
 # ---------------- 合成テーブル ----------------
@@ -229,23 +232,25 @@ def _obs_damaged():
 
 
 def test_phi_total_backward_compat_w2_zero():
-    """w2=0 なら oracle_advantage と完全一致（従来runの再現性を保証）。"""
+    """w2=w3=0 なら oracle_advantage と完全一致（従来runの再現性を保証）。"""
     obs, _ = _obs_damaged()
-    total, lethal, dmg = oracle_phi_total(
-        obs, dmg_coef=0.0, cards=CARDS, attacks=ATTACKS)
+    total, lethal, dmg, combo = oracle_phi_total(
+        obs, dmg_coef=0.0, combo_coef=0.0, cards=CARDS, attacks=ATTACKS)
     assert total == pytest.approx(
         oracle_advantage(obs, cards=CARDS, attacks=ATTACKS))
     assert total == pytest.approx(lethal)
     assert dmg > 0.0  # 分解値は w2 に依らず報告される
+    assert combo == 0.0  # この盤面に知識カードは無い
 
 
 def test_phi_total_composition():
-    """Φ_total = Φ_lethal + w2·Φ_dmg の合成式そのもの。"""
+    """Φ_total = Φ_lethal + w2·Φ_dmg + w3·Φ_combo差分 の合成式そのもの。"""
     obs, cur = _obs_damaged()
-    total, lethal, dmg = oracle_phi_total(
-        obs, dmg_coef=0.05, cards=CARDS, attacks=ATTACKS)
-    assert total == pytest.approx(lethal + 0.05 * dmg)
+    total, lethal, dmg, combo = oracle_phi_total(
+        obs, dmg_coef=0.05, combo_coef=0.05, cards=CARDS, attacks=ATTACKS)
+    assert total == pytest.approx(lethal + 0.05 * dmg + 0.05 * combo)
     assert dmg == pytest.approx(damage_economy(cur, 0, cards=CARDS))
+    assert combo == pytest.approx(combo_advantage(cur, 0, cards=CARDS))
 
 
 def test_phi_total_telescopes_gamma1():
@@ -265,6 +270,175 @@ def test_phi_total_telescopes_gamma1():
                          cards=CARDS, attacks=ATTACKS)[0]
         for s in states
     ]
+    coef = 0.1
+    deltas = apply_oracle_shaping(_traj(phis), coef, gamma=1.0)
+    assert sum(deltas) == pytest.approx(-coef * phis[0])
+
+
+# ---------------- 6. combo_readiness / combo_advantage（H8-W4） ----------------
+# 知識テーブル（COMBO_KNOWLEDGE = LLM抽出spec由来）の実IDで合成盤面を組む。
+# maxHp を明示するので cards テーブルに当該IDが無くてもフォールバック不要。
+DRAPA = COMBO_KNOWLEDGE["attacker_id"]        # 121 ドラパルトex
+MUNKI = COMBO_KNOWLEDGE["mover_id"]           # 112 マシマシラ
+SHAYM = COMBO_KNOWLEDGE["protector_id"]       # 343 シェイミ
+RUINS = COMBO_KNOWLEDGE["engine_stadium_id"]  # 1260 危ない廃墟
+FIRE, PSY = COMBO_KNOWLEDGE["attack_energy"]  # EnergyType.FIRE=2 / PSYCHIC=5
+DARK = COMBO_KNOWLEDGE["mover_energy"]        # EnergyType.DARKNESS=7
+W = COMBO_KNOWLEDGE["weights"]
+
+
+def _kmon(cid: int, hp: int = 100, maxhp: int = 100, energies=()) -> dict:
+    return {"id": cid, "hp": hp, "maxHp": maxhp, "energies": list(energies)}
+
+
+def _kcur(my_active=None, my_bench=(), opp_active=None, opp_bench=(),
+          turn=1, stadium_id=None):
+    cur = _cur(my_active=my_active, my_bench=my_bench,
+               opp_active=opp_active, opp_bench=opp_bench)
+    cur["turn"] = turn
+    cur["stadium"] = [{"id": stadium_id}] if stadium_id else []
+    return cur
+
+
+def _ready(cur, player=0):
+    return combo_readiness(cur, player, cards=CARDS)
+
+
+def test_combo_zero_without_knowledge_cards():
+    """知識テーブル外のカードだけの盤面では Φ_combo=0（発火しない）。"""
+    cur = _kcur(my_active=_mon(1, energies=2), opp_active=_mon(2))
+    assert _ready(cur) == 0.0
+    assert combo_advantage(cur, 0, cards=CARDS) == 0.0
+
+
+def test_phantom_dive_ready_needs_both_types_same_mon():
+    """主砲即応: 炎+超が同一個体に揃って初めて発火（分散・単色では不発）。"""
+    ok = _kcur(my_active=_kmon(DRAPA, energies=(FIRE, PSY)))
+    assert _ready(ok) == pytest.approx(W["phantom_dive_ready"])
+    # 2体に分散（片方に炎・片方に超）は不発
+    split = _kcur(my_active=_kmon(DRAPA, energies=(FIRE,)),
+                  my_bench=[_kmon(DRAPA, energies=(PSY,))])
+    assert _ready(split) == 0.0
+    # 単色2枚も不発
+    mono = _kcur(my_active=_kmon(DRAPA, energies=(FIRE, FIRE)))
+    assert _ready(mono) == 0.0
+
+
+def test_munkidori_armed_needs_energy_and_ammo():
+    """移動エンジン武装: 悪エネ装着 ∧ 自陣総ダメカン≥1 の合成条件。"""
+    armed = _kcur(my_active=_kmon(MUNKI, hp=100, maxhp=110, energies=(DARK,)))
+    assert _ready(armed) == pytest.approx(W["munkidori_armed"])
+    # 弾（ダメカン）なし → 不発
+    no_ammo = _kcur(my_active=_kmon(MUNKI, energies=(DARK,)))
+    assert _ready(no_ammo) == 0.0
+    # 悪エネなし（ダメカンはある） → 不発
+    no_energy = _kcur(my_active=_kmon(MUNKI, hp=90, maxhp=110))
+    assert _ready(no_energy) == 0.0
+    # 弾は自陣のどの個体にあってもよい（ベンチの被弾たねでも発火）
+    bench_ammo = _kcur(my_active=_kmon(MUNKI, energies=(DARK,)),
+                       my_bench=[_kmon(1, hp=50, maxhp=70)])
+    assert _ready(bench_ammo) == pytest.approx(W["munkidori_armed"])
+
+
+def test_ruins_early_gated_by_mover_and_turn():
+    """廃墟項: 廃墟在場 ∧ マシマシラ在場 ∧ turn≤6。
+
+    マシマシラ在場ゲートは spec の式（I[stadium]·I[turn≤6]）からの意図的逸脱:
+    スタジアムは両者共有 state なので無条件だと自相差分で恒等的に相殺され
+    死に項になる（spec §ruins_munkidori_engine の要件「マシマシラ在場」を採用）。
+    """
+    on = _kcur(my_active=_kmon(MUNKI), turn=6, stadium_id=RUINS)
+    assert _ready(on) == pytest.approx(W["ruins_active_early"])
+    # 序盤窓の外（turn=7）→ 不発
+    late = _kcur(my_active=_kmon(MUNKI), turn=7, stadium_id=RUINS)
+    assert _ready(late) == 0.0
+    # マシマシラ不在 → 不発（在場ゲート）
+    no_mover = _kcur(my_active=_kmon(1), turn=3, stadium_id=RUINS)
+    assert _ready(no_mover) == 0.0
+    # 別スタジアム（監視塔1256）→ 不発
+    other = _kcur(my_active=_kmon(MUNKI), turn=3, stadium_id=1256)
+    assert _ready(other) == 0.0
+
+
+def test_shaymin_early_bench_only():
+    """シェイミ項: ベンチ在場 ∧ turn≤4（はなのカーテンはベンチ限定の保護）。"""
+    on = _kcur(my_active=_kmon(1), my_bench=[_kmon(SHAYM)], turn=4)
+    assert _ready(on) == pytest.approx(W["shaymin_early"])
+    # 設営期の外（turn=5）→ 不発
+    late = _kcur(my_active=_kmon(1), my_bench=[_kmon(SHAYM)], turn=5)
+    assert _ready(late) == 0.0
+    # バトル場のシェイミは保護を提供しない → 不発
+    active = _kcur(my_active=_kmon(SHAYM), turn=2)
+    assert _ready(active) == 0.0
+
+
+def test_combo_full_stack_clips_to_one():
+    """4項同時発火で Σw=1.0 → clip 上限ちょうど（範囲 [0,1] の確認）。"""
+    cur = _kcur(
+        my_active=_kmon(DRAPA, hp=310, maxhp=320, energies=(FIRE, PSY)),
+        my_bench=[_kmon(MUNKI, energies=(DARK,)), _kmon(SHAYM)],
+        turn=4, stadium_id=RUINS)
+    assert _ready(cur) == pytest.approx(1.0)
+
+
+def test_combo_advantage_antisymmetric():
+    """自相差分は視点反転で厳密に符号反転（zero-sumポテンシャル）。"""
+    cur = _kcur(my_active=_kmon(DRAPA, energies=(FIRE, PSY)),
+                opp_active=_kmon(MUNKI, hp=100, maxhp=110, energies=(DARK,)))
+    adv = combo_advantage(cur, 0, cards=CARDS)
+    assert adv == pytest.approx(
+        W["phantom_dive_ready"] - W["munkidori_armed"])
+    assert combo_advantage(cur, 1, cards=CARDS) == pytest.approx(-adv)
+
+
+def test_combo_advantage_mirror_cancels():
+    """鏡面（両者が同条件で発火）では差分が0に相殺される。
+
+    共有スタジアム＋両者マシマシラ在場: どちらにも +0.2 が乗り、相対優位は
+    生まれないので shaping も0。これが「無条件の廃墟項は死に項」の根拠でもある。
+    """
+    cur = _kcur(my_active=_kmon(MUNKI), opp_active=_kmon(MUNKI),
+                turn=3, stadium_id=RUINS)
+    assert _ready(cur, 0) == pytest.approx(W["ruins_active_early"])
+    assert _ready(cur, 1) == pytest.approx(W["ruins_active_early"])
+    assert combo_advantage(cur, 0, cards=CARDS) == 0.0
+
+
+def test_phi_total_w3_zero_ignores_combo():
+    """combo_coef=0 なら combo が発火する盤面でも Φ_total は W3 構成と一致。"""
+    cur = _kcur(my_active=_kmon(DRAPA, energies=(FIRE, PSY)),
+                opp_active=_mon(2, hp=13))
+    obs = {"current": cur}
+    total0, lethal, dmg, combo = oracle_phi_total(
+        obs, dmg_coef=0.05, combo_coef=0.0, cards=CARDS, attacks=ATTACKS)
+    assert combo > 0.0                       # 分解値は w3 に依らず報告される
+    assert total0 == pytest.approx(lethal + 0.05 * dmg)
+    total, *_ = oracle_phi_total(
+        obs, dmg_coef=0.05, combo_coef=0.05, cards=CARDS, attacks=ATTACKS)
+    assert total == pytest.approx(total0 + 0.05 * combo)
+
+
+def test_phi_total_with_combo_telescopes_gamma1():
+    """Φ_combo を合成した Φ_total でも Σshaping = −λΦ_total(s_0)。
+
+    Φ_combo は状態のみの関数（turn窓・盤面指示関数）なので、合成しても
+    PBRS の方策不変性（望遠鏡和）は保たれることの回帰テスト。
+    """
+    states = [
+        _kcur(my_active=_kmon(DRAPA, energies=(FIRE,)), turn=1),
+        _kcur(my_active=_kmon(DRAPA, energies=(FIRE, PSY)),
+              my_bench=[_kmon(MUNKI, energies=(DARK,))], turn=3,
+              stadium_id=RUINS),
+        _kcur(my_active=_kmon(DRAPA, hp=250, maxhp=320,
+                              energies=(FIRE, PSY)),
+              my_bench=[_kmon(MUNKI, energies=(DARK,))], turn=7),
+    ]
+    phis = [
+        oracle_phi_total({"current": s}, dmg_coef=0.05, combo_coef=0.05,
+                         cards=CARDS, attacks=ATTACKS)[0]
+        for s in states
+    ]
+    assert phis[1] != phis[0]  # combo項が実際に変化している
     coef = 0.1
     deltas = apply_oracle_shaping(_traj(phis), coef, gamma=1.0)
     assert sum(deltas) == pytest.approx(-coef * phis[0])

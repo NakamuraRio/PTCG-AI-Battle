@@ -132,6 +132,9 @@ class TransitionV3:
     # Φ_total のうちダメカン経済成分 Φ_dmg（統計ログ用。shaping は oracle_phi 側で
     # 合成済みなので、この値自体は報酬へ二重加算されない）。
     oracle_dmg: float = 0.0
+    # Φ_total のうち LLM 抽出コンボ即応度の自相差分 Φ_combo(自)−Φ_combo(相)
+    # （H8-W4。統計ログ用・oracle_dmg と同じく報酬へ二重加算されない）。
+    oracle_combo: float = 0.0
 
 
 def pbrs_shaped_rewards(

@@ -31,8 +31,21 @@ PTCGへの翻訳 — 最短リーサル距離:
   ため、ばら撒き→移動集約でΦが増加する。特定カード（マシマシラ等）への
   ハードコードは無く、「ダメカンの配置効率」という汎用概念のみで書かれている。
 
+第3ポテンシャル — LLM抽出コンボ即応度（H8-W4, combo_readiness）:
+  リーサル距離もダメカン経済も「既に立っている打点・既に乗ったダメカン」の関数で、
+  「型が完成しているか」（主砲のエネ色が同一個体に揃った・移動エンジンが武装した等）
+  という**準備状態**を区別できない。そこで LLM 自己一貫性抽出で得たデッキ固有の
+  コンボ知識（data/llm_combo_spec_dragapult.json）を重み付き指示関数の和として
+  ポテンシャル化する:
+    Φ_combo(p) = clip( Σ_k w_k · I_k(p側の盤面) , 0, 1 )
+  ゼロサム性維持のため shaping には自相差分 Φ_combo(自) − Φ_combo(相) を使う
+  （視点反転で厳密に符号反転）。枠組み（指示関数→clip→差分）はデッキ非依存で、
+  デッキ固有のカードID・重み・ターン窓は COMBO_KNOWLEDGE テーブルに隔離される。
+
 合成:
-  Φ_total = Φ_lethal + w2·Φ_dmg（w2 = cfg.oracle_dmg_coef, 既定0.05, 0で従来と同一）
+  Φ_total = Φ_lethal + w2·Φ_dmg + w3·(Φ_combo(自) − Φ_combo(相))
+  （w2 = cfg.oracle_dmg_coef 既定0.05, w3 = cfg.oracle_combo_coef 既定0.0（オプトイン）,
+    w2=w3=0 で従来と完全同一）
 
 方策不変性:
   Φ_total ∈ [-1-w2, 1+w2] をポテンシャルとし、既存 PBRS と同じ Ng et al. (1999)
@@ -60,6 +73,45 @@ DIST_CAP = 30.0
 _ENERGY_CARD_TYPES = (5, 6)
 # 相手場が空/不明のときの既定値（標準的なたね〜1進化の中間）
 _DEFAULT_HP = 120.0
+
+# ---------------------------------------------------------------------------
+# 【デッキ知識テーブル】このテーブルは LLM 抽出 spec
+# （data/llm_combo_spec_dragapult.json, 2026-07-26, 自己一貫性2/3以上のみ採用・
+#   JP_Card_Data.csv 照合済み）から生成された **デッキ固有の定数** である。
+# Φ_combo の枠組み（役割別指示関数の重み付き和 → clip → 自相差分の zero-sum 形）
+# はデッキ非依存であり、カードID・エネ型・重み・ターン窓というデッキ知識は
+# すべてこのテーブルに隔離されている。別デッキへ展開する際は当該デッキの
+# spec からこのテーブルを再生成して combo_readiness(knowledge=...) に渡せばよい。
+#
+# 役割語彙（フレームワーク側が解釈する汎用スロット）:
+#   attacker    : 主砲。attack_energy の全色が同一個体に付いて「即応」
+#   mover       : ダメカン移動エンジン。mover_energy 装着＋自陣に弾（ダメカン）で「武装」
+#   engine_stadium: 弾供給スタジアム。mover 在場かつ序盤窓でのみ価値
+#   protector   : 設営期のベンチ保護役（ベンチ在場が発動条件）
+# 注: 状態dictの mon["energies"] は cg.api.EnergyType 列（カードIDではない）。
+#     spec の fire=2/psychic=5/darkness=7 は EnergyType の値と一致しており、
+#     基本エネのみの本デッキでは型一致カウントで正確に判定できる。
+COMBO_KNOWLEDGE: dict[str, Any] = {
+    "deck": "Dragapult（ユーザー原案・マシマシラ悪タッチ型）",
+    "source": "data/llm_combo_spec_dragapult.json",
+    "attacker_id": 121,          # ドラパルトex（ファントムダイブ）
+    "attack_energy": (2, 5),     # EnergyType.FIRE, EnergyType.PSYCHIC（炎+超を同一個体に）
+    "mover_id": 112,             # マシマシラ（特性アドレナブレイン）
+    "mover_energy": 7,           # EnergyType.DARKNESS（特性の起動条件）
+    "engine_stadium_id": 1260,   # 危ない廃墟（弾供給。ロケット団の監視塔1256と排他）
+    "protector_id": 343,         # シェイミ（はなのカーテン。非ルールのベンチを保護）
+    "weights": {                 # spec reward_terms.phi_combo_terms の重み（Σ=1.0）
+        "phantom_dive_ready": 0.4,
+        "munkidori_armed": 0.3,
+        "ruins_active_early": 0.2,
+        "shaymin_early": 0.1,
+    },
+    # turn はグローバルカウント（1=先攻の1ターン目, 2=後攻の1ターン目, …）なので
+    # turn≤6 ≒ 両者の3ターン目まで（specの「T3+でファントムダイブ開始」と整合）、
+    # turn≤4 ≒ 両者の2ターン目まで（設営期）。
+    "stadium_turn_max": 6,
+    "protector_turn_max": 4,
+}
 
 
 def _field_pokemon(player_state: Mapping) -> list[dict]:
@@ -249,21 +301,155 @@ def damage_economy(
     return max(-1.0, min(1.0, val))
 
 
+# ---------------- 第3ポテンシャル: LLM抽出コンボ即応度（H8-W4） ----------------
+
+
+def _energy_type_count(mon: Mapping, etype: int) -> int:
+    """mon に付いている指定 EnergyType の枚数。
+
+    状態dictの energies は cg.api.Pokemon.energies = list[EnergyType]
+    （カードIDではなくエネルギー型の列。features._entity_feats と同じ読み方）。
+    """
+    return sum(1 for e in (mon.get("energies") or []) if int(e) == int(etype))
+
+
+def _damage_counters(mon: Mapping, cards: Mapping[int, Any]) -> float:
+    """乗っているダメカン個数 = (maxHp − hp) / 10。
+
+    maxHp 欠落時のフォールバック順（カードデータhp → _DEFAULT_HP）は
+    _ko_progress と同一の流儀。
+    """
+    cdata = cards.get(int(mon.get("id", 0)))
+    max_hp = mon.get("maxHp")
+    if max_hp is None:
+        max_hp = getattr(cdata, "hp", None) if cdata is not None else None
+    max_hp = float(max_hp or _DEFAULT_HP)
+    hp = mon.get("hp")
+    remain = max_hp if hp is None else float(hp)
+    return max(0.0, max_hp - remain) / 10.0
+
+
+def combo_readiness(
+    cur: Mapping,
+    player: int,
+    cards: Mapping[int, Any] | None = None,
+    knowledge: Mapping[str, Any] | None = None,
+) -> float:
+    """Φ_combo(player) = clip(Σ w_k·I_k, 0, 1) — 盤面の「型の完成度」。
+
+    指示関数（重みは knowledge["weights"]・既定は LLM 抽出 spec の値）:
+      phantom_dive_ready (0.4): attacker に attack_energy の全色が同一個体に付着
+          （＝主砲が即応。エネが別個体に分散していても発火しない）
+      munkidori_armed    (0.3): mover が mover_energy を装着 ∧ 自陣総ダメカン≥1
+          （＝特性の起動条件と弾が両方存在。弾なしの武装だけでは発火しない）
+      ruins_active_early (0.2): engine_stadium 在場 ∧ mover 在場 ∧ turn≤6
+          【specからの逸脱】spec の式は I[stadium==1260]·I[turn≤6] のみだが、
+          スタジアムは両者共有 state のため無条件だと自相差分で恒等的に相殺され
+          死に項になる。spec 自身の §combo_lines.ruins_munkidori_engine
+          （consistency 3/3）が「マシマシラ在場」を要件に挙げているため、
+          mover 在場ゲートを追加してエンジンを実際に運用する側へ
+          非対称に価値づける（両者が mover を出した鏡面では正しく相殺）。
+      shaymin_early      (0.1): protector が **ベンチ** に在場 ∧ turn≤4
+          【specからの微修正】spec の own_field[1:] は active が空のとき
+          ベンチ先頭を取りこぼすため、players[p].bench を直接読む
+          （はなのカーテンの発動条件「ベンチにいるかぎり」にも忠実）。
+
+    turn はグローバルカウント（cg.api.State.turn）。Φ_combo は状態のみの関数
+    なので PBRS の方策不変性を壊さない（turn 窓による不連続もポテンシャル差分
+    として正しく望遠鏡する）。
+    """
+    kn = knowledge or COMBO_KNOWLEDGE
+    if cards is None:
+        cards = sdk_adapter.card_table()
+    players = cur.get("players") or []
+    if not 0 <= player < len(players):
+        return 0.0
+    ps = players[player]
+    field = _field_pokemon(ps)
+    turn = int(cur.get("turn", 0) or 0)
+    w = kn["weights"]
+    phi = 0.0
+
+    # (1) 主砲即応: コスト全色が同一個体に揃った attacker が場に居る
+    e_types = kn["attack_energy"]
+    if any(
+        int(m.get("id", 0)) == kn["attacker_id"]
+        and all(_energy_type_count(m, et) >= 1 for et in e_types)
+        for m in field
+    ):
+        phi += w["phantom_dive_ready"]
+
+    # (2) 移動エンジン武装: 起動エネ装着 ∧ 自陣に弾（総ダメカン≥1）
+    armed = any(
+        int(m.get("id", 0)) == kn["mover_id"]
+        and _energy_type_count(m, kn["mover_energy"]) >= 1
+        for m in field
+    )
+    if armed and sum(_damage_counters(m, cards) for m in field) >= 1.0:
+        phi += w["munkidori_armed"]
+
+    # (3) 弾供給スタジアム稼働（序盤窓・mover在場ゲート）
+    stadium = cur.get("stadium") or []
+    ruins = bool(stadium) and stadium[0] is not None and \
+        int(stadium[0].get("id", 0)) == kn["engine_stadium_id"]
+    has_mover = any(int(m.get("id", 0)) == kn["mover_id"] for m in field)
+    if ruins and has_mover and turn <= kn["stadium_turn_max"]:
+        phi += w["ruins_active_early"]
+
+    # (4) 設営期ベンチ保護: protector がベンチに在場
+    if turn <= kn["protector_turn_max"] and any(
+        m is not None and int(m.get("id", 0)) == kn["protector_id"]
+        for m in (ps.get("bench") or [])
+    ):
+        phi += w["shaymin_early"]
+
+    return max(0.0, min(1.0, phi))
+
+
+def combo_advantage(
+    cur: Mapping,
+    player: int,
+    cards: Mapping[int, Any] | None = None,
+    knowledge: Mapping[str, Any] | None = None,
+) -> float:
+    """Φ_combo の zero-sum 形 = Φ_combo(player) − Φ_combo(相手) ∈ [-1, 1]。
+
+    両陣営を同一の知識テーブルで評価して差を取るため、視点反転で厳密に
+    符号が反転する（Φ_lethal / Φ_dmg と同じ反対称性）。相手が同型デッキ
+    （自己対戦の鏡面）なら相手側指示関数も意味を持ち、非同型デッキなら
+    相手側はほぼ 0 に留まって自陣の準備進捗だけが残る。
+    """
+    players = cur.get("players") or []
+    if len(players) < 2 or not 0 <= player < len(players):
+        return 0.0
+    if cards is None:
+        cards = sdk_adapter.card_table()
+    return (
+        combo_readiness(cur, player, cards, knowledge)
+        - combo_readiness(cur, 1 - player, cards, knowledge)
+    )
+
+
 def oracle_phi_total(
     obs: Mapping,
     opp_hand_ids: list[int] | None = None,
     dmg_coef: float = 0.05,
+    combo_coef: float = 0.05,
     cards: Mapping[int, Any] | None = None,
     attacks: Mapping[int, Any] | None = None,
-) -> tuple[float, float, float]:
-    """Φ_total = Φ_lethal + w2·Φ_dmg を計算し (total, lethal, dmg) を返す。
+) -> tuple[float, float, float, float]:
+    """Φ_total = Φ_lethal + w2·Φ_dmg + w3·Φ_combo差分。
 
-    w2=0 で従来の oracle_advantage と完全一致（後方互換）。分解値は統計ログ用。
+    (total, lethal, dmg, combo) を返す。w2=w3=0 で従来の oracle_advantage と
+    完全一致（後方互換）。分解値は統計ログ用。
     """
     phi_l = oracle_advantage(obs, opp_hand_ids, cards, attacks)
     cur = obs.get("current") or {}
-    phi_d = damage_economy(cur, int(cur.get("yourIndex", 0)), cards)
-    return phi_l + dmg_coef * phi_d, phi_l, phi_d
+    me = int(cur.get("yourIndex", 0))
+    phi_d = damage_economy(cur, me, cards)
+    phi_c = combo_advantage(cur, me, cards)
+    total = phi_l + dmg_coef * phi_d + combo_coef * phi_c
+    return total, phi_l, phi_d, phi_c
 
 
 def apply_oracle_shaping(
@@ -303,6 +489,9 @@ class OracleRewardMixin:
                            終盤は勝敗報酬に信用割当を譲るため本走では減衰を推奨。
       oracle_dmg_coef    : Φ_total = Φ_lethal + w2·Φ_dmg の w2（既定 0.05。
                            0.0 で従来のリーサル距離のみに戻る）。
+      oracle_combo_coef  : 第3項 w3·(Φ_combo(自)−Φ_combo(相)) の w3（既定 0.0=オプトイン。旧config再走時の暗黙混入を防ぐ。
+                           0.0 で W3 までの構成と同一。knowledge テーブルは
+                           COMBO_KNOWLEDGE＝LLM抽出specから生成）。
     """
 
     def __init__(self, net, deck: list[int], cfg: dict) -> None:
@@ -311,6 +500,7 @@ class OracleRewardMixin:
         self._oracle_coef_end = float(cfg.get("oracle_coef_end", 0.0))
         self._oracle_decay_steps = int(cfg.get("oracle_decay_steps", 0))
         self._oracle_dmg_coef = float(cfg.get("oracle_dmg_coef", 0.05))
+        self._oracle_combo_coef = float(cfg.get("oracle_combo_coef", 0.0))
         self._oracle_coef = self._oracle_coef0
         # collect 毎にリセットする shaping 統計
         self._orc_sum = 0.0
@@ -318,21 +508,27 @@ class OracleRewardMixin:
         self._orc_phi_sum = 0.0
         self._orc_dmg_sum = 0.0
         self._orc_dmg_abs = 0.0
+        self._orc_combo_sum = 0.0
+        self._orc_combo_abs = 0.0
+        self._orc_combo_fire = 0
         self._orc_n = 0
         log.info(
             "オラクル中間報酬: λ=%.3f→%.3f over %d steps"
-            "（Φ_total=リーサル距離差/%.0f + %.3f×ダメカン経済, PBRS形式で方策不変）",
+            "（Φ_total=リーサル距離差/%.0f + %.3f×ダメカン経済"
+            " + %.3f×コンボ即応度差, PBRS形式で方策不変）",
             self._oracle_coef0, self._oracle_coef_end,
             self._oracle_decay_steps, DIST_CAP, self._oracle_dmg_coef,
+            self._oracle_combo_coef,
         )
 
     # ---- 収集: 生obsが見える唯一の共通点で Φ を焼き込む ----
     def _act(self, obs: dict, tracker, opp_hand_ids: list[int] | None = None):
         tr, chosen = super()._act(obs, tracker, opp_hand_ids)
-        phi_total, _, phi_dmg = oracle_phi_total(
-            obs, opp_hand_ids, self._oracle_dmg_coef)
+        phi_total, _, phi_dmg, phi_combo = oracle_phi_total(
+            obs, opp_hand_ids, self._oracle_dmg_coef, self._oracle_combo_coef)
         tr.oracle_phi = phi_total
         tr.oracle_dmg = phi_dmg
+        tr.oracle_combo = phi_combo
         return tr, chosen
 
     # ---- GAE前の軌跡後処理: 基底の後にオラクル差分を加算 ----
@@ -347,6 +543,9 @@ class OracleRewardMixin:
         self._orc_phi_sum += sum(tr.oracle_phi for tr in traj)
         self._orc_dmg_sum += sum(tr.oracle_dmg for tr in traj)
         self._orc_dmg_abs += sum(abs(tr.oracle_dmg) for tr in traj)
+        self._orc_combo_sum += sum(tr.oracle_combo for tr in traj)
+        self._orc_combo_abs += sum(abs(tr.oracle_combo) for tr in traj)
+        self._orc_combo_fire += sum(1 for tr in traj if tr.oracle_combo != 0.0)
         self._orc_n += len(deltas)
 
     def collect(self, n_games: int) -> tuple[list[TransitionV3], dict]:
@@ -361,6 +560,8 @@ class OracleRewardMixin:
             self._oracle_coef = self._oracle_coef0
         self._orc_sum = self._orc_abs = self._orc_phi_sum = 0.0
         self._orc_dmg_sum = self._orc_dmg_abs = 0.0
+        self._orc_combo_sum = self._orc_combo_abs = 0.0
+        self._orc_combo_fire = 0
         self._orc_n = 0
         data, stats = super().collect(n_games)
         stats["oracle_coef"] = self._oracle_coef
@@ -371,11 +572,18 @@ class OracleRewardMixin:
             stats["oracle_phi_mean"] = self._orc_phi_sum / self._orc_n
             stats["oracle_dmg_mean"] = self._orc_dmg_sum / self._orc_n
             stats["oracle_dmg_abs_mean"] = self._orc_dmg_abs / self._orc_n
+            stats["oracle_combo_mean"] = self._orc_combo_sum / self._orc_n
+            stats["oracle_combo_abs_mean"] = self._orc_combo_abs / self._orc_n
+            # 発火率 = Φ_combo差分が非零だったstepの割合（鏡面相殺も0側に数える）
+            stats["oracle_combo_fire_rate"] = self._orc_combo_fire / self._orc_n
             log.info(
                 "[Oracle] λ=%.4f mean(Φ_total)=%.4f mean(Φ_dmg)=%.4f "
-                "mean(|Φ_dmg|)=%.4f mean(shaping)=%.5f mean(|shaping|)=%.5f n=%d",
+                "mean(|Φ_dmg|)=%.4f mean(Φ_combo)=%.4f mean(|Φ_combo|)=%.4f "
+                "fire(Φ_combo)=%.3f mean(shaping)=%.5f mean(|shaping|)=%.5f n=%d",
                 self._oracle_coef, stats["oracle_phi_mean"],
                 stats["oracle_dmg_mean"], stats["oracle_dmg_abs_mean"],
+                stats["oracle_combo_mean"], stats["oracle_combo_abs_mean"],
+                stats["oracle_combo_fire_rate"],
                 stats["oracle_shaping_mean"], stats["oracle_shaping_abs_mean"],
                 self._orc_n,
             )
