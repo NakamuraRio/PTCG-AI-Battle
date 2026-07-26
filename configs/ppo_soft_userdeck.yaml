@@ -1,0 +1,44 @@
+# H8-W3: 原案デッキのスケール勝負 — バニラPPO(BCアンカー) 2M。
+# 根拠: Alakazam 2M対決で「バニラ2M(73.3/X0.395)がNashPG 2M(64.75/0.455)を両軸で上回る」
+# を実測(2026-07-26)。600k級RL(NashPG/オラクル)が全て盆地に留まる中、残る主レバーはスケール。
+# Soft Distill v3 → PPO 自己対戦（v3専用・旧PPOと非互換）
+# BC v3 (bc_soft_distill_v3.pt) で初期化し、同じ重みを KL アンカーに使う前提。
+seed: 42
+device: auto
+
+# 初期化＋KLアンカー元（アーキ・次元はこのcheckpointから復元されるのでmodel節は不要）
+bc_checkpoint: "decks/Dragapult/models/user_rule_bc_v1.pt"
+history_events: 96
+
+ppo:
+  total_steps: 2000000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005        # 拡散を抑えるため控えめ（旧PPOのエントロピー上昇対策）
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4   # 0.4=自己対戦 / 0.6=ルールベース4種（目的方向の勾配を濃く）
+  # --- 非対称(特権情報)Critic ---
+  # V(s) を「情報集合 state + 相手手札プール」で推定し、隠れ手札由来のadvantage分散を
+  # 削減する。Actorはマスク観測のままなので実戦は反則にならない。
+  critic_hidden: 256
+  critic_warmup_iters: 8  # フレッシュCriticを座らせる初期反復数（vfのみ学習）
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# KL(π_θ‖π_BC) アンカー（強シードの忘却抑制→減衰で教師超えを許す）
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 500000
+
+output:
+  save_dir: "decks/Dragapult/models"
+  tensorboard: "decks/Dragapult/runs/soft_ppo_v3"

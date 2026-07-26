@@ -1,0 +1,213 @@
+{
+  "meta": {
+    "title": "LLM抽出コンボ知識スペック — Dragapultユーザー初期案（マシマシラ悪タッチ型）",
+    "date": "2026-07-26",
+    "model": "Qwen/Qwen3.6-27B-FP8 (local vLLM, guided JSON, temperature 0.7)",
+    "method": "5問×3反復の自己一貫性抽出。有効反復2/3以上で趣旨一致した項目のみ採用。効果言及はJP_Card_Data.csvと照合し矛盾は excluded に記録",
+    "deck": "decks/Dragapult/deck.csv (ユーザー初期案60枚)",
+    "human_readable": "docs/LLM_combo_knowledge_dragapult.md",
+    "raw_log": "scratchpad/extraction_raw.json (session 12ea707f)",
+    "note": "consistency は『一致した反復数/有効反復数』。sources は出典run_id"
+  },
+  "feature_primitives": {
+    "own_field": "players[me].active + players[me].bench の各ポケモンdict",
+    "opp_field": "players[opp].active + players[opp].bench",
+    "card_ids": {"dreepy": 119, "drakloak": 120, "dragapult_ex": 121, "munkidori": 112, "shaymin": 343, "budew": 235, "fezandipiti_ex": 140, "meowth_ex": 1071, "unfair_stamp": 1080, "ruins_stadium": 1260, "rocket_watchtower": 1256, "fire_energy": 2, "psychic_energy": 5, "dark_energy": 7},
+    "dmg_counters(mon)": "(maxHp - hp) / 10  # oracle_reward._ko_progress と同じ読み方",
+    "energy_count(mon, eid)": "monのenergiesのうちcard id==eidの枚数",
+    "remaining_hp(mon)": "mon.hp"
+  },
+  "combo_lines": [
+    {
+      "id": "phantom_dive_core",
+      "name": "ファントムダイブ軸",
+      "consistency": "3/3",
+      "sources": ["a_r1", "a_r2", "a_r3"],
+      "priority": 1,
+      "frequency": "頻繁〜ほぼ毎試合",
+      "key_cards": [121, 119, 1079, 2, 5, 1182],
+      "steps": [
+        "T1: ドラメシヤ着地（ポフィン/ハイボ）＋エネ手張り開始",
+        "T2: ドロンチ経由 or ふしぎなアメでドラパルトex完成、炎+超を充足",
+        "T3+: ファントムダイブ200＋ベンチ6ダメカンを毎ターン、ボスで急所を呼ぶ"
+      ],
+      "requirements": ["ドラパルトex進化完了", "炎エネ≥1∧超エネ≥1を同一個体に"],
+      "readiness_quantity": {
+        "name": "phantom_dive_ready",
+        "def": "count(m in own_field if m.id==121 and energy_count(m,2)>=1 and energy_count(m,5)>=1)"
+      }
+    },
+    {
+      "id": "ruins_munkidori_engine",
+      "name": "危ない廃墟×マシマシラ自傷弾込めKO",
+      "consistency": "3/3",
+      "sources": ["a_r1", "a_r2", "a_r3", "b_r1", "b_r2", "b_r3"],
+      "priority": 2,
+      "frequency": "頻繁",
+      "key_cards": [1260, 112, 7, 119],
+      "steps": [
+        "廃墟設置（スタジアム枠。監視塔と排他）",
+        "非悪たね（ドラメシヤ等）をベンチに出すたび自傷ダメカン2個獲得",
+        "悪エネ付きマシマシラのアドレナブレインで3個/番を相手にのせ替え"
+      ],
+      "requirements": ["stadium==1260", "マシマシラ在場∧悪エネ付き", "自分の場にダメカン≥1"],
+      "readiness_quantity": {
+        "name": "adrena_engine_ready",
+        "def": "int(any(m.id==112 and energy_count(m,7)>=1 for m in own_field)) * min(3, max(dmg_counters(m) for m in own_field))"
+      }
+    },
+    {
+      "id": "lillie_dawn_setup",
+      "name": "リーリエ＋ヒカリ高速展開",
+      "consistency": "2/3",
+      "sources": ["a_r1", "a_r2"],
+      "priority": 3,
+      "key_cards": [1227, 1231, 1086, 1079],
+      "steps": ["リーリエで6-8枚リフレッシュ", "ヒカリで進化ライン3枚一括サーチ", "アメ加速"],
+      "requirements": ["サポート権", "山札に進化ライン残存"],
+      "readiness_quantity": {
+        "name": "evo_line_completion",
+        "def": "count(m in own_field if m.id in (120,121))  # ドロンチ+ドラパルトex数"
+      }
+    },
+    {
+      "id": "bench_fortress",
+      "name": "シェイミ＋テラスタルのベンチ全面防御",
+      "consistency": "2/3",
+      "sources": ["a_r1", "a_r2"],
+      "priority": 4,
+      "frequency": "稀",
+      "key_cards": [343, 121],
+      "steps": ["シェイミをベンチへ（非ルールベンチ保護）", "未完成ドラパルトexはベンチ待機（テラスタルで自衛）"],
+      "requirements": ["シェイミ在場", "注意: はなのカーテンはルール持ち(ex)を守らない"],
+      "readiness_quantity": {
+        "name": "bench_protected",
+        "def": "int(any(m.id==343 for m in own_field[1:]))"
+      }
+    }
+  ],
+  "adrena_brain_policy": [
+    {
+      "id": "finisher_shift",
+      "consistency": "3/3",
+      "sources": ["b_r1", "b_r2", "b_r3"],
+      "trigger_predicate": "any(remaining_hp(m) <= 30 for m in opp_field) and adrena_ready and own_total_counters >= 1",
+      "source_rule": "被弾中の自軍（廃墟で積んだたね/被弾ドラパルトex）から取る",
+      "target_rule": "残りHP≤(移動可能個数×10)の相手 — バトル場優先",
+      "effect": "攻撃権を使わず即KO。サイド前進が確定する最優先の特性使用"
+    },
+    {
+      "id": "ruins_ammo_transfer",
+      "consistency": "3/3",
+      "sources": ["b_r1", "b_r2", "b_r3"],
+      "trigger_predicate": "stadium_id == 1260 and any(dmg_counters(m) >= 2 and m.id != 140 for m in own_field) and adrena_ready",
+      "source_rule": "廃墟で自傷した非悪たね（回収してKO圏外へ逃がす順で）",
+      "target_rule": "詰めきれる相手 > 次ターンのファントムダイブ圏内に入る相手",
+      "effect": "毎番3個の無コスト火力。エネ・攻撃権を消費しない"
+    },
+    {
+      "id": "heal_by_moving",
+      "consistency": "2/3",
+      "sources": ["b_r1", "b_r2"],
+      "trigger_predicate": "any(dmg_counters(m) >= 1 and m.id == 121 for m in own_field) and adrena_ready",
+      "source_rule": "相手に殴られた自軍重要ポケモン（特にドラパルトex）を優先して移動元にする",
+      "target_rule": "同上（詰め優先）",
+      "effect": "転送＝自陣回復。相手の2パン計算を崩す"
+    },
+    {
+      "id": "bench_snipe",
+      "consistency": "2/3(弱)",
+      "sources": ["b_r2", "b_r1"],
+      "trigger_predicate": "any(remaining_hp(m) <= 30 for m in opp_field[1:]) and adrena_ready",
+      "source_rule": "同上",
+      "target_rule": "相手ベンチの低HPシステムポケモン",
+      "effect": "展開遅延＋後続のサイド計算有利。confidence低: 採用は探索プライアのみ推奨"
+    }
+  ],
+  "utility_rules": [
+    {"card_id": 343, "card": "シェイミ", "consistency": "2/2", "sources": ["c_r1", "c_r2"],
+     "use_when": "進化ライン設営期にベンチ保護を確立したい", "avoid_when": "シェイミ自身が狩られやすい盤面",
+     "note": "はなのカーテンはルール持ちを守らない。ドラパルトexはテラスタルで自衛"},
+    {"card_id": 1231, "card": "ヒカリ", "consistency": "2/2", "sources": ["c_r1", "c_r2"],
+     "use_when": "進化ラインを一括で揃えたい（1枚で3枚サーチ）", "avoid_when": "ラインが手札に揃済み",
+     "note": "リーリエとのサポート権競合を毎ターン判断"},
+    {"card_id": 1213, "card": "ジャッジマン", "consistency": "2/2", "sources": ["c_r1", "c_r2"],
+     "use_when": "自分の手札事故の再抽選 or 相手の手札が強い読み", "avoid_when": "自分の手札に重要パーツ",
+     "note": "リーリエ（自分だけ6-8枚）と使い分け。妨害を兼ねるのはこちら"},
+    {"card_id": 1260, "card": "危ない廃墟", "consistency": "2/2", "sources": ["c_r1", "c_r2"],
+     "use_when": "マシマシラの弾を作る（ruins_munkidori_engine起点）", "avoid_when": "相手が非悪たね大量展開でこちらより得をする形",
+     "note": "両刃: 自分の超/竜たねにも乗るがそれが弾になる。キチキギスex(悪)は免除"},
+    {"card_id": 1080, "card": "アンフェアスタンプ", "consistency": "2/2", "sources": ["c_r1", "c_r2"],
+     "use_when": "自分のポケモンがきぜつした返しの番（使用条件）で手札差5vs2をつける", "avoid_when": "手札に重要パーツ多数（全て山札に戻る）",
+     "note": "きぜつトリガーはキチキギスex(さかてにとる)と同じ番に重なる"}
+  ],
+  "loss_patterns": [
+    {"id": "aggro_prize_race", "consistency": "3/3", "sources": ["d_r1", "d_r2", "d_r3"],
+     "situation": "高速アグロにセットアップ前のexを狩られサイドレース負け",
+     "cause": "2進化依存＋進化待ち＋ex5枚の2枚取りリスク",
+     "mitigation": "完成前ドラパルトexはベンチ待機（テラスタル）・アメ加速・序盤は非ルール壁",
+     "monitor_quantity": "own_ex_exposed = int(own_field[0].id in (121,140,1071)) * int(turn <= 4)"},
+    {"id": "energy_drought", "consistency": "2/3", "sources": ["d_r1", "d_r2"],
+     "situation": "エネ破壊・多エネ要求にリソース負け",
+     "cause": "基本エネ9枚・加速はアカマツのみ",
+     "mitigation": "夜のタンカ回収・悪エネはマシマシラ優先・アカマツを毎ターン絡める",
+     "monitor_quantity": "total_energy_on_field = sum(len(m.energies) for m in own_field)"},
+    {"id": "item_supporter_lock", "consistency": "2/3", "sources": ["d_r1", "d_r3"],
+     "situation": "グッズ/サポートロックで展開停止",
+     "cause": "展開がグッズ（ポフィン/ハイボ/アメ）とサポートに強依存",
+     "mitigation": "自分のスボミーで相手も縛る・ていさつしれいで細く繋ぐ",
+     "monitor_quantity": "drakloak_count = count(m.id==120 for m in own_field)"},
+    {"id": "counter_removal_meta", "consistency": "2/3", "sources": ["d_r1", "d_r3"],
+     "situation": "ダメカン回収・ベンチ保護でばら撒き軸が無効化",
+     "cause": "ファントムダイブ+アドレナブレインの単一軸依存",
+     "mitigation": "バトル場集中のせ替え・サイコトリップこんらん・ボスで保護外を引き出す",
+     "monitor_quantity": "opp_active_counters = dmg_counters(opp_field[0])"}
+  ],
+  "reward_terms": {
+    "target_module": "src/ptcg_rl/soft_distill_v3/oracle_reward.py",
+    "integration": "oracle_phi_total の第3項として Φ_combo を追加（PBRS形式・方策不変）。ゼロサム性維持のため相手側同型との差分を取る",
+    "formula": "Φ_total = Φ_lethal + w2·Φ_dmg + w3·(Φ_combo(me) − Φ_combo(opp)),  w3 ≈ 0.03-0.05",
+    "phi_combo_terms": [
+      {"name": "phantom_dive_ready", "consistency": "3/3", "sources": ["e_r1", "e_r2", "e_r3"],
+       "weight": 0.4, "def": "I[count(m.id==121 and energy_count(m,2)>=1 and energy_count(m,5)>=1) >= 1]",
+       "phase": "全局面", "rationale": "主砲の即応度。LLM(r1)はコスト炎+超を正確にグラウンディング"},
+      {"name": "munkidori_armed", "consistency": "2/3", "sources": ["e_r1", "e_r2"],
+       "weight": 0.3, "def": "I[any(m.id==112 and energy_count(m,7)>=1) and own_total_counters >= 1]",
+       "phase": "全局面", "rationale": "特性起動条件＋弾の存在。弾なしのreadyは価値半減のため合成条件"},
+      {"name": "ruins_active_early", "consistency": "1/3 (§2エンジン3/3が支持)", "sources": ["e_r1", "b_r1", "b_r2", "b_r3"],
+       "weight": 0.2, "def": "I[stadium_id == 1260] · I[turn <= 6]",
+       "phase": "序盤", "rationale": "弾供給エンジンの稼働。終盤は自傷リスク側が勝つため減衰"},
+      {"name": "shaymin_early", "consistency": "2/3", "sources": ["e_r1", "e_r3"],
+       "weight": 0.1, "def": "I[any(m.id==343 for m in own_field[1:])] · I[turn <= 4]",
+       "phase": "序盤", "rationale": "設営期の非ルールベンチ保護"}
+    ],
+    "already_implemented": [
+      {"name": "opp_total_damage_counters", "consistency": "3/3", "sources": ["e_r1", "e_r2", "e_r3"],
+       "note": "Σ_opp pv·q² 型のΦ_dmg（commit f0d1efb）と同型。LLMが独立提案＝既存ダメカン経済オラクルの外部裏付け。二重計上しない"}
+    ],
+    "search_prior_hooks": [
+      "adrena_brain_policy.finisher_shift の trigger_predicate 成立時、特性使用アクションにプライアボーナス",
+      "phantom_dive_ready==0 のとき、エネ手張り/アカマツ系アクションにボーナス",
+      "stadium張り替え候補で監視塔は自分のニャースex特性を消す点を減点（llm_missed_facts参照）"
+    ]
+  },
+  "excluded": [
+    {"source": "b_r3#3,#4", "claim": "ファントムダイブで置いたダメカンをアドレナブレインの移動元にする",
+     "reason": "特性テキスト違反: アドレナブレイン(112)の移動元は自分の場のポケモン1匹のみ（JP_Card_Data.csv照合）"},
+    {"source": "c_r3全体", "claim": "(全フィールドが文字列'card')",
+     "reason": "縮退出力。長さ切断→思考OFFフォールバックで発生。guided JSONは内容品質を保証しない"},
+    {"source": "d_r1#1.mitigation", "claim": "['pattern_name','situation','cause']",
+     "reason": "スキーマフィールド名の縮退出力（当該フィールドのみ無効）"},
+    {"source": "e_r3#5", "claim": "相手の場のスボミー数をmaximize（特性でグッズ封じ）",
+     "reason": "自分で制御不能な量＋グッズ封じはワザ『むずむずかふん』でありスボミーに特性は存在しない"},
+    {"source": "a_r1#5.step2", "claim": "ドラパルトexをバトルに出しテラスタルで無敵化",
+     "reason": "テラスタルは『ベンチにいるかぎり』の保護。バトル場では無効（ライン自体は訂正のうえ採用）"},
+    {"source": "a_r3#3", "claim": "クルーエルアローに悪エネ3枚が必要",
+     "reason": "コストは無色3。悪エネ指定なし（ライン自体1/3で不採用）"}
+  ],
+  "llm_missed_facts": [
+    {"fact": "ロケット団の監視塔(1256)は『おたがいの場の【無】ポケモン』の特性を消すため、自分のニャースex(1071・無)のおくのてキャッチも無効化される",
+     "evidence": "JP_Card_Data.csv id1256/id1071（決定的・全15ラン言及なし）",
+     "action": "スタジアム選択・ニャースex展開順序の知識はLLM由来ではなくルールベースで注入すること"}
+  ]
+}

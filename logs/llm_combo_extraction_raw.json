@@ -1,0 +1,1014 @@
+{
+ "runs": {
+  "a_combo_lines_r3": {
+   "question": "a_combo_lines",
+   "rep": 3,
+   "ok": true,
+   "json": {
+    "combo_lines": [
+     {
+      "name": "マシマシラ悪タッチKO",
+      "priority": 1,
+      "key_cards": [
+       "マシマシラ",
+       "危ない廃墟",
+       "ドラメシヤ",
+       "基本【悪】エネルギー"
+      ],
+      "steps": [
+       "T1:廃墟設置後、非悪たねポケモンをベンチに出してダメカン2個積む。",
+       "T2:マシマシラに悪エネを付け特性で相手アクティブへ移し替えてKO。"
+      ],
+      "requirements": [
+       "廃墟とマシマシラ、悪エネの確保。",
+       "たねポケモンが倒れないこと。"
+      ],
+      "frequency": "頻繁"
+     },
+     {
+      "name": "ドラパルトexファントムダイブ",
+      "priority": 2,
+      "key_cards": [
+       "ドラパルトex",
+       "基本【炎】エネルギー",
+       "基本【超】エネルギー"
+      ],
+      "steps": [
+       "T1:ドラメシヤを出しふしぎなアメでドラパルトexに進化。",
+       "T2:炎超エネを付けファントムダイブで200ダメージとベンチ6ダメカン。"
+      ],
+      "requirements": [
+       "炎・超エネ各1枚の確保。",
+       "進化ターン待ち。"
+      ],
+      "frequency": "時々"
+     },
+     {
+      "name": "キチキギスexクルーエルアロー",
+      "priority": 3,
+      "key_cards": [
+       "キチキギスex",
+       "基本【悪】エネルギー"
+      ],
+      "steps": [
+       "前ターン倒れ発生で特性で3枚引く。",
+       "悪エネを付けクルーエルアローで100ダメージを直撃。"
+      ],
+      "requirements": [
+       "前ターン倒れ発生。",
+       "悪エネ3枚の確保。"
+      ],
+      "frequency": "稀"
+     },
+     {
+      "name": "ドラパルトexテラスタル耐久",
+      "priority": 4,
+      "key_cards": [
+       "ドラパルトex",
+       "マシマシラ",
+       "危ない廃墟"
+      ],
+      "steps": [
+       "T1:ドラパルトexをベンチに配置しテラスタルで無傷維持。",
+       "T2以降:マシマシラでダメカン移し替えながら相手アクティブを削り倒す。"
+      ],
+      "requirements": [
+       "ドラパルトexのベンチ配置。",
+       "マシマシラ特性の継続使用。"
+      ],
+      "frequency": "時々"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2150,
+     "completion_tokens": 6897,
+     "cached_tokens": 0,
+     "latency_s": 329.98
+    }
+   ]
+  },
+  "a_combo_lines_r2": {
+   "question": "a_combo_lines",
+   "rep": 2,
+   "ok": true,
+   "json": {
+    "combo_lines": [
+     {
+      "name": "ファントムダイブ一撃",
+      "priority": 1,
+      "key_cards": [
+       "ドラパルトex",
+       "基本【炎】エネルギー",
+       "基本【超】エネルギー",
+       "ボスの指令"
+      ],
+      "steps": [
+       "T1進化準備。",
+       "T2エネルギーセットとテラスタル発動。",
+       "T3ファントムダイブで200ダメとダメカン散布。",
+       "T4ボスの指令でバトル交代。"
+      ],
+      "requirements": [
+       "ドラパルトexの進化と炎・超エネルギー2枚の確保。"
+      ],
+      "frequency": "頻繁"
+     },
+     {
+      "name": "悪タッチと廃墟の連打",
+      "priority": 2,
+      "key_cards": [
+       "マシマシラ",
+       "基本【悪】エネルギー",
+       "危ない廃墟",
+       "ボスの指令"
+      ],
+      "steps": [
+       "T1廃墟セット。",
+       "T2悪エネルギーで特性発動。",
+       "T3ダメカン移動で弱体化。",
+       "T4ボスの指令できぜつ誘発。"
+      ],
+      "requirements": [
+       "悪エネルギーのセットとスタジアム展開。"
+      ],
+      "frequency": "頻繁"
+     },
+     {
+      "name": "リーリエとヒカリの高速展開",
+      "priority": 3,
+      "key_cards": [
+       "リーリエの決心",
+       "ヒカリ",
+       "ふしぎなアメ",
+       "ドラメシヤ"
+      ],
+      "steps": [
+       "T1リーリエで手札を切りドロー。",
+       "T2ヒカリで進化ライン検索。",
+       "T3ふしぎなアメで進化を飛ばし展開。"
+      ],
+      "requirements": [
+       "サポートの引きと山札への進化ポケモン存在。"
+      ],
+      "frequency": "頻繁"
+     },
+     {
+      "name": "ニャースexとジャッジマンのドロー",
+      "priority": 4,
+      "key_cards": [
+       "ニャースex",
+       "ジャッジマン",
+       "アンフェアスタンプ",
+       "ボスの指令"
+      ],
+      "steps": [
+       "T1ニャースexをベンチ出し特性発動。",
+       "T2きぜつ後ジャッジマンで手札を切りドロー。",
+       "T3手札補充で反撃。"
+      ],
+      "requirements": [
+       "ニャースexの展開と相手のきぜつ誘発。"
+      ],
+      "frequency": "時々"
+     },
+     {
+      "name": "シェイミとテラスタルの完全防御",
+      "priority": 5,
+      "key_cards": [
+       "シェイミ",
+       "ドラパルトex",
+       "ポケパッド",
+       "夜のタンカ"
+      ],
+      "steps": [
+       "T1シェイミをベンチ配置。",
+       "T2テラスタルと相殺しベンチを無敵化。",
+       "T3安全にエネルギーやサポートをセット。"
+      ],
+      "requirements": [
+       "シェイミの生存とドラパルトexのベンチ配置。"
+      ],
+      "frequency": "稀"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2150,
+     "completion_tokens": 7653,
+     "cached_tokens": 0,
+     "latency_s": 367.34
+    }
+   ]
+  },
+  "b_adrena_brain_r2": {
+   "question": "b_adrena_brain",
+   "rep": 2,
+   "ok": true,
+   "json": {
+    "adrena_brain_patterns": [
+     {
+      "pattern_name": "相手のバトルポケモンを倒す",
+      "trigger_condition": "相手のバトルポケモンが残り1〜3ダメージ。自陣に3個以上のダメカンがある。",
+      "source_choice": "相手の攻撃や危ない廃墟で3個以上のダメカンがある自陣ポケモン。",
+      "target_choice": "相手のバトルポケモン。",
+      "expected_effect": "追加コストなしで確実に倒し、サイドを奪う。"
+     },
+     {
+      "pattern_name": "相手のベンチを削る",
+      "trigger_condition": "相手のベンチポケモンが残り1〜3ダメージ。自陣に余分なダメカンがある。",
+      "source_choice": "相手の攻撃や危ない廃墟でダメカンが乗った自陣ポケモン。",
+      "target_choice": "相手のベンチポケモン（HP低い順）。",
+      "expected_effect": "ベンチを削り、相手の展開を遅延させサイドを奪う。"
+     },
+     {
+      "pattern_name": "自陣のダメージ除去",
+      "trigger_condition": "自陣の重要ポケモンが3ダメージ以下負傷している。",
+      "source_choice": "負傷している自陣ポケモン自身。",
+      "target_choice": "相手のバトルポケモンまたはベンチポケモン。",
+      "expected_effect": "自陣のダメカンを取り除き、生存率を高める。"
+     },
+     {
+      "pattern_name": "相手の攻撃ダメージ転嫁",
+      "trigger_condition": "相手の攻撃で自陣が3ダメージ以上負傷している。",
+      "source_choice": "負傷している自陣ポケモン。ファントムダイブは相手ベンチ用。",
+      "target_choice": "相手の残りHPが3以下のポケモン。",
+      "expected_effect": "自陣の負傷を軽減しつつ、相手のポケモンを倒す。"
+     },
+     {
+      "pattern_name": "危ない廃墟との連携",
+      "trigger_condition": "危ない廃墟設置後、自陣のたねポケモンに2個のダメカンが乗っている。",
+      "source_choice": "廃墟でダメカン2個のったたねポケモン。",
+      "target_choice": "相手の残り2ダメージ以下のポケモン。",
+      "expected_effect": "廃墟のダメージを転嫁し、相手の展開を妨害する。"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2199,
+     "completion_tokens": 7166,
+     "cached_tokens": 0,
+     "latency_s": 343.93
+    }
+   ]
+  },
+  "b_adrena_brain_r3": {
+   "question": "b_adrena_brain",
+   "rep": 3,
+   "ok": true,
+   "json": {
+    "adrena_brain_patterns": [
+     {
+      "pattern_name": "ファントムダイブ連携でバトル倒し",
+      "trigger_condition": "相手バトルHP100以下、ドラパルトexがファントムダイブ使用後",
+      "source_choice": "ベンチのドラパルトexやたねポケモンのダメカン3個",
+      "target_choice": "相手バトルポケモン",
+      "expected_effect": "ベンチ攻撃のダメカンで直接バトルポケモンを倒す"
+     },
+     {
+      "pattern_name": "危ない廃墟連携の早期ダメカン移動",
+      "trigger_condition": "危ない廃墟設置中、自分のたねポケモンにダメカン2個",
+      "source_choice": "危ない廃墟でついたダメカン2個",
+      "target_choice": "相手バトルまたはベンチの低HPポケモン",
+      "expected_effect": "エネルギー不要で早期に削り、倒す準備をする"
+     },
+     {
+      "pattern_name": "ベンチ除去でex2枚取り設定",
+      "trigger_condition": "相手ベンチにHP60以下ポケモン、自分のサイド6枚",
+      "source_choice": "ファントムダイブで置いたダメカン3個",
+      "target_choice": "相手ベンチの低HPポケモン",
+      "expected_effect": "ベンチを倒し、ex倒し時の2枚取りを確定させる"
+     },
+     {
+      "pattern_name": "次ターン確殺へのダメカン預け",
+      "trigger_condition": "相手バトルHPがドラパルトexの攻撃で倒せない場合",
+      "source_choice": "ファントムダイブで置いたダメカン3個",
+      "target_choice": "相手バトルポケモン",
+      "expected_effect": "次ターンドラパルトexの攻撃で確実に倒せる"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2199,
+     "completion_tokens": 4134,
+     "cached_tokens": 0,
+     "latency_s": 198.15
+    }
+   ]
+  },
+  "b_adrena_brain_r1": {
+   "question": "b_adrena_brain",
+   "rep": 1,
+   "ok": true,
+   "json": {
+    "adrena_brain_patterns": [
+     {
+      "pattern_name": "即KO奪取",
+      "trigger_condition": "相手バトルHP30以下。自軍ダメカン3個以上。サイドが接戦。",
+      "source_choice": "危ない廃墟で積んだたねポケモンやダメージ受けた自軍ポケモン。",
+      "target_choice": "相手バトルポケモン。",
+      "expected_effect": "3個移動で即倒し、サイド差を縮める。"
+     },
+     {
+      "pattern_name": "次ターン確倒への布石",
+      "trigger_condition": "今ターンKO不可。相手次ターンバトル変更予想。サイドが詰まっている。",
+      "source_choice": "自軍ドラパルトexやベンチポケモンの余剰ダメカン。",
+      "target_choice": "相手バトルポケモン。",
+      "expected_effect": "HPを削り、次ターンファントムダイブで確倒へつなぐ。"
+     },
+     {
+      "pattern_name": "危ない廃墟連動",
+      "trigger_condition": "廃墟設置中。ベンチたねに2個ずつダメカン。サイドが有利または互角。",
+      "source_choice": "廃墟効果でダメカン積んだ自軍たねポケモン。",
+      "target_choice": "相手バトルまたはベンチポケモン。",
+      "expected_effect": "無コストで3個移動。相手盤面を圧迫し倒しやすくする。"
+     },
+     {
+      "pattern_name": "ボスの指令連携",
+      "trigger_condition": "ボスの指令使用後。相手バトルHPが30以下。サイドが接戦。",
+      "source_choice": "自軍ポケモンのダメカン（廃墟や被ダメージ分）。",
+      "target_choice": "指令で出してきた相手バトルポケモン。",
+      "expected_effect": "追加ダメージで即倒しを狙い、サイドレースを有利に進める。"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2199,
+     "completion_tokens": 4997,
+     "cached_tokens": 0,
+     "latency_s": 240.26
+    }
+   ]
+  },
+  "a_combo_lines_r1": {
+   "question": "a_combo_lines",
+   "rep": 1,
+   "ok": true,
+   "json": {
+    "combo_lines": [
+     {
+      "name": "マシマシラ悪タッチKO",
+      "priority": 1,
+      "key_cards": [
+       "マシマシラ",
+       "危ない廃墟",
+       "基本【悪】エネルギー"
+      ],
+      "steps": [
+       "1ターン目: 廃墟を敷き自ポケモンにダメカンを蓄積。",
+       "2ターン目: マシマシラで相手バトルへ移動し気絶。"
+      ],
+      "requirements": [
+       "マシマシラと悪エネルギー、廃墟の展開が必要。"
+      ],
+      "frequency": "頻繁"
+     },
+     {
+      "name": "ドラパルトexファントムダイブ",
+      "priority": 2,
+      "key_cards": [
+       "ドラパルトex",
+       "基本【炎】エネルギー",
+       "基本【超】エネルギー"
+      ],
+      "steps": [
+       "1ターン目: ドラパルトexをバトルに出しエネルギーをセット。",
+       "2ターン目: ファントムダイブで200ダメージとベンチ6ダメカンを付与。"
+      ],
+      "requirements": [
+       "ドラパルトexの進化と炎超エネルギーの確保。"
+      ],
+      "frequency": "頻繁"
+     },
+     {
+      "name": "リーリエとヒカリの高速展開",
+      "priority": 3,
+      "key_cards": [
+       "リーリエの決心",
+       "ヒカリ",
+       "なかよしポフィン"
+      ],
+      "steps": [
+       "1ターン目: リーリエで手札を刷新し山札を切る。",
+       "2ターン目: ヒカリとポフィンでドラパルト系をベンチに展開。"
+      ],
+      "requirements": [
+       "サポートの引きと山札のドラパルト系確保。"
+      ],
+      "frequency": "頻繁"
+     },
+     {
+      "name": "ボスの指令とダメカン誘導",
+      "priority": 4,
+      "key_cards": [
+       "ボスの指令",
+       "危ない廃墟",
+       "マシマシラ"
+      ],
+      "steps": [
+       "1ターン目: 廃墟でダメカンを蓄えボスの指令を準備。",
+       "2ターン目: 相手厚ポケモンをバトルに出しマシマシラで移動。"
+      ],
+      "requirements": [
+       "ボスの指令の確保と相手ベンチの厚み。"
+      ],
+      "frequency": "時々"
+     },
+     {
+      "name": "シェイミとテラスタルの併用",
+      "priority": 5,
+      "key_cards": [
+       "シェイミ",
+       "ドラパルトex",
+       "リーリエの決心"
+      ],
+      "steps": [
+       "1ターン目: シェイミをベンチに出し花のカーテンを発動。",
+       "2ターン目: ドラパルトexをバトルに出しテラスタルで無敵化。"
+      ],
+      "requirements": [
+       "シェイミの展開とテラスタル発動条件。"
+      ],
+      "frequency": "稀"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2150,
+     "completion_tokens": 6532,
+     "cached_tokens": 0,
+     "latency_s": 313.62
+    }
+   ]
+  },
+  "c_utility_timing_r2": {
+   "question": "c_utility_timing",
+   "rep": 2,
+   "ok": true,
+   "json": {
+    "utility_rules": [
+     {
+      "card": "シェイミ",
+      "use_when": [
+       "ドラパルトexや進化元をベンチに配置し、安全にセットアップする時。"
+      ],
+      "avoid_when": [
+       "相手のアタックがベンチ無効化系の場合や、シェイミ自身を倒されるリスクが高い時。"
+      ],
+      "note": "ドラパルトexのテラスタル特性と併用し、完全なベンチ保護を構築する。"
+     },
+     {
+      "card": "ヒカリ",
+      "use_when": [
+       "ドラメシヤ・ドロンチ・ドラパルトexをセットで手札に揃えたい時。"
+      ],
+      "avoid_when": [
+       "手札に既に進化系が揃っている時や、山札が残り少ない時。"
+      ],
+      "note": "ドラパルトexへの高速進化を可能にし、初動の安定性を確保する。"
+     },
+     {
+      "card": "ジャッジマン",
+      "use_when": [
+       "手札がゴミカードで埋まり、山札から必要なカードを再抽選したい時。"
+      ],
+      "avoid_when": [
+       "手札に重要なサポートやエネルギーが揃っている時。"
+      ],
+      "note": "リーリエの決心と使い分け、手札整理と抽選回復を同時に行う。"
+     },
+     {
+      "card": "危ない廃墟",
+      "use_when": [
+       "マシマシラでダメカンを転送し、相手のポケモンにダメージを蓄積させたい時。"
+      ],
+      "avoid_when": [
+       "相手のスタジアム破壊ワザや、ベンチポケモンを倒す戦略が確定している時。"
+      ],
+      "note": "ベンチたねにダメカンを付与し、マシマシラで転送してファントムダイブを準備する。"
+     },
+     {
+      "card": "アンフェアスタンプ",
+      "use_when": [
+       "前のターンにポケモンがきぜつし、手札整理と優位な抽選を行いたい時。"
+      ],
+      "avoid_when": [
+       "条件を満たさない時や、手札に重要なカードが既に揃っている時。"
+      ],
+      "note": "ACE SPECのため1試合1回。きぜつ後の手札刷新と相手の抽選制限に使用する。"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2148,
+     "completion_tokens": 4127,
+     "cached_tokens": 0,
+     "latency_s": 196.74
+    }
+   ]
+  },
+  "c_utility_timing_r3": {
+   "question": "c_utility_timing",
+   "rep": 3,
+   "ok": true,
+   "json": {
+    "utility_rules": [
+     {
+      "card": "シェイミ",
+      "use_when": [
+       "card"
+      ],
+      "avoid_when": [
+       "card"
+      ],
+      "note": "card"
+     },
+     {
+      "card": "ヒカリ",
+      "use_when": [
+       "card"
+      ],
+      "avoid_when": [
+       "card"
+      ],
+      "note": "card"
+     },
+     {
+      "card": "ジャッジマン",
+      "use_when": [
+       "card"
+      ],
+      "avoid_when": [
+       "card"
+      ],
+      "note": "card"
+     },
+     {
+      "card": "危ない廃墟",
+      "use_when": [
+       "card"
+      ],
+      "avoid_when": [
+       "card"
+      ],
+      "note": "card"
+     },
+     {
+      "card": "アンフェアスタンプ",
+      "use_when": [
+       "card"
+      ],
+      "avoid_when": [
+       "card"
+      ],
+      "note": "card"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2148,
+     "completion_tokens": 4557,
+     "cached_tokens": 0,
+     "latency_s": 218.11
+    }
+   ]
+  },
+  "d_loss_patterns_r1": {
+   "question": "d_loss_patterns",
+   "rep": 1,
+   "ok": true,
+   "json": {
+    "loss_patterns": [
+     {
+      "pattern_name": "早期展開妨害",
+      "situation": "相手の高速アタッカーやグッズロックでセットアップが遅れる。",
+      "cause": "エネルギー加速が弱く、進化とエネルギー装着に2ターン必要。",
+      "mitigation": [
+       "pattern_name",
+       "situation",
+       "cause"
+      ]
+     },
+     {
+      "pattern_name": "エネルギー不足",
+      "situation": "基本エネルギー9枚でマシマシラへの【悪】装着が遅れ特性が止まる。",
+      "cause": "エネルギー検索がアカマツのみで早期確保が不安定。",
+      "mitigation": [
+       "夜のタンカでトラッシュから回収し、アカマツを優先使用する。"
+      ]
+     },
+     {
+      "pattern_name": "ベンチ消し・ダメカン除去",
+      "situation": "相手がベンチを消したりダメカンを除去して連動を断つ。",
+      "cause": "ファントムダイブのダメカンとマシマシラの特性が連動する構造。",
+      "mitigation": [
+       "シェイミでベンチを保護し、ボスの指令で相手のアタッカーを切り替える。"
+      ]
+     },
+     {
+      "pattern_name": "グッズロック",
+      "situation": "相手のスボミーでポフィンやパッドなどのグッズが使えなくなる。",
+      "cause": "一貫性と進化がグッズに大きく依存している。",
+      "mitigation": [
+       "自軍スボミーを早期に出して反制し、サポート中心の展開に切り替える。"
+      ]
+     },
+     {
+      "pattern_name": "高速ex狩り",
+      "situation": "相手の高火力アタッカーがセットアップ前のドラパルトexを倒す。",
+      "cause": "進化後1ターン目に攻撃できず、隙がある。",
+      "mitigation": [
+       "キチキギスexを備え付けにし、ボスの指令で回避しながらターンを稼ぐ。"
+      ]
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2115,
+     "completion_tokens": 5108,
+     "cached_tokens": 0,
+     "latency_s": 245.43
+    }
+   ]
+  },
+  "d_loss_patterns_r3": {
+   "question": "d_loss_patterns",
+   "rep": 3,
+   "ok": true,
+   "json": {
+    "loss_patterns": [
+     {
+      "pattern_name": "早押しexキル",
+      "situation": "相手のexが早期に倒れ、賞品を先に取られる展開",
+      "cause": "ドラパルトexの賞品2枚とセットアップの遅さが賞品レースで不利",
+      "mitigation": [
+       "ドラパルトexをベンチに隠し、マシマシラやシェイミで圧力をかける"
+      ]
+     },
+     {
+      "pattern_name": "ダメカン除去・回復",
+      "situation": "相手の効果でダメカンが除去され、ダメージが蓄積されない展開",
+      "cause": "ファントムダイブとマシマシラの連動がダメカン依存で代替ダメージ源が不足",
+      "mitigation": [
+       "マシマシラでダメカンを集中させ、サイコトリップでこんらんを仕掛ける"
+      ]
+     },
+     {
+      "pattern_name": "サポート封じ・手札破壊",
+      "situation": "相手の効果でサポート使用が制限され、セットアップが停滞する展開",
+      "cause": "リーリエの決心やアカマツへの依存度高く、代替サーチ手段が限定的",
+      "mitigation": [
+       "夜のタンカやハイパーボールで補充し、アンフェアスタンプで盤面をリセット"
+      ]
+     },
+     {
+      "pattern_name": "ベンチ保護・広域無効",
+      "situation": "相手の特性やスタジアムでベンチダメージやダメカン移動が妨害される展開",
+      "cause": "ファントムダイブの広域ダメカンとマシマシラ移動が単一軸であり柔軟性が低い",
+      "mitigation": [
+       "ボスの指令で入れ替えを強要し、直撃ダメージやこんらん転換で突破口を作る"
+      ]
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2115,
+     "completion_tokens": 4449,
+     "cached_tokens": 0,
+     "latency_s": 211.99
+    }
+   ]
+  },
+  "d_loss_patterns_r2": {
+   "question": "d_loss_patterns",
+   "rep": 2,
+   "ok": true,
+   "json": {
+    "loss_patterns": [
+     {
+      "pattern_name": "初期展開の遅れ",
+      "situation": "相手ファストアタッカーがドラパルトex完成前にキズツキ",
+      "cause": "2進化依存と基本エネルギー9枚の少なさ",
+      "mitigation": [
+       "ドラメシヤ早期配置とふしぎなアメで進化を急ぐ"
+      ]
+     },
+     {
+      "pattern_name": "テラスタル無効化",
+      "situation": "特性やスタジアムでワザ外ダメージを与えられる相手",
+      "cause": "テラスタルはワザダメージのみ無効",
+      "mitigation": [
+       "シェイミのはなのカーテンで補完しexを隠す"
+      ]
+     },
+     {
+      "pattern_name": "エネルギー枯渇",
+      "situation": "エネ除去や多エネ要求ポケモンにリソースで劣る",
+      "cause": "基本エネ9枚とエネルギー回収の少なさ",
+      "mitigation": [
+       "夜のタンカで回収しマシマシラに悪エネを優先"
+      ]
+     },
+     {
+      "pattern_name": "ダメカン操作の失敗",
+      "situation": "相手ボスの指令でターゲットが入れ替わる",
+      "cause": "マシマシラは1ターンに3個までしか移動できない",
+      "mitigation": [
+       "ボスの指令で対象をバトルに固定する"
+      ]
+     },
+     {
+      "pattern_name": "ex集中による賞品負け",
+      "situation": "ドラパルトexが早期にキズツキ賞品を2枚失う",
+      "cause": "ex5枚搭載とテラスタル解除時の脆さ",
+      "mitigation": [
+       "完成前はベンチに置かずキチキギスexで牽制"
+      ]
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2115,
+     "completion_tokens": 6129,
+     "cached_tokens": 0,
+     "latency_s": 295.37
+    }
+   ]
+  },
+  "c_utility_timing_r1": {
+   "question": "c_utility_timing",
+   "rep": 1,
+   "ok": true,
+   "json": {
+    "utility_rules": [
+     {
+      "card": "シェイミ",
+      "use_when": [
+       "ドラパルトexがベンチにいる間、テラスタル特性を補完して完全無敵にする時",
+       "ドラパルトexをバトルに出す直前、またはベンチに戻す際に安全確保したい時"
+      ],
+      "avoid_when": [
+       "ドラパルトexが既にバトルに出ている時",
+       "シェイミ自身が倒されるリスクが高い時"
+      ],
+      "note": "テラスタルと併用でドラパルトexはほぼ無敵。ただしシェイミが倒れると無効化されるため、ドラパルトexの生存と両立させる配置が重要。"
+     },
+     {
+      "card": "ヒカリ",
+      "use_when": [
+       "手札が枯渇し、ドラメシヤ・ドロンチ・ドラパルトexのいずれかを山札から直接手札に加える必要がある時",
+       "デッキの構成バランスを回復させたい時"
+      ],
+      "avoid_when": [
+       "手札に十分なポケモンやグッズがある時",
+       "山札の残り枚数が少なく、必要なポケモンが引けないリスクがある時"
+      ],
+      "note": "ドラパルトexデッキの核心。進化チェーンを素早く手札に確保し、次のターンにドラパルトexを戦わせるための準備として必須。"
+     },
+     {
+      "card": "ジャッジマン",
+      "use_when": [
+       "手札が詰まり、ドラパルトexや必要なグッズが引けない時",
+       "相手の手札を削り、相手の展開を遅らせる効果も期待できる時"
+      ],
+      "avoid_when": [
+       "手札に既にドラパルトexや重要なグッズがある時",
+       "山札が少なく、さらにカードを山札に戻すリスクが高い時"
+      ],
+      "note": "手札の刷新としてリーリエの決心と併用される。ただし、山札が少なくなると必要なカードが引けなくなるため、残枚数に注意。"
+     },
+     {
+      "card": "危ない廃墟",
+      "use_when": [
+       "マシマシラやドラパルトexがダメカンを持ち、それを相手のポケモンに移す前に、自分のベンチポケモンにダメカンを積みたい時",
+       "相手のベンチポケモンを弱体化させ、マシマシラの特性「アドレナブレイン」の効果を最大化したい時"
+      ],
+      "avoid_when": [
+       "自分のベンチに【悪】タイプのポケモンがいる時（効果を受けないため）",
+       "自分のポケモンが既にダメカンで弱体化している時"
+      ],
+      "note": "マシマシラの特性と相性抜群。自分のベンチポケモンにダメカンを積むことで、マシマシラがそれらを相手のポケモンに移し替えるための「弾」として機能。"
+     },
+     {
+      "card": "アンフェアスタンプ",
+      "use_when": [
+       "前の相手の番に自分のポケモンが倒れており、手札をすべて山札に戻しても、相手は2枚しか引けないため、手札の優位性を確立できる時",
+       "相手の手札を削り、相手の展開を遅らせたい時"
+      ],
+      "avoid_when": [
+       "前の相手の番に自分のポケモンが倒れていない時（使用不可）",
+       "手札に重要なカードがあり、それを山札に戻したくない時"
+      ],
+      "note": "ACE SPECのため、条件を満たさない場合は使えない。手札をすべて山札に戻すため、ドラパルトexや重要なグッズが手札にある場合は慎重に使用。"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "length",
+     "prompt_tokens": 2148,
+     "completion_tokens": 10240,
+     "cached_tokens": 0,
+     "latency_s": 491.09
+    },
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2150,
+     "completion_tokens": 801,
+     "cached_tokens": 0,
+     "latency_s": 40.18
+    }
+   ]
+  },
+  "e_reward_signals_r3": {
+   "question": "e_reward_signals",
+   "rep": 3,
+   "ok": true,
+   "json": {
+    "reward_proposals": [
+     {
+      "name": "ドラパルトex展開完了度",
+      "board_quantity": "自分の場にドラパルトexがいる数（0〜3）",
+      "direction": "maximize",
+      "phase": "序盤",
+      "rationale": "主軸展開がファントムダイブ使用と勝利直結する。"
+     },
+     {
+      "name": "相手ベンチ圧力",
+      "board_quantity": "相手のベンチポケモンにのっているダメカン合計数",
+      "direction": "maximize",
+      "phase": "中盤",
+      "rationale": "マシマシラで移動し、追加ダメージで即死を狙う。"
+     },
+     {
+      "name": "主軸エネルギー充足度",
+      "board_quantity": "自分のドラパルトexについたエネルギー合計数",
+      "direction": "maximize",
+      "phase": "序盤",
+      "rationale": "炎超2枚の確保がファントムダイブ使用の前提。"
+     },
+     {
+      "name": "ベンチ保護状態",
+      "board_quantity": "自分の場にシェイミがいる数（0/1）",
+      "direction": "maximize",
+      "phase": "序盤",
+      "rationale": "特性でベンチ保護し、安全に展開とエネルギー積載。"
+     },
+     {
+      "name": "相手アイテム封鎖",
+      "board_quantity": "相手の場にスボミーがいる数（0/1）",
+      "direction": "maximize",
+      "phase": "中盤",
+      "rationale": "特性でグッズ使用を封じ、相手の展開を妨害する。"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2186,
+     "completion_tokens": 3887,
+     "cached_tokens": 0,
+     "latency_s": 186.49
+    }
+   ]
+  },
+  "e_reward_signals_r1": {
+   "question": "e_reward_signals",
+   "rep": 1,
+   "ok": true,
+   "json": {
+    "reward_proposals": [
+     {
+      "name": "ドラパルトex攻撃準備数",
+      "board_quantity": "場にいて炎と超エネルギーが各1枚以上ついているドラパルトexの数",
+      "direction": "maximize",
+      "phase": "中盤",
+      "rationale": "ファントムダイブ発動でベンチダメカン大量配置の前提となる"
+     },
+     {
+      "name": "相手ベンチダメカン合計数",
+      "board_quantity": "相手のベンチ全ポケモンにつけられているダメカンの総数",
+      "direction": "maximize",
+      "phase": "中盤",
+      "rationale": "マシマシラやスタジアムと連携し相手ベンチを早期にきぜつさせる"
+     },
+     {
+      "name": "悪エネ付きマシマシラ数",
+      "board_quantity": "場にいて悪エネルギーが1枚以上ついているマシマシラの数",
+      "direction": "maximize",
+      "phase": "中盤",
+      "rationale": "特性発動でダメカンを移動・集中させ効率的な破壊を可能にする"
+     },
+     {
+      "name": "シェイミベンチ配置有無",
+      "board_quantity": "ベンチにいるシェイミの数（0または1）",
+      "direction": "maximize",
+      "phase": "序盤",
+      "rationale": "特性でベンチを攻撃ダメージから保護し安全な展開を担保する"
+     },
+     {
+      "name": "危ない廃墟設置有無",
+      "board_quantity": "場に設置されている「危ない廃墟」の数（0または1）",
+      "direction": "maximize",
+      "phase": "序盤",
+      "rationale": "悪以外たねポケモンをベンチに出すたびにダメカン2個付与する"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2186,
+     "completion_tokens": 4004,
+     "cached_tokens": 0,
+     "latency_s": 191.85
+    }
+   ]
+  },
+  "e_reward_signals_r2": {
+   "question": "e_reward_signals",
+   "rep": 2,
+   "ok": true,
+   "json": {
+    "reward_proposals": [
+     {
+      "name": "ドラパルトexのエネルギー付与数",
+      "board_quantity": "場のドラパルトexに付いている【炎】と【超】エネルギーの合計数",
+      "direction": "maximize",
+      "phase": "序盤",
+      "rationale": "ファントムダイブ発動条件を満たし、200ダメージとダメカン6個を早期に展開する。"
+     },
+     {
+      "name": "相手のダメカン合計数",
+      "board_quantity": "相手の場のポケモン全体にのっているダメカンの合計数",
+      "direction": "maximize",
+      "phase": "中盤",
+      "rationale": "マシマシラと危ない廃墟で圧迫し、相手のベンチ利用を阻害してexを倒しやすくする。"
+     },
+     {
+      "name": "悪エネルギー付きマシマシラ数",
+      "board_quantity": "場にいて【悪】エネルギーを1枚以上持っているマシマシラの数",
+      "direction": "maximize",
+      "phase": "序盤",
+      "rationale": "アドレナブレイン発動条件を満たし、ダメカンの移動で相手の展開を崩す。"
+     },
+     {
+      "name": "相手のベンチポケモン数",
+      "board_quantity": "相手のベンチにいるポケモンの合計数",
+      "direction": "minimize",
+      "phase": "中盤",
+      "rationale": "ボスの指令で強制的にバトルへ送り出し、ファントムダイブのダメカン6個で即倒しやすくする。"
+     },
+     {
+      "name": "自分のベンチポケモン数",
+      "board_quantity": "自分のベンチにいるポケモンの合計数",
+      "direction": "maximize",
+      "phase": "序盤",
+      "rationale": "テラスタルで無傷維持し、ボスの指令や相手の攻撃で交換する余地を確保する。"
+     }
+    ]
+   },
+   "attempts": [
+    {
+     "finish_reason": "stop",
+     "prompt_tokens": 2186,
+     "completion_tokens": 5773,
+     "cached_tokens": 0,
+     "latency_s": 268.8
+    }
+   ]
+  }
+ },
+ "stats": {
+  "runs_ok": 15,
+  "runs_total": 15,
+  "prompt_tokens": 34544,
+  "completion_tokens": 86454,
+  "cached_tokens": 0,
+  "length_cut_attempts": 1,
+  "wall_time_s_last_session": 268.8
+ }
+}
