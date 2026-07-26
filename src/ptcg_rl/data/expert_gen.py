@@ -51,14 +51,17 @@ def _chdir(path: Path):
         os.chdir(old)
 
 
-def load_rulebase(deck: str, instance: str = "a") -> tuple[list[int], Policy]:
+def load_rulebase(deck: str, instance: str = "a",
+                  rulebase_dir: str | None = None) -> tuple[list[int], Policy]:
     """decks/<deck>/rulebase の rule-base を (deck_ids, agent) で返す。
 
     instance: 一意なモジュール名サフィックス。ミラー戦で2インスタンスを
               独立させるために別の値（"a"/"b"）を渡す。
+    rulebase_dir: 教師ディレクトリの明示指定（例: decks/<deck>/rulebase_v2。
+                  省略時は従来どおり decks/<deck>/rulebase＝完全後方互換）。
     """
     sdk_adapter.load_sdk()  # `import cg` 解決（exec前に必須）
-    rb = _REPO / "decks" / deck / "rulebase"
+    rb = Path(rulebase_dir).resolve() if rulebase_dir else (_REPO / "decks" / deck / "rulebase")
     cands = sorted(rb.glob("rule_agent_*.py"))
     if not cands:
         raise FileNotFoundError(f"{rb}/rule_agent_*.py が見つかりません。")

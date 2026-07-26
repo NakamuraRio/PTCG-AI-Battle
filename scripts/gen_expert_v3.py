@@ -225,7 +225,7 @@ def _build_context(cfg: dict) -> dict:
     else:
         from ptcg_rl.eval.rule_based_opponents import load_all_opponents
 
-        deck_our, agent = load_rulebase(cfg["deck"], instance="a")
+        deck_our, agent = load_rulebase(cfg["deck"], instance="a", rulebase_dir=cfg.get("rulebase_dir"))
         opp_table = dict(load_all_opponents())
 
         def make_agent():
@@ -235,7 +235,7 @@ def _build_context(cfg: dict) -> dict:
         team = TEAM_NAME
 
     # 相手 = サンプル4種 + ミラー（独立モジュールインスタンス）
-    opp_table[MIRROR] = load_rulebase(cfg["deck"], instance="b")
+    opp_table[MIRROR] = load_rulebase(cfg["deck"], instance="b", rulebase_dir=cfg.get("rulebase_dir"))
     deck_fp = deck_fingerprint(tuple(sorted(deck_our)))
     opp_fps = {
         name: deck_fingerprint(tuple(sorted(d)))
@@ -298,6 +298,7 @@ def generate(
     workers: int = 1,
     policy: str | None = None,
     rank: str | None = None,
+    rulebase_dir: str | None = None,
     time_budget: float = 20.0,
     sims: int = 300,
     n_det: int = 1,
@@ -329,7 +330,7 @@ def generate(
         "policy": policy or f"decks/{deck}/models/mix_bc_v1.pt",
         "rank": rank or f"decks/{deck}/models/leaf_rank_v1.pt",
         "time_budget": time_budget, "sims": sims, "n_det": n_det,
-        "early_bc_turns": early_bc_turns,
+        "early_bc_turns": early_bc_turns, "rulebase_dir": rulebase_dir,
     }
     team = TEAM_TURNSEARCH if teacher == "turn-search" else TEAM_NAME
     opp_names = list(OPPONENT_NAMES) + [MIRROR]
@@ -511,6 +512,8 @@ def main() -> None:
     ap.add_argument("--out", default=None,
                     help="出力ディレクトリ（既定 data/human_replay/"
                          "<deck小文字>_rule または <deck小文字>_turnsearch）")
+    ap.add_argument("--rulebase-dir", default=None,
+                help="教師rule-baseのディレクトリ明示指定(例 decks/Dragapult/rulebase_v2)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--shard-size", type=int, default=20000)
     # --- turn-search 教師の構成（S1既定。replay_turn_search.py と同一） ---
@@ -541,6 +544,7 @@ def main() -> None:
         teacher=args.teacher, workers=args.workers,
         policy=args.policy, rank=args.rank, time_budget=args.time_budget,
         sims=args.sims, n_det=args.n_det, early_bc_turns=args.early_bc_turns,
+        rulebase_dir=args.rulebase_dir,
     )
 
 
