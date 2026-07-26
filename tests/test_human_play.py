@@ -181,3 +181,59 @@ def test_should_stop(cli):
         {"context": 0, "option": [{"type": 7}, {"type": 10}]}, stop)
     # その他contextは停止しない
     assert not cli._should_stop({"context": 7, "option": [{"type": 3}]}, stop)
+
+
+# ---------- start_pool ----------
+
+def _mon(cid, hp, mx, energies=()):
+    return {"id": cid, "hp": hp, "maxHp": mx, "energies": list(energies)}
+
+
+def _pool_obs(seat=0, munki_energy=(), own_dmg=False, opp_hp=100, turn=5):
+    me = {"active": [_mon(112, 110, 110, munki_energy)],
+          "bench": [_mon(119, 40 if own_dmg else 70, 70)],
+          "handCount": 3, "deckCount": 40, "prize": [None] * 6}
+    opp = {"active": [_mon(343, opp_hp, 80)], "bench": [],
+           "handCount": 4, "deckCount": 41, "prize": [None] * 6}
+    players = [me, opp] if seat == 0 else [opp, me]
+    return {"current": {"turn": turn, "yourIndex": seat, "players": players},
+            "select": {"option": [{}], "minCount": 1, "maxCount": 1},
+            "search_begin_input": "sbi"}
+
+
+def test_board_tags_adrena_ready():
+    from ptcg_rl.data.start_pool import board_tags
+    tags = board_tags(_pool_obs(munki_energy=[7], own_dmg=True, opp_hp=20), 0)
+    assert "munki_in_play" in tags and "munki_armed" in tags
+    assert "own_damage" in tags and "adrena_ready" in tags
+    assert "opp_low_hp" in tags
+    # 悪エネなし→armedにならない
+    tags2 = board_tags(_pool_obs(munki_energy=[5], own_dmg=True), 0)
+    assert "munki_in_play" in tags2 and "munki_armed" not in tags2
+    assert "adrena_ready" not in tags2
+
+
+def test_build_pool_layers_and_dedup(tmp_path):
+    import json
+    from ptcg_rl.data.start_pool import build_pool
+    mdir = tmp_path / "sess" / "game00"
+    mdir.mkdir(parents=True)
+    (mdir / "meta.json").write_text(json.dumps(
+        {"decks": {"player0": [1] * 60, "player1": [2] * 60}}))
+    rows = []
+    for i in range(8):
+        obs = _pool_obs(turn=2 + i)
+        rows.append({"i": i, "player": 0, "obs": obs, "source": "policy",
+                     "chosen": [0]})
+    rows.append(dict(rows[-1], i=8))  # 同一盤面（turn同じ）→ dedupされる
+    (mdir / "decisions.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in rows))
+    out = tmp_path / "pool.jsonl"
+    manifest = build_pool([tmp_path / "sess"], out, layers=4)
+    assert manifest["entries"] == 8 and manifest["duplicates_skipped"] == 1
+    entries = [json.loads(line) for line in out.open()]
+    layers = {e["layer"] for e in entries}
+    assert layers == {0, 1, 2, 3}
+    # remaining小（終局近い）ほど層番号が小さい
+    by_rem = sorted(entries, key=lambda e: e["remaining"])
+    assert by_rem[0]["layer"] == 0 and by_rem[-1]["layer"] == 3
