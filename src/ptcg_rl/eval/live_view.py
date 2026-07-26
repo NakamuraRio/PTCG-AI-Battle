@@ -144,96 +144,258 @@ def save_static_html(viz: list, path: str | Path, team_names: list[str],
     return out
 
 
-def build_live_html(title: str = "PTCG Live", poll_ms: int = 1000) -> str:
-    """ライブ表示のプレイヤーページ。
-
-    /visualizer.html を Blob iframe に読み込み、ready 受信後に /version を
-    ポーリングして変化があれば /state.json を取得し {environment, step: 最新}
-    を再投入する。Blob は生成元と同一オリジンなので contentDocument に触れ、
-    Kaggle向けポップアウト用の「Open Visualizer」ボタン除去と自動一時停止
-    （最新盤面へのピン留め）を行う。
-    """
-    title_js = _js_safe(json.dumps(title, ensure_ascii=False))
-    return f"""<!DOCTYPE html>
+_LIVE_PAGE_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>{title}</title>
+<title>__TITLE__</title>
 <style>
-html,body{{margin:0;height:100%;background:#1b1b1f;color:#ddd;font:12px sans-serif}}
-#bar{{height:24px;line-height:24px;padding:0 10px;background:#26262b}}
-#vis{{display:block;border:0;width:100%;height:calc(100vh - 24px)}}
+html,body{margin:0;height:100%;background:#1b1b1f;color:#ddd;font:13px/1.4 sans-serif}
+#bar{height:26px;line-height:26px;padding:0 10px;background:#26262b;white-space:nowrap;overflow:hidden}
+#bar button{margin-left:8px;font-size:11px;background:#3a3a42;color:#ddd;border:1px solid #555;
+  border-radius:3px;cursor:pointer;padding:1px 8px}
+#bar button.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff}
+#vis{display:none;border:0;width:100%;height:calc(100vh - 26px)}
+#board{display:block;height:calc(100vh - 26px);overflow-y:auto;padding:6px 14px;box-sizing:border-box}
+.zone{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap;margin:3px 0;min-height:20px}
+.lab{color:#8a8a94;font-size:11px;margin:4px 0 1px}
+.cnt{color:#aaa;font-size:11px;align-self:center;margin-right:10px}
+.card{position:relative;width:64px;cursor:zoom-in;flex:none}
+.card img{width:64px;border-radius:3px;display:block}
+.back{width:46px;height:64px;border-radius:3px;background:linear-gradient(135deg,#2b4a6b,#152238);
+  border:1px solid #3d5a7a;display:flex;align-items:center;justify-content:center;
+  color:#7aa;font-size:16px;flex:none}
+.pkwrap{flex:none;width:78px}
+.pk{position:relative;width:76px;cursor:zoom-in}
+.pk img{width:76px;border-radius:3px;display:block}
+.hp{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#9f9;font-size:10px;
+  text-align:center;border-radius:0 0 3px 3px}
+.hp.dmg{color:#ff8f8f}
+.att{display:flex;margin-top:1px;gap:1px;flex-wrap:wrap}
+.att img{width:17px;border-radius:2px;cursor:zoom-in}
+.cond{position:absolute;top:0;left:0;background:#c0392b;color:#fff;font-size:9px;
+  padding:0 3px;border-radius:2px 0 3px 0}
+.pilewrap{position:relative;flex:none;cursor:pointer}
+.badge{position:absolute;right:-5px;top:-5px;background:#555;border-radius:8px;
+  font-size:10px;padding:0 5px;z-index:1}
+#mid{display:flex;gap:14px;align-items:center;margin:5px 0;border-top:1px solid #333;
+  border-bottom:1px solid #333;padding:4px 0}
+#modal{display:none;position:fixed;inset:0;background:#000d;z-index:10;align-items:center;
+  justify-content:center;align-content:center;flex-wrap:wrap;gap:10px;overflow:auto;padding:24px;
+  cursor:zoom-out}
+#modal img{width:250px;border-radius:10px}
+#modal.grid img{width:120px;border-radius:5px}
 </style>
 </head>
 <body>
-<div id="bar">接続中…</div>
-<iframe id="vis" title={title_js}></iframe>
+<div id="bar"><span id="stat">接続中…</span>
+<button id="bimg" class="on">画像盤面</button><button id="btxt">テキスト詳細</button>
+<span style="color:#777;font-size:11px;margin-left:10px">カードはクリックで拡大</span></div>
+<div id="board"><div class="lab" style="margin-top:20px">対局データを待っています…</div></div>
+<iframe id="vis" title="__TITLE__"></iframe>
+<div id="modal"></div>
 <script>
+const IMG = 'https://ptcgvis.heroz.jp/img/bqucewmzuceknw/';
+const VIEWER = __VIEWER__;
 const iframe = document.getElementById('vis');
-const bar = document.getElementById('bar');
-let ready = false, lastRev = null;
+const stat = document.getElementById('stat');
+const board = document.getElementById('board');
+const modal = document.getElementById('modal');
+let ready = false, lastRev = null, paused = false;
+let PILES = {};
 
-let paused = false;
-function tidyViewer() {{
-  try {{
+// ---- 表示切替・モーダル ----
+function setView(img) {
+  board.style.display = img ? 'block' : 'none';
+  iframe.style.display = img ? 'none' : 'block';
+  document.getElementById('bimg').className = img ? 'on' : '';
+  document.getElementById('btxt').className = img ? '' : 'on';
+}
+document.getElementById('bimg').onclick = () => setView(true);
+document.getElementById('btxt').onclick = () => setView(false);
+modal.onclick = () => { modal.style.display = 'none'; };
+board.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-card]');
+  if (c) {
+    modal.className = '';
+    modal.innerHTML = '<img src="' + IMG + c.dataset.card + '.png">';
+    modal.style.display = 'flex';
+    return;
+  }
+  const p = e.target.closest('[data-pile]');
+  if (p && PILES[p.dataset.pile] && PILES[p.dataset.pile].length) {
+    modal.className = 'grid';
+    modal.innerHTML = PILES[p.dataset.pile].map(
+      (id) => '<img src="' + IMG + id + '.png" loading="lazy">').join('');
+    modal.style.display = 'flex';
+  }
+});
+
+// ---- 盤面レンダリング ----
+function thumb(id) {
+  return '<div class="card" data-card="' + id + '"><img src="' + IMG + id +
+         'm.png" loading="lazy"></div>';
+}
+function backs(n) {
+  let h = '';
+  for (let i = 0; i < n; i++) h += '<div class="back">🂠</div>';
+  return h || '<span class="cnt">なし</span>';
+}
+function condBadges(ps) {
+  const c = [];
+  if (ps.poisoned) c.push('どく');
+  if (ps.burned) c.push('やけど');
+  if (ps.asleep) c.push('ねむり');
+  if (ps.paralyzed) c.push('マヒ');
+  if (ps.confused) c.push('こんらん');
+  return c;
+}
+function pokemon(pk, conds) {
+  if (!pk) return '<span class="cnt">（なし）</span>';
+  let h = '<div class="pkwrap"><div class="pk" data-card="' + pk.id + '">' +
+          '<img src="' + IMG + pk.id + 'm.png" loading="lazy">';
+  if (pk.hp != null) {
+    h += '<div class="hp' + (pk.hp < pk.maxHp ? ' dmg' : '') + '">HP ' +
+         pk.hp + '/' + pk.maxHp + '</div>';
+  }
+  if (conds && conds.length) h += '<div class="cond">' + conds.join('・') + '</div>';
+  h += '</div>';
+  const att = (pk.energyCards || []).concat(pk.tools || []);
+  if (att.length) {
+    h += '<div class="att">' + att.map((c) =>
+      '<img src="' + IMG + c.id + 'm.png" loading="lazy" data-card="' + c.id + '">'
+    ).join('') + '</div>';
+  }
+  return h + '</div>';
+}
+function pile(ps, key) {
+  const dis = ps.discard || [];
+  PILES[key] = dis.map((c) => c.id);
+  if (!dis.length) return '<span class="cnt">トラッシュ 0</span>';
+  return '<div class="pilewrap" data-pile="' + key + '"><div class="card">' +
+         '<img src="' + IMG + dis[dis.length - 1].id + 'm.png" loading="lazy">' +
+         '</div><div class="badge">' + dis.length + '</div></div>';
+}
+function counts(ps) {
+  return '<span class="cnt">山札 ' + (ps.deckCount != null ? ps.deckCount : '?') +
+         '</span><span class="cnt">サイド ' + ((ps.prize || []).length) + '</span>' +
+         '<span class="cnt">手札 ' + (ps.handCount != null ? ps.handCount :
+           (ps.hand || []).length) + '</span>';
+}
+function renderBoard(env) {
+  const viz = ((env.steps || [[{}]])[0][0] || {}).visualize || [];
+  if (!viz.length) return;
+  const it = viz[viz.length - 1];
+  const cur = it.current || {};
+  const P = cur.players || [];
+  const me = P[VIEWER] || {}, opp = P[1 - VIEWER] || {};
+  const names = (env.info && env.info.TeamNames) || ['P0', 'P1'];
+  PILES = {};
+  const oppHand = (opp.handCount != null ? opp.handCount : (opp.hand || []).length);
+  const myHand = (me.hand || []).map((c) =>
+    (c && c.id) ? thumb(c.id) : '<div class="back">🂠</div>').join('') ||
+    '<span class="cnt">なし</span>';
+  const stadium = (cur.stadium || [])[0];
+  let h = '';
+  h += '<div class="lab">相手（' + names[1 - VIEWER] + '）手札 ' + oppHand + '枚</div>';
+  h += '<div class="zone">' + backs(oppHand) + '</div>';
+  h += '<div class="zone">' + counts(opp) + pile(opp, 'dOpp') + '</div>';
+  h += '<div class="lab">相手ベンチ</div><div class="zone">' +
+       ((opp.bench || []).map((b) => pokemon(b)).join('') || '<span class="cnt">なし</span>') + '</div>';
+  h += '<div class="lab">相手バトル場</div><div class="zone">' +
+       pokemon((opp.active || [])[0], condBadges(opp)) + '</div>';
+  h += '<div id="mid"><span class="cnt">ターン ' + (cur.turn || 0) + '</span>' +
+       '<span class="cnt">スタジアム:</span>' +
+       (stadium ? thumb(stadium.id) : '<span class="cnt">なし</span>') + '</div>';
+  h += '<div class="lab">自分バトル場</div><div class="zone">' +
+       pokemon((me.active || [])[0], condBadges(me)) + '</div>';
+  h += '<div class="lab">自分ベンチ</div><div class="zone">' +
+       ((me.bench || []).map((b) => pokemon(b)).join('') || '<span class="cnt">なし</span>') + '</div>';
+  h += '<div class="zone">' + counts(me) + pile(me, 'dMe') + '</div>';
+  h += '<div class="lab">自分の手札</div><div class="zone">' + myHand + '</div>';
+  board.innerHTML = h;
+}
+
+// ---- 公式テキストビジュアライザ側の整形 ----
+function tidyViewer() {
+  try {
     const doc = iframe.contentDocument;
     if (!doc) return;
     // 「Open Visualizer」ボタンは公式カード画像ビジュアライザ
-    // (ptcgvis.heroz.jp) へリプレイJSONをPOSTして新タブで開く入口なので残す。
-    // 送信されるのはこのページが受け取った視点制限済みデータのみ。
-    if (!paused) {{
+    // (ptcgvis.heroz.jp) へリプレイをPOSTして新タブで開く入口なので残す。
+    if (!paused) {
       // 自動再生を止めて「常に最新盤面」へピン留めする。
       // コントロールバーはテキスト無しのアイコンbutton列
       // [再開, 前へ, 一時停止, 次へ] — 3番目が一時停止。
       const svgBtns = Array.from(doc.querySelectorAll('button'))
-        .filter(b => !(b.textContent || '').trim());
-      if (svgBtns.length >= 4) {{
+        .filter((b) => !(b.textContent || '').trim());
+      if (svgBtns.length >= 4) {
         svgBtns[2].click();
         paused = true;
         lastRev = null;  // 直後のpollで最新stepを再送してピン留め
-      }}
-    }}
-  }} catch (e) {{ /* 触れない場合は手動操作にフォールバック */ }}
-}}
+      }
+    }
+  } catch (e) { /* 触れない場合は手動操作にフォールバック */ }
+}
 
-async function poll() {{
-  try {{
+// ---- ポーリング ----
+async function poll() {
+  try {
     // 変更検知は軽量な/versionで行い、state.json全文は変化時のみ取得する
-    const vres = await fetch('version', {{cache: 'no-store'}});
+    const vres = await fetch('version', {cache: 'no-store'});
     const rev = (await vres.text()).trim();
-    if (ready && rev !== lastRev) {{
-      const res = await fetch('state.json', {{cache: 'no-store'}});
+    if (ready && rev !== lastRev) {
+      const res = await fetch('state.json', {cache: 'no-store'});
       const text = await res.text();
       lastRev = rev;
       const env = JSON.parse(text);
       const nsteps = (env.steps || []).length;
-      const agents = (env.info && env.info.TeamNames || []).map(n => ({{name: n}}));
+      const agents = (env.info && env.info.TeamNames || []).map((n) => ({name: n}));
       iframe.contentWindow.postMessage(
-        {{ environment: env, agents: agents, step: Math.max(0, nsteps - 1) }}, '*');
+        { environment: env, agents: agents, step: Math.max(0, nsteps - 1) }, '*');
+      renderBoard(env);
       const done = (env.statuses || []).indexOf('DONE') >= 0;
-      bar.textContent = (done ? '対局終了' : '対局中') + ' | step ' + nsteps +
-        ' | ' + ((env.info && env.info.TeamNames) || []).join(' vs ') +
-        ' | カード画像表示: 盤面上の「Open Visualizer」ボタン（新タブ・要ネット接続）';
-    }}
+      stat.textContent = (done ? '対局終了' : '対局中') + ' | step ' + nsteps +
+        ' | ' + ((env.info && env.info.TeamNames) || []).join(' vs ');
+    }
     setTimeout(tidyViewer, 300);
-  }} catch (e) {{ bar.textContent = '状態取得エラー: ' + e; }}
-  setTimeout(poll, {poll_ms});
-}}
+  } catch (e) { stat.textContent = '状態取得エラー: ' + e; }
+  setTimeout(poll, __POLL__);
+}
 
-window.addEventListener('message', function (e) {{
-  if (e && e.data && e.data.ready) {{ ready = true; }}
-}});
+window.addEventListener('message', function (e) {
+  if (e && e.data && e.data.ready) { ready = true; }
+});
 
-fetch('visualizer.html', {{cache: 'no-store'}}).then(r => r.text()).then(t => {{
-  const blob = new Blob([t], {{ type: 'text/html' }});
+fetch('visualizer.html', {cache: 'no-store'}).then((r) => r.text()).then((t) => {
+  const blob = new Blob([t], { type: 'text/html' });
   iframe.src = URL.createObjectURL(blob);
   poll();
-}});
+});
 </script>
 </body>
 </html>
 """
+
+
+def build_live_html(title: str = "PTCG Live", poll_ms: int = 1000,
+                    viewer_side: Optional[int] = None) -> str:
+    """ライブ表示のプレイヤーページ。
+
+    既定表示は「画像盤面」: 公式カード画像
+    (ptcgvis.heroz.jp/img/…/{cardId}m.png) を使い、最新盤面を毎手描画する
+    真のライブビュー。クリックで原寸拡大、トラッシュは一覧モーダル。
+    「テキスト詳細」に切り替えると公式cabtビジュアライザ(iframe)で
+    ステップ送り・選択肢・履歴を確認できる（Open Visualizerボタンから
+    その時点までのリプレイをカード画像で別タブ再生も可能）。
+    どちらのビューも、このページが受け取る視点制限済みデータのみを使う。
+    """
+    title_safe = title.replace("<", "").replace(">", "").replace('"', "")
+    return (_LIVE_PAGE_TEMPLATE
+            .replace("__TITLE__", title_safe)
+            .replace("__VIEWER__", str(int(viewer_side or 0)))
+            .replace("__POLL__", str(int(poll_ms))))
 
 
 class LiveViewer:
@@ -264,7 +426,8 @@ class LiveViewer:
         self._state_json = json.dumps(
             build_env_json([], self._team_names, template=self._template),
             ensure_ascii=False)
-        self._player_html = build_live_html(title=title)
+        self._player_html = build_live_html(title=title,
+                                            viewer_side=viewer_side)
         self._vis_html = self._vis_path.read_text(encoding="utf-8")
         self._port = port
         self._httpd: ThreadingHTTPServer | None = None
