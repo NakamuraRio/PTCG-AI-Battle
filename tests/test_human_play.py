@@ -157,6 +157,16 @@ def test_selection_ok(cli):
     assert not cli._selection_ok([1, 1], sel)     # 重複
 
 
+def test_suggest_fallback(cli):
+    fb = cli._SuggestFallback()
+    fb.set([2, 5])
+    assert not fb.used
+    assert fb({"any": "obs"}) == [2, 5]
+    assert fb.used            # 呼ばれたことを検出できる（source判定に使用）
+    fb.set([1])
+    assert not fb.used        # setでリセット
+
+
 def test_should_stop(cli):
     stop = frozenset(cli.DEFAULT_STOP_CONTEXTS)
     # ホワイトリストcontextは無条件停止

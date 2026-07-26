@@ -54,6 +54,14 @@ def _parse_args() -> argparse.Namespace:
                     help="v3チェックポイント。AI推奨表示とテイクオーバーに使用")
     ap.add_argument("--takeover", action="store_true",
                     help="要所以外はAIが自動で打つ（--policy 必須）")
+    ap.add_argument("--actor", default="human", choices=["human", "llm"],
+                    help="要所の決定者。llm=デッキ知識入りLLMが人間の代役"
+                         "（--policy 必須・再現性のあるデモ生成用）")
+    ap.add_argument("--llm-endpoint", default="http://127.0.0.1:8000/v1",
+                    help="OpenAI互換エンドポイント（make llm-serve-bg のvLLM等）")
+    ap.add_argument("--llm-knowledge",
+                    default="docs/LLM_combo_knowledge_dragapult.md",
+                    help="システムプロンプトに追加するデッキ知識ファイル")
     ap.add_argument("--stop-contexts", default=None,
                     help="停止するselect.contextのカンマ区切り（既定: エネ/装着/ダメカン系）")
     ap.add_argument("--history-events", type=int, default=96)
@@ -200,6 +208,49 @@ def _load_policy(path: str, history_events: int):
     return SoftDistillPolicy(net, device="cpu", history_events=history_events)
 
 
+class _SuggestFallback:
+    """LLM失敗時のフォールバック=ベース方策の推奨手（LLMPolicy契約に適合）。"""
+
+    def __init__(self) -> None:
+        self.idx: list[int] = []
+        self.used = False
+
+    def set(self, idx: list[int]) -> None:
+        self.idx = list(idx)
+        self.used = False
+
+    def __call__(self, obs: dict) -> list[int]:
+        self.used = True
+        return list(self.idx)
+
+
+def _build_llm(args, deck_file: str, match_dir: Path, game_id: str,
+               fallback: "_SuggestFallback"):
+    """デッキ知識入りシステムプロンプトのLLMデモンストレータを構築する。"""
+    from ptcg_rl.llm_agent.client import LLMClient, LLMConfig
+    from ptcg_rl.llm_agent.policy import DecisionLogger, LLMPolicy
+    from ptcg_rl.llm_agent.serialize import build_system_prompt
+
+    system = build_system_prompt(deck_file)
+    kpath = Path(args.llm_knowledge)
+    if not kpath.is_absolute():
+        kpath = _REPO / kpath
+    if kpath.exists():
+        system += ("\n\n# Deck strategy knowledge (curated, follow this)\n"
+                   + kpath.read_text(encoding="utf-8"))
+    else:
+        print(f"⚠ デッキ知識ファイルが見つかりません: {kpath} — 基本プロンプトのみで進行")
+    cfg = LLMConfig(endpoints=(args.llm_endpoint,))
+    return LLMPolicy(
+        client=LLMClient(cfg, endpoint_index=0),
+        system_prompt=system,
+        deck_csv=deck_file,
+        bc_fallback=fallback,
+        logger=DecisionLogger(match_dir / "llm_decisions.jsonl"),
+        game_id=game_id,
+    )
+
+
 def _should_stop(sel: dict, stop_contexts: frozenset[int]) -> bool:
     """テイクオーバー時にこの決定で人間へ渡すか。"""
     ctx = int(sel.get("context", 0))
@@ -247,10 +298,19 @@ def play_one_game(args, game_index: int, names: dict[int, str],
     rec = HumanMatchRecorder(match_dir, meta={
         "deck": args.deck, "deck_file": deck_file, "opponent": opp_label,
         "human_side": me, "takeover": bool(args.takeover),
+        "actor": args.actor,
+        "llm_endpoint": args.llm_endpoint if args.actor == "llm" else None,
+        "llm_knowledge": args.llm_knowledge if args.actor == "llm" else None,
         "policy": args.policy, "team_names": team_names,
         "stop_contexts": sorted(stop_contexts),
         "decks": {"player0": decks[0], "player1": decks[1]},
     })
+
+    llm = None
+    llm_fb = _SuggestFallback()
+    if args.actor == "llm":
+        llm = _build_llm(args, deck_file, match_dir,
+                         f"{opp_label}#g{game_index}", llm_fb)
 
     viewer = None
     if args.serve:
@@ -292,10 +352,25 @@ def play_one_game(args, game_index: int, names: dict[int, str],
             else:
                 suggest = ([int(i) for i in (policy(obs) or [])]
                            if policy is not None else None)
-                human_turn = ((not args.takeover)
-                              or _should_stop(sel, stop_contexts)
-                              or not _selection_ok(list(suggest or []), sel))
-                if human_turn:
+                stop_here = (_should_stop(sel, stop_contexts)
+                             or not _selection_ok(list(suggest or []), sel))
+                if llm is not None:
+                    # LLMデモンストレータ: 要所はLLM、他はベース方策
+                    if stop_here:
+                        llm_fb.set(list(suggest or []))
+                        try:
+                            chosen = [int(i) for i in (llm(obs) or [])]
+                        except Exception:
+                            chosen = list(suggest or [])
+                            llm_fb.used = True
+                        if llm_fb.used or not _selection_ok(chosen, sel):
+                            chosen, source = list(suggest or []), "policy"
+                        else:
+                            source = "llm"
+                    else:
+                        llm.history.observe(obs)  # 履歴の欠落防止
+                        chosen, source = list(suggest or []), "policy"
+                elif (not args.takeover) or stop_here:
                     ans = _ask_human(obs, names, suggest, args.yes)
                     if ans == "quit":
                         aborted = True
@@ -345,6 +420,12 @@ def play_one_game(args, game_index: int, names: dict[int, str],
                "引き分け" if winner < 0 else
                "勝ち" if winner == me else "負け")
     print(f"\n◆ 対局終了: {outcome}（turns={turns}, 決定数={rec.n_decisions}）")
+    if llm is not None:
+        s = llm.stats.summary()
+        (match_dir / "llm_stats.json").write_text(
+            json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"  LLM統計: 1発OK {s['llm_ok_first']} / リトライOK {s['llm_ok_retry']}"
+              f" / フォールバック {s['bc_fallbacks']} (率{s['fallback_rate']:.0%})")
     print(f"  記録: {match_dir}/  （decisions.jsonl / replay.html）")
 
     if viewer:
@@ -362,6 +443,8 @@ def main() -> None:
     args = _parse_args()
     if args.takeover and not args.policy:
         raise SystemExit("--takeover には --policy が必要です")
+    if args.actor == "llm" and not args.policy:
+        raise SystemExit("--actor llm には --policy（ベース方策）が必要です")
     names = _jp_names()
     if not names:
         print(f"⚠ 和名CSVが読めません: {JP_CARD_CSV} — カード名は英語のみで表示されます")
