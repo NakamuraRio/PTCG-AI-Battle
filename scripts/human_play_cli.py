@@ -54,14 +54,17 @@ def _parse_args() -> argparse.Namespace:
                     help="v3チェックポイント。AI推奨表示とテイクオーバーに使用")
     ap.add_argument("--takeover", action="store_true",
                     help="要所以外はAIが自動で打つ（--policy 必須）")
-    ap.add_argument("--actor", default="human", choices=["human", "llm"],
+    ap.add_argument("--actor", default="human", choices=["human", "llm", "policy"],
                     help="要所の決定者。llm=デッキ知識入りLLMが人間の代役"
-                         "（--policy 必須・再現性のあるデモ生成用）")
+                         "（--policy 必須・再現性のあるデモ生成用）。"
+                         "policy=全決定をベース方策（対照ベースライン収集用）")
     ap.add_argument("--llm-endpoint", default="http://127.0.0.1:8000/v1",
                     help="OpenAI互換エンドポイント（make llm-serve-bg のvLLM等）")
     ap.add_argument("--llm-knowledge",
                     default="docs/LLM_combo_knowledge_dragapult.md",
                     help="システムプロンプトに追加するデッキ知識ファイル")
+    ap.add_argument("--llm-thinking-tokens", type=int, default=512,
+                    help="LLMの思考トークン上限（0=思考無効。速度と質のトレードオフ）")
     ap.add_argument("--stop-contexts", default=None,
                     help="停止するselect.contextのカンマ区切り（既定: エネ/装着/ダメカン系）")
     ap.add_argument("--history-events", type=int, default=96)
@@ -240,7 +243,9 @@ def _build_llm(args, deck_file: str, match_dir: Path, game_id: str,
                    + kpath.read_text(encoding="utf-8"))
     else:
         print(f"⚠ デッキ知識ファイルが見つかりません: {kpath} — 基本プロンプトのみで進行")
-    cfg = LLMConfig(endpoints=(args.llm_endpoint,))
+    cfg = LLMConfig(endpoints=(args.llm_endpoint,),
+                    thinking=args.llm_thinking_tokens > 0,
+                    max_thinking_tokens=max(args.llm_thinking_tokens, 1))
     return LLMPolicy(
         client=LLMClient(cfg, endpoint_index=0),
         system_prompt=system,
@@ -354,7 +359,9 @@ def play_one_game(args, game_index: int, names: dict[int, str],
                            if policy is not None else None)
                 stop_here = (_should_stop(sel, stop_contexts)
                              or not _selection_ok(list(suggest or []), sel))
-                if llm is not None:
+                if args.actor == "policy":  # 対照ベースライン: 停止なし
+                    chosen, source = list(suggest or []), "policy"
+                elif llm is not None:
                     # LLMデモンストレータ: 要所はLLM、他はベース方策
                     if stop_here:
                         llm_fb.set(list(suggest or []))
@@ -443,8 +450,8 @@ def main() -> None:
     args = _parse_args()
     if args.takeover and not args.policy:
         raise SystemExit("--takeover には --policy が必要です")
-    if args.actor == "llm" and not args.policy:
-        raise SystemExit("--actor llm には --policy（ベース方策）が必要です")
+    if args.actor in ("llm", "policy") and not args.policy:
+        raise SystemExit(f"--actor {args.actor} には --policy（ベース方策）が必要です")
     names = _jp_names()
     if not names:
         print(f"⚠ 和名CSVが読めません: {JP_CARD_CSV} — カード名は英語のみで表示されます")
