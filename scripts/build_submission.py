@@ -52,6 +52,21 @@ DEFAULT_CG_DIR = REPO / "data" / "raw" / "kaggle_cg" / "cg"
 FALLBACK_CG_DIR = REPO / "data" / "raw" / "sample_submission" / "cg"
 
 
+def uses_bare_dunder_file(src: str) -> list[int]:
+    """`__file__` を**名前として**参照している行番号を返す。
+
+    本番は exec(compile(raw, path, "exec"), {}) で読むため __file__ は未定義。
+    `globals().get("__file__")` は文字列リテラルなので安全＝ここでは検出されない。
+    """
+    import ast
+    try:
+        tree = ast.parse(src)
+    except SyntaxError as e:
+        sys.exit(f"[ERROR] main.py が構文エラーです: {e}")
+    return sorted({n.lineno for n in ast.walk(tree)
+                   if isinstance(n, ast.Name) and n.id == "__file__"})
+
+
 def _copy(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
@@ -160,6 +175,47 @@ def _stage_policy(work: Path, deck: str, model: Path | None) -> dict:
             "model_sha256": _sha256(model_path)[:16]}
 
 
+SAFETY_WRAPPER = '''
+
+# ============================================================================
+# 提出用セーフティラッパ（scripts/build_submission.py が付与・編集不要）
+#
+# 本番は未知の相手デッキと当たるため、ローカルで踏んでいない状態で例外が出うる。
+# エージェントが1度でも送出すると即Error（提出枠を失う）ので、必ず合法手を返す。
+#
+# 定義順の注意: kaggle_environments は `[v for v in env.values() if callable(v)][-1]`
+# を採用する。dictは再代入で挿入位置が変わらないため `agent = wrapper` では
+# 元の位置のままになり最後のcallableが別物になる。`del agent` してから
+# `def agent` で定義し直すことで、確実に最後へ挿入する。
+# ============================================================================
+_ptcg_inner_agent = agent
+del agent
+
+
+def _ptcg_fallback(obs_dict):
+    """例外時に必ず合法な選択を返す。"""
+    sel = obs_dict.get("select") if hasattr(obs_dict, "get") else None
+    if sel is None:  # デッキ選択フェーズ
+        import pathlib as _p
+        for _c in (_p.Path("deck.csv"), _p.Path("/kaggle_simulations/agent/deck.csv")):
+            if _c.exists():
+                return [int(x) for x in _c.read_text().split() if x.strip()][:60]
+        raise
+    n = len(sel.get("option", []))
+    lo, hi = int(sel.get("minCount", 1)), int(sel.get("maxCount", 1))
+    if n <= 0:
+        return []
+    return list(range(min(max(lo, 0), hi, n)))
+
+
+def agent(obs_dict):
+    try:
+        return _ptcg_inner_agent(obs_dict)
+    except Exception:
+        return _ptcg_fallback(obs_dict)
+'''
+
+
 def _members(path: Path, fmt: str) -> list[tuple[str, int]]:
     if fmt == "targz":
         with tarfile.open(path) as tf:
@@ -172,7 +228,8 @@ def _members(path: Path, fmt: str) -> list[tuple[str, int]]:
 def build(deck: str, version: str, name: str, agent_kind: str,
           rulebase_dir: Path | None, model: Path | None,
           fmt: str, out_dir: Path, from_head: bool,
-          allow_dirty: bool, cg_dir: Path | None = None) -> tuple[Path, dict]:
+          allow_dirty: bool, cg_dir: Path | None = None,
+          safety_wrapper: bool = True) -> tuple[Path, dict]:
     tag = f"{version}_{name}"
     work = REPO / "submissions" / f"_build_{tag}"
     if work.exists():
@@ -191,6 +248,15 @@ def build(deck: str, version: str, name: str, agent_kind: str,
     main_src = (work / "main.py").read_text()
     if "def agent(" not in main_src:
         sys.exit("[ERROR] main.py に agent() が定義されていません。")
+    bad = uses_bare_dunder_file(main_src)
+    if bad:
+        sys.exit(f"[ERROR] main.py が __file__ を直接参照しています（行 {bad}）。本番は "
+                 "exec(compile(raw), {}) で読むため __file__ は未定義で NameError になります。\n"
+                 "        globals().get(\"__file__\") で存在確認してから使ってください。")
+    if safety_wrapper:
+        (work / "main.py").write_text(main_src + SAFETY_WRAPPER)
+        main_src = (work / "main.py").read_text()
+    meta["safety_wrapper"] = safety_wrapper
     deck_lines = [x for x in (work / "deck.csv").read_text().split() if x.strip()]
     if len(deck_lines) != 60:
         sys.exit(f"[ERROR] deck.csv が60行ではありません（{len(deck_lines)}行）。")
@@ -246,6 +312,8 @@ def main() -> None:
                     help="作業ツリーではなく git HEAD の内容でビルドする")
     ap.add_argument("--allow-dirty", action="store_true",
                     help="未コミット変更があってもビルドする（来歴は meta に記録）")
+    ap.add_argument("--no-safety-wrapper", action="store_true",
+                    help="例外時フォールバックのラッパを付けない（非推奨）")
     ap.add_argument("--cg-dir", default=None,
                     help=f"同梱する cg SDK ディレクトリ（既定 {DEFAULT_CG_DIR.relative_to(REPO)}）")
     ap.add_argument("--out-dir", default="submissions")
@@ -259,6 +327,7 @@ def main() -> None:
         fmt=args.format, out_dir=REPO / args.out_dir,
         from_head=args.from_head, allow_dirty=args.allow_dirty,
         cg_dir=Path(args.cg_dir).resolve() if args.cg_dir else None,
+        safety_wrapper=not args.no_safety_wrapper,
     )
 
     meta_path = out_path.parent / f"{meta['tag']}.meta.json"

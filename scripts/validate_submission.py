@@ -111,21 +111,37 @@ STANDALONE_PROBE = r'''
 # ここでも agent_dir だけを sys.path に置く。使うのは展開した同梱ファイルのみ:
 #   同梱 cg/ を import → main.py を exec → 同梱 cg のエンジンでミラー戦を完走
 # これが本番の Validation Episode と同じ経路。
-import importlib.util, json, sys, time
+import json, os, sys, time
 agent_dir, n_games = sys.argv[1], int(sys.argv[2])
-sys.path.insert(0, agent_dir)
 out = {"ok": False}
 try:
+    # ---- kaggle_environments/agent.py の build_agent → get_last_callable を忠実に再現 ----
+    # importlib で読むと __file__ が定義されてしまい、本番との差で不具合を見逃す。
+    # 本番は「ソースを文字列で読む → compile → 空dictへexec → 最後のcallableを採用」。
     t0 = time.perf_counter()
+    main_path = os.path.join(agent_dir, "main.py")
+    raw = open(main_path).read()
+    code = compile(raw, main_path, "exec")
+    env = {}
+    sys.path.append(os.path.dirname(main_path))   # 本番も append（insert(0)ではない）
+    exec(code, env)
+    sys.path.pop()                                 # 本番同様、exec後に外す
+    out["import_s"] = round(time.perf_counter() - t0, 2)
+
+    callables = [v for v in env.values() if callable(v)]
+    if not callables:
+        raise RuntimeError("callable が1つも定義されていません")
+    picked = callables[-1]                         # 本番が採用するのはこれ
+    out["picked_callable"] = getattr(picked, "__name__", str(picked))
+    if out["picked_callable"] != "agent":
+        raise RuntimeError(
+            f"本番が採用するのは最後のcallable = {out['picked_callable']}。"
+            f" agent() を main.py の最後に定義してください")
+    if getattr(picked, "__code__", None) and picked.__code__.co_argcount not in (1, 2):
+        raise RuntimeError(f"agent() の引数が {picked.__code__.co_argcount} 個")
     import cg.api as _api
     import cg.game as _game
     out["cg_file"] = _api.__file__
-    spec = importlib.util.spec_from_file_location("main", agent_dir + "/main.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    out["import_s"] = round(time.perf_counter() - t0, 2)
-    if not callable(getattr(mod, "agent", None)):
-        raise AttributeError("main.py に agent() がありません")
 
     deck = [int(x) for x in open(agent_dir + "/deck.csv").read().split() if x.strip()][:60]
     out["deck_len"] = len(deck)
@@ -143,7 +159,7 @@ try:
                 if cur is None or int(cur.get("result", -1)) != -1:
                     break
                 td = time.perf_counter()
-                choice = mod.agent(obs)          # 両側とも提出エージェント＝ミラー
+                choice = picked(obs)             # 両側とも提出エージェント＝ミラー
                 dt = time.perf_counter() - td
                 agent_s += dt
                 max_dec_s = max(max_dec_s, dt)
@@ -183,7 +199,8 @@ def standalone_check(agent_dir: Path, n_games: int = 2) -> dict:
     env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", "")}
     r = subprocess.run([sys.executable, "-c", STANDALONE_PROBE,
                         str(agent_dir), str(n_games)],
-                       capture_output=True, text=True, cwd="/", env=env, timeout=900)
+                       capture_output=True, text=True, cwd=str(agent_dir),
+                       env=env, timeout=900)
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:
@@ -218,6 +235,21 @@ def check_format(pkg: Path) -> dict:
         r["errors"].append("絶対パス/親参照を含むメンバがある")
     if any("__pycache__" in n or n.endswith(".pyc") for n in names):
         r["warnings"].append("__pycache__/.pyc が同梱されている")
+
+    # main.py の静的検査（本番のexecロードで壊れる書き方を弾く）
+    with tarfile.open(pkg) as tf:
+        src = tf.extractfile("main.py").read().decode()  # type: ignore[union-attr]
+    import ast
+    bad = sorted({n.lineno for n in ast.walk(ast.parse(src))
+                  if isinstance(n, ast.Name) and n.id == "__file__"})
+    if bad:
+        r["errors"].append(
+            f"main.py が __file__ を直接参照している（行 {bad}）。本番は "
+            "exec(compile(raw), {}) で読むため __file__ は未定義 → NameError で "
+            "Validation Episode failed")
+    if "/kaggle_simulations/agent" not in src:
+        r["warnings"].append(
+            "/kaggle_simulations/agent/ フォールバックが無い（cwdが展開先でない場合に落ちる）")
     return r
 
 
