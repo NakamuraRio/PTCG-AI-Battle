@@ -105,6 +105,92 @@ def load_agent_from(path: Path, instance: str):
     return mod.agent
 
 
+STANDALONE_PROBE = r'''
+# 本番(/kaggle_simulations/agent/)を模した「リポジトリを一切見ない」検証。
+# kaggle_environments はファイル指定エージェントのディレクトリを sys.path 先頭に挿すので、
+# ここでも agent_dir だけを sys.path に置く。使うのは展開した同梱ファイルのみ:
+#   同梱 cg/ を import → main.py を exec → 同梱 cg のエンジンでミラー戦を完走
+# これが本番の Validation Episode と同じ経路。
+import importlib.util, json, sys, time
+agent_dir, n_games = sys.argv[1], int(sys.argv[2])
+sys.path.insert(0, agent_dir)
+out = {"ok": False}
+try:
+    t0 = time.perf_counter()
+    import cg.api as _api
+    import cg.game as _game
+    out["cg_file"] = _api.__file__
+    spec = importlib.util.spec_from_file_location("main", agent_dir + "/main.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    out["import_s"] = round(time.perf_counter() - t0, 2)
+    if not callable(getattr(mod, "agent", None)):
+        raise AttributeError("main.py に agent() がありません")
+
+    deck = [int(x) for x in open(agent_dir + "/deck.csv").read().split() if x.strip()][:60]
+    out["deck_len"] = len(deck)
+
+    games, max_dec_s = [], 0.0
+    for g in range(n_games):
+        obs, sd = _game.battle_start(deck, deck)
+        if not _game.Battle.battle_ptr:
+            raise RuntimeError(f"battle_start失敗 errorPlayer={sd.errorPlayer} "
+                               f"errorType={sd.errorType}")
+        decisions, agent_s = 0, 0.0
+        try:
+            while True:
+                cur = obs.get("current")
+                if cur is None or int(cur.get("result", -1)) != -1:
+                    break
+                td = time.perf_counter()
+                choice = mod.agent(obs)          # 両側とも提出エージェント＝ミラー
+                dt = time.perf_counter() - td
+                agent_s += dt
+                max_dec_s = max(max_dec_s, dt)
+                decisions += 1
+                sel = obs.get("select") or {}
+                n = len(sel.get("option", []))
+                lo, hi = int(sel.get("minCount", 1)), int(sel.get("maxCount", 1))
+                if (not isinstance(choice, list) or len(set(choice)) != len(choice)
+                        or any(not isinstance(i, int) or i < 0 or i >= n for i in choice)
+                        or not (lo <= len(choice) <= hi)):
+                    raise ValueError(f"不正手 {choice} (n={n}, [{lo},{hi}])")
+                obs = _game.battle_select(choice)
+            res = int((obs.get("current") or {}).get("result", -1))
+        finally:
+            _game.battle_finish()
+        games.append({"result": res, "decisions": decisions,
+                      "agent_total_s": round(agent_s, 3)})
+    out["games"] = games
+    out["max_decision_s"] = round(max_dec_s, 4)
+    out["ok"] = True
+except Exception as e:
+    import traceback
+    out["error"] = f"{type(e).__name__}: {e}"
+    out["traceback"] = traceback.format_exc()[-1500:]
+print(json.dumps(out))
+'''
+
+
+def standalone_check(agent_dir: Path, n_games: int = 2) -> dict:
+    """リポジトリを見ない別プロセスで import → ミラー戦完走まで確認する。
+
+    2026-07-27 の `Validation Episode failed`（cg/未同梱によるImportError）は、
+    リポジトリのSDKに寄りかかった検証では原理的に検出できなかった。
+    ここを提出前の最初の関門にすることが再発防止になる。
+    """
+    import subprocess
+    env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", "")}
+    r = subprocess.run([sys.executable, "-c", STANDALONE_PROBE,
+                        str(agent_dir), str(n_games)],
+                       capture_output=True, text=True, cwd="/", env=env, timeout=900)
+    try:
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:
+        return {"ok": False, "error": "プローブ出力を解釈できません",
+                "stdout": r.stdout[-800:], "stderr": r.stderr[-800:]}
+
+
 def check_format(pkg: Path) -> dict:
     r: dict = {"package": str(pkg), "errors": [], "warnings": []}
     size_mib = pkg.stat().st_size / 1048576
@@ -124,6 +210,10 @@ def check_format(pkg: Path) -> dict:
         r["errors"].append("main.py がトップレベルにない")
     if "deck.csv" not in names:
         r["errors"].append("deck.csv がない")
+    if not any(n == "cg/api.py" or n.endswith("/cg/api.py") for n in names):
+        r["errors"].append("cg/ が同梱されていない（本番はcgを提供しない→ImportErrorでValidation Episode failed）")
+    if not any(n.endswith("cg/libcg.so") for n in names):
+        r["errors"].append("cg/libcg.so がない（本番はLinux）")
     if any(n.startswith("/") or ".." in n.split("/") for n in names):
         r["errors"].append("絶対パス/親参照を含むメンバがある")
     if any("__pycache__" in n or n.endswith(".pyc") for n in names):
@@ -136,6 +226,8 @@ def main() -> None:
     ap.add_argument("--package", required=True)
     ap.add_argument("--games", type=int, default=3, help="相手ごとの試合数")
     ap.add_argument("--mirror-games", type=int, default=2)
+    ap.add_argument("--standalone-games", type=int, default=3,
+                    help="同梱ファイルのみで走らせるミラー戦数（本番Validation Episode相当）")
     ap.add_argument("--out-json", default=None)
     args = ap.parse_args()
 
@@ -164,13 +256,34 @@ def main() -> None:
         print("      [ERROR] deck.csv が60枚でない")
         sys.exit(1)
 
-    # 別cwd から import（リポジトリ相対パス依存の検出）
+    # --- 本番相当の単独実行（リポジトリを一切見ない別プロセス・同梱cgのみ） ---
+    print(f"[3/6] 単独実行チェック（同梱ファイルのみでミラー戦 ×{args.standalone_games}）")
+    probe = standalone_check(agent_dir, args.standalone_games)
+    report["standalone"] = probe
+    if not probe.get("ok"):
+        print("      [ERROR] リポジトリ非依存の実行に失敗＝本番と同じ落ち方をする")
+        print("      " + str(probe.get("error")))
+        if probe.get("traceback"):
+            print(probe["traceback"])
+        report["verdict"] = "FAIL"
+        if args.out_json:
+            out = Path(args.out_json)
+            (out if out.is_absolute() else REPO / out).write_text(
+                json.dumps(report, ensure_ascii=False, indent=2))
+        sys.exit(1)
+    print(f"      同梱cg = {probe['cg_file']}")
+    for i, g in enumerate(probe["games"]):
+        print(f"      ミラー#{i+1} result={g['result']} 決定{g['decisions']} "
+              f"消費{g['agent_total_s']}s")
+    print(f"      import {probe['import_s']}s / 最大1手 {probe['max_decision_s']*1000:.1f} ms")
+
+    # 以降はリポジトリのSDKを使った対局検証（別cwdでのパス依存も見る）
     os.chdir(tmp)
     t0 = time.perf_counter()
     a0 = load_agent_from(agent_dir, "a")
     import_s = time.perf_counter() - t0
     report["import_s"] = round(import_s, 2)
-    print(f"[3/6] リポジトリ外・別cwdから import 成功（{import_s:.2f}s）")
+    print(f"      リポジトリ外・別cwdから import 成功（{import_s:.2f}s）")
 
     from ptcg_rl.eval.cabt_replay import run_cabt
     sys.path.insert(0, str(REPO / "scripts"))

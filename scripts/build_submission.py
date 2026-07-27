@@ -6,9 +6,14 @@
   - `main.py` を**トップレベル**に置き、`agent(obs_dict) -> list[int]` を定義する
   - `deck.csv`（60行のカードID）を同梱する
   - サイズ上限 **197.7 MiB**
-  - `cg` パッケージは**実行環境側が提供**するため同梱しない
-    （公式サンプル相手 opponents/<name>/ も main.py + deck.csv のみで `from cg.api import ...`
-      している。data/raw/sample_submission/cg は cg.dll を含むローカル開発キットで提出物ではない）
+  - **`cg/` を同梱する**。公式サンプルノートブックの提出セルが正解:
+        tar.add("main.py", arcname="main.py")
+        tar.add(glob.glob('/kaggle/input/**/cg-lib/cg', recursive=True)[0], arcname="cg")
+        tar.add(glob.glob('/kaggle/input/**/deck.csv', recursive=True)[0], arcname="deck.csv")
+    実行環境は `cg` を提供しないため、同梱しないと `from cg.api import ...` が
+    ImportError になり **Validation Episode failed** で提出が落ちる（2026-07-27 実測）。
+    kaggle_environments はファイル指定エージェントの**ディレクトリを sys.path 先頭に挿す**ので、
+    /kaggle_simulations/agent/cg が解決される。
 
 2種類のエージェントに対応する:
 
@@ -40,10 +45,37 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 SIZE_LIMIT_BYTES = int(197.7 * 1024 * 1024)
 
+# 同梱する cg SDK。既定はコンペ配布の最新版を置いた packaging 専用ミラー。
+# 学習/評価が使う data/raw/sample_submission/cg とは意図的に分離している
+# （学習側SDKを差し替えると実行中の全実験のエンジンが変わるため）。
+DEFAULT_CG_DIR = REPO / "data" / "raw" / "kaggle_cg" / "cg"
+FALLBACK_CG_DIR = REPO / "data" / "raw" / "sample_submission" / "cg"
+
 
 def _copy(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
+
+
+def _stage_cg(work: Path, cg_dir: Path | None) -> dict:
+    """`cg/` をパッケージ直下へ配置する（__pycache__/.pyc は除外）。"""
+    src = cg_dir or (DEFAULT_CG_DIR if DEFAULT_CG_DIR.exists() else FALLBACK_CG_DIR)
+    if not (src / "api.py").exists():
+        sys.exit(f"[ERROR] cg SDK が見つかりません: {src}\n"
+                 f"        kaggle competitions download -c pokemon-tcg-ai-battle "
+                 f"-f sample_submission/sample_submission/cg/... で取得してください。")
+    dst = work / "cg"
+    dst.mkdir(parents=True, exist_ok=True)
+    names = []
+    for item in sorted(src.iterdir()):
+        if item.name == "__pycache__" or item.suffix == ".pyc" or item.is_dir():
+            continue
+        shutil.copy2(item, dst / item.name)
+        names.append(item.name)
+    if "libcg.so" not in names:
+        sys.exit(f"[ERROR] {src} に libcg.so がありません（本番はLinux）。")
+    return {"cg_dir": str(src.relative_to(REPO)), "cg_files": names,
+            "cg_libcg_so_sha256": _sha256(dst / "libcg.so")[:16]}
 
 
 def _git(*args: str) -> str:
@@ -140,7 +172,7 @@ def _members(path: Path, fmt: str) -> list[tuple[str, int]]:
 def build(deck: str, version: str, name: str, agent_kind: str,
           rulebase_dir: Path | None, model: Path | None,
           fmt: str, out_dir: Path, from_head: bool,
-          allow_dirty: bool) -> tuple[Path, dict]:
+          allow_dirty: bool, cg_dir: Path | None = None) -> tuple[Path, dict]:
     tag = f"{version}_{name}"
     work = REPO / "submissions" / f"_build_{tag}"
     if work.exists():
@@ -152,6 +184,8 @@ def build(deck: str, version: str, name: str, agent_kind: str,
         meta = _stage_rulebase(work, rb, from_head, allow_dirty)
     else:
         meta = _stage_policy(work, deck, model)
+
+    meta.update(_stage_cg(work, cg_dir))  # cg/ は両方式で必須
 
     # --- 提出契約の静的チェック ---
     main_src = (work / "main.py").read_text()
@@ -212,6 +246,8 @@ def main() -> None:
                     help="作業ツリーではなく git HEAD の内容でビルドする")
     ap.add_argument("--allow-dirty", action="store_true",
                     help="未コミット変更があってもビルドする（来歴は meta に記録）")
+    ap.add_argument("--cg-dir", default=None,
+                    help=f"同梱する cg SDK ディレクトリ（既定 {DEFAULT_CG_DIR.relative_to(REPO)}）")
     ap.add_argument("--out-dir", default="submissions")
     args = ap.parse_args()
 
@@ -222,6 +258,7 @@ def main() -> None:
         model=Path(args.model).resolve() if args.model else None,
         fmt=args.format, out_dir=REPO / args.out_dir,
         from_head=args.from_head, allow_dirty=args.allow_dirty,
+        cg_dir=Path(args.cg_dir).resolve() if args.cg_dir else None,
     )
 
     meta_path = out_path.parent / f"{meta['tag']}.meta.json"
