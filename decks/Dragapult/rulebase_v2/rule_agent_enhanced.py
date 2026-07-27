@@ -79,6 +79,50 @@ battle_stats: defaultdict = defaultdict(int)
 # デバッグ: 環境変数 PTCG_RULE_DEBUG=<path> で未知/重要コンテキストの選択をJSONL出力
 _DEBUG_PATH = os.environ.get("PTCG_RULE_DEBUG")
 
+# ---------------------------------------------------------------------------
+# アブレーション用スイッチ（既定=全部有効=現行v2と完全一致）
+#
+#   PTCG_ABL_DISABLE="B,C"  … 指定要素だけ旧教師(rulebase/rule_agent_dragapult.py)
+#                              相当の挙動へ戻す
+#   PTCG_ABL_DISABLE="ALL"  … A〜F 全要素を旧教師相当へ（新カード対応のみ残る）
+#   PTCG_ABL_ONLY="A"       … 指定要素だけ有効・残りは旧教師相当
+#
+# 要素の定義:
+#   A: アカマツ(Crispin)選択の反転バグ修正（TO_HAND/ATTACH_TO/タイプ重複回避）
+#   B: エネ色規律（超炎→ドラパルトライン限定・色ダブり回避／悪→マシマシラ専用）
+#   C: アドレナブレインのKOライン制御（移動元/先スコア・発動判断・打点計上）
+#   D: 危ない廃墟の設置順序（たね出しより高スコア）
+#   E: ロケット団の監視塔×ニャースexの順序制御
+#   F: エネ経済R2（夜のタンカ閾値・アカマツ2体目先行充電・先攻ドラメシヤ展開）
+# ---------------------------------------------------------------------------
+_ABL_ELEMS = ("A", "B", "C", "D", "E", "F")
+
+
+def _abl_resolve() -> set:
+    only = os.environ.get("PTCG_ABL_ONLY", "").strip()
+    if only:
+        keep = {t.strip().upper() for t in only.replace(";", ",").split(",") if t.strip()}
+        if "ALL" in keep:
+            return set(_ABL_ELEMS)
+        return {e for e in _ABL_ELEMS if e in keep}
+    dis = {t.strip().upper()
+           for t in os.environ.get("PTCG_ABL_DISABLE", "").replace(";", ",").split(",")
+           if t.strip()}
+    if "ALL" in dis:
+        return set()
+    return {e for e in _ABL_ELEMS if e not in dis}
+
+
+_ABL_ON = _abl_resolve()
+ABL_A = "A" in _ABL_ON
+ABL_B = "B" in _ABL_ON
+ABL_C = "C" in _ABL_ON
+ABL_D = "D" in _ABL_ON
+ABL_E = "E" in _ABL_ON
+ABL_F = "F" in _ABL_ON
+if len(_ABL_ON) < len(_ABL_ELEMS):
+    sys.stderr.write("[ablation] 有効要素: %s\n" % ("".join(sorted(_ABL_ON)) or "(none)"))
+
 
 class AttackPlan:
     attack: int = 0
@@ -509,7 +553,7 @@ def agent(obs_dict: dict) -> list[int]:
     adrena_movable = min(3, max_src_counters) if munkidori_armed else 0
     adrena_ready_now = (adrena_movable >= 1 and adrena_used_turn != state.turn)
     # ばらまき配分の「次ターン移動込みライン」判定用
-    adrena_next_reach = 30 if munkidori_armed else 0
+    adrena_next_reach = 30 if (ABL_C and munkidori_armed) else 0
 
     # 悪エネ手貼りゲート（注入知識1）:
     #   ドラパルト1体目が攻撃可能(エネ2枚) or 「ライン上にエネ1枚 かつ 来番で2枚目を
@@ -521,6 +565,65 @@ def agent(obs_dict: dict) -> list[int]:
                       or (line_progress and (hand_fp >= 1 or hand_crispin >= 1))
                       or hand_fp == 0)
 
+    def attach_score_legacy(attach_id: int, pokemon: Pokemon, active: bool) -> int:
+        """旧教師(rule_agent_dragapult.py)の装着先スコアをそのまま復元（アブレーションB用）。
+
+        色の区別を持たず、ドラパルトライン以外にも超/炎/悪を貼る。
+        （旧版の Latias_ex 分岐は原案60枚に同カードが無いため到達不能＝省略）
+        """
+        energy_count = len(pokemon.energies)
+        if card_table[attach_id].cardType == CardType.TOOL:
+            score = 60000
+            if active:
+                score += 1000
+            return score
+
+        if pokemon.id == Budew:
+            return -1
+        elif pokemon.id == Meowth_ex or pokemon.id == Fezandipiti_ex:
+            if active and not can_switch and not my_state.asleep and not my_state.paralyzed:
+                if bench_attacker or field_counts[Budew] >= 1:
+                    return 22000
+                else:
+                    return 18000
+            else:
+                return -1
+        if active and can_main_attack:
+            return -1
+        score = 20000
+        if energy_count >= 2:
+            if active and not can_switch and not my_state.asleep and not my_state.paralyzed:
+                score += 200
+            else:
+                return -1
+        elif energy_count == 1:
+            if attach_id == pokemon.energyCards[0].id:
+                return -1
+            if pokemon.id == Dragapult_ex:
+                score += 250
+            elif pokemon.id == Dreepy:
+                score -= 150
+            else:
+                score -= 200
+            if active:
+                score += 200
+        else:  # energy_count == 0
+            if active:
+                if bench_attacker:
+                    score += 400
+            else:
+                if pokemon.id == Dragapult_ex:
+                    score += 150
+                elif pokemon.id == Dreepy:
+                    score += 100
+                else:
+                    score += 50
+                if bench_attacker:
+                    score -= 200
+        if no_more_dex and (pokemon.id == Dreepy or pokemon.id == Drakloak):
+            score -= 500
+        return score
+
     def attach_score(attach_id: int, pokemon: Pokemon, active: bool, via_crispin: bool = False) -> int:
         """エネルギー/どうぐの装着先スコア（注入知識1: §4のエネ優先順位）。
 
@@ -528,6 +631,8 @@ def agent(obs_dict: dict) -> list[int]:
         - 悪 → マシマシラ専用。手貼りは dark_gate_open 後のみ。アカマツ経由は常時可
         - 非ラインへの超/炎は「バトル場で縛られた時の脱出」の最終手段のみ
         """
+        if not ABL_B:
+            return attach_score_legacy(attach_id, pokemon, active)
         energy_count = len(pokemon.energies)
         if card_table[attach_id].cardType == CardType.TOOL:
             score = 60000
@@ -768,11 +873,12 @@ def agent(obs_dict: dict) -> list[int]:
                     score = 10
                 elif not can_main_attack and not bench_attacker and field_counts[Dragapult_ex] >= 1:
                     score = 55000
-                elif (not bench_attacker
+                elif (ABL_F and not bench_attacker
                       and field_counts[Dragapult_ex] + field_counts[Drakloak] >= 2):
                     # 「常に2体目のドラパルト+エネを1ターン先行で準備」(L3対策)
                     score = 47000
-                elif munkidori_on_field and not munkidori_armed and own_counters_total >= 1:
+                elif (ABL_C and munkidori_on_field and not munkidori_armed
+                      and own_counters_total >= 1):
                     score = 30000  # 悪加速でアドレナブレイン起動を急ぐ
                 else:
                     score = 25000
@@ -798,10 +904,15 @@ def agent(obs_dict: dict) -> list[int]:
             if not ignore_count or support_count == 0:
                 score = 45000
         elif id == Team_Rocket_Watchtower:
-            score = 10  # 原則温存（相手スタジアム剥がし・無色システム妨害用）
+            if ABL_E:
+                score = 10  # 原則温存（相手スタジアム剥がし・無色システム妨害用）
+            elif stadium_id != 0 and stadium_id != Team_Rocket_Watchtower:
+                score = 4000  # 旧教師の監視塔評価
         elif id == Perilous_Ruins:
             # 危ない廃墟: マシマシラの弾製造エンジン（注入知識3）
-            if stadium_id == Perilous_Ruins:
+            if not ABL_D:
+                score = 0  # 旧教師は未知カード＝スコア0
+            elif stadium_id == Perilous_Ruins:
                 score = 5
             elif munkidori_reachable:
                 score = 15000
@@ -822,8 +933,9 @@ def agent(obs_dict: dict) -> list[int]:
                 score = max_score - 5000
                 if can_main_attack or bench_attacker:
                     score /= 10
-        elif id == Basic_Dark_Energy:
+        elif id == Basic_Dark_Energy and ABL_B:
             # 悪エネ: マシマシラ専用の弾道。エンジン未完なら最後の1枚は温存
+            # （B無効時は旧教師どおり未知カード＝スコア0のまま扱う）
             max_score = -10000
             for pokemon in my_state.active:
                 if pokemon == None:
@@ -879,7 +991,7 @@ def agent(obs_dict: dict) -> list[int]:
     global use_support
     if context == SelectContext.MAIN:
         # この番まだ使えるアドレナブレイン移動量を攻撃計画へ反映（注入知識5）
-        adrena_bonus = adrena_movable * 10 if adrena_ready_now else 0
+        adrena_bonus = adrena_movable * 10 if (ABL_C and adrena_ready_now) else 0
         main_option_proc(obs, damage, adrena_bonus)
 
         use_support = 0
@@ -913,7 +1025,9 @@ def agent(obs_dict: dict) -> list[int]:
     # ---- スタジアムの設置スコア（注入知識3・4） ----
     # 危ない廃墟: マシマシラが見えている序盤(6巡目まで)は「たねを出す前」に最優先設置
     #             （ベンチ出しスコア 50000-52000 より高くし、張ってから出す順序を保証: 採点E6）
-    if stadium_id == Perilous_Ruins:
+    if not ABL_D:
+        ruins_play_score = 0  # 旧教師は未知カード＝スコア0（＝最後に余ったら張るだけ）
+    elif stadium_id == Perilous_Ruins:
         ruins_play_score = -1
     elif (munkidori_on_field or hand_munkidori >= 1) and my_turn_no <= 6:
         ruins_play_score = 54000
@@ -926,7 +1040,10 @@ def agent(obs_dict: dict) -> list[int]:
 
     # 監視塔: ニャースexが手札にある間は張らない（おくのてキャッチが消える: 採点E7）。
     #         自前の廃墟エンジンも剥がさない。用途は相手スタジアムの上書きのみ。
-    if hand_meowth >= 1:
+    if not ABL_E:
+        # 旧教師: 相手スタジアムがある/初手なら最優先で張る（ニャースex反シナジー無視）
+        watchtower_play_score = 80000 if (stadium_id > 0 or state.turn == 1) else -1
+    elif hand_meowth >= 1:
         watchtower_play_score = -1
     elif stadium_id == Perilous_Ruins and munkidori_reachable:
         watchtower_play_score = -1
@@ -955,7 +1072,7 @@ def agent(obs_dict: dict) -> list[int]:
                     energy_count = len(card.energies)
                     hp = card.hp
                 # ---- アドレナブレインの移動元/移動先選択（注入知識2） ----
-                if effect_card_id == Munkidori and context in (
+                if ABL_C and effect_card_id == Munkidori and context in (
                         SelectContext.DAMAGE_COUNTER, SelectContext.DAMAGE_COUNTER_ANY,
                         SelectContext.REMOVE_DAMAGE_COUNTER, SelectContext.EFFECT_TARGET,
                         SelectContext.DAMAGE):
@@ -997,10 +1114,11 @@ def agent(obs_dict: dict) -> list[int]:
                     score += hp
                 elif context == SelectContext.SETUP_BENCH_POKEMON:
                     # 先攻/後攻ともドラメシヤは初期展開する（T1に2体以上=採点A2・L1対策）
-                    if card.id != Dreepy:
+                    # F無効時は旧教師どおり「先攻なら初期ベンチに出さない」
+                    if (not ABL_F and my_index == state.firstPlayer) or card.id != Dreepy:
                         score = -1
                 elif context == SelectContext.TO_BENCH or context == SelectContext.TO_HAND:
-                    if effect_card_id == Crispin:
+                    if ABL_A and effect_card_id == Crispin:
                         # アカマツの選択フロー（実測）: 先に「手札に加える1枚」を選び、
                         # 次に残った別タイプから「場に付ける1枚」を選ぶ。
                         # → 手札側スコア = 「残せる他タイプの場付け必要度の最大値」
@@ -1017,8 +1135,12 @@ def agent(obs_dict: dict) -> list[int]:
                     else:
                         score = hand_score(card.id, False)
                         hand_counts[card.id] += 1
-                elif context == SelectContext.ATTACH_TO:
+                        if effect_card_id == Crispin:
+                            # 旧教師の反転スコア（A無効時のみ到達＝バグ再現）
+                            score = 100000 - hand_score(card.id, True)
+                elif context == SelectContext.ATTACH_TO and ABL_A:
                     # アカマツ等「どちらを場に付けるか」: 必要色を場へ、残りは手札へ
+                    # （A無効時は旧教師どおり ATTACH_TO 無処理＝全候補スコア0）
                     score = energy_need_score(card.id)
                 elif context == SelectContext.DISCARD:
                     hand_counts[card.id] -= 1
@@ -1121,7 +1243,7 @@ def agent(obs_dict: dict) -> list[int]:
             elif card.id == Night_Stretcher:
                 # エネ回収(回収先スコア=attach需要-5000≈15000)も発火するよう閾値を下げる
                 # （1体目ドラパルト死後の2体目エネ切れ=プレイブックL2/L3が主敗因のため）
-                if card_score >= 12000:
+                if card_score >= (12000 if ABL_F else 18000):
                     score = 42000
                 else:
                     score = -1
@@ -1185,7 +1307,7 @@ def agent(obs_dict: dict) -> list[int]:
                 score += 70000
         elif o.type == OptionType.ABILITY:
             card = get_card(obs, o.area, o.index, my_index)
-            if card.id == Munkidori:
+            if ABL_C and card.id == Munkidori:
                 # アドレナブレインはドローしないため山切れ制限(no_draw)の対象外
                 score = adrena_ability_score()
             elif no_draw:
@@ -1203,7 +1325,7 @@ def agent(obs_dict: dict) -> list[int]:
         scores.append(score)
 
     # ---- アカマツの山エネ選択: 「異なるタイプ2枚」制約をタイプ単位の選抜で満たす ----
-    if (effect_card_id == Crispin and select.deck != None
+    if (ABL_A and effect_card_id == Crispin and select.deck != None
             and context in (SelectContext.TO_HAND, SelectContext.TO_BENCH, SelectContext.LOOK)
             and select.maxCount >= 2):
         best_by_type = {}
