@@ -1,0 +1,43 @@
+# H8: 強化教師(rulebase_v2)蒸留BC を種にしたバニラPPO 2M。
+#
+# 狙い: ppo_pool_ctrl.yaml と**レシピを完全に揃え、BCシードだけ差し替える**。
+#   旧: user_rule_bc_v1(L1 20.25%, 教師23.0%) → PPO 2M = 27.25%
+#   新: rbv2_bc_v1   (L1 32.50%, 教師44.6%) → PPO 2M = ?
+# これで「教師を強くした分がRLの到達点にどう乗るか」を交絡なしで測れる。
+# 教師強化の寄与は 8,000戦アブレーションで「エネ色規律1本が7割」と分解済み
+# （results/ablation_rulebase_v2.json）。
+seed: 42
+device: auto
+
+# 初期化＋KLアンカー元（アーキ・次元はこのcheckpointから復元される）
+bc_checkpoint: "decks/Dragapult/models/rbv2_bc_v1.pt"
+history_events: 96
+
+ppo:
+  total_steps: 2000000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 2.0e-4
+  self_play_ratio: 0.4   # 0.4=自己対戦 / 0.6=ルールベース4種
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 500000
+
+output:
+  save_dir: "decks/Dragapult/models/rbv2_ppo2m"
+  tensorboard: "decks/Dragapult/runs/rbv2_ppo2m"
