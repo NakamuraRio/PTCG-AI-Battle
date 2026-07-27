@@ -36,8 +36,32 @@ from collections import defaultdict
 from cg.api import AreaType, CardType, Log, LogType, Observation, SelectContext, OptionType, Card, Pokemon, State, all_card_data, to_observation_class
 
 # Load deck.csv (rulebase_v2/deck.csv = 原案60枚)
+#
+# 【重要】Kaggle本番では __file__ が使えない。
+# kaggle_environments は提出エージェントを import せず、ソースを文字列で読んで
+#   exec(compile(raw, path, "exec"), {})
+# する（agent.py: get_last_callable）。この名前空間に __file__ は入らないため、
+# `_pl.Path(__file__)` は NameError → エージェント構築失敗 → Validation Episode failed。
+# 公式サンプルが cwd → /kaggle_simulations/agent/ の順で探しているのはこのため。
+# ローカル（importlib ロード）では __file__ があるのでそれも候補に含める。
 import pathlib as _pl
-_deck_csv = _pl.Path(__file__).parent / "deck.csv"
+
+
+def _locate_deck_csv() -> _pl.Path:
+    cands = []
+    _here = globals().get("__file__")
+    if _here:
+        cands.append(_pl.Path(_here).resolve().parent / "deck.csv")
+    cands.append(_pl.Path("deck.csv"))                          # cwd（公式サンプルと同じ）
+    cands.append(_pl.Path("/kaggle_simulations/agent/deck.csv"))  # 本番の展開先
+    for p in cands:
+        if p.exists():
+            return p
+    raise FileNotFoundError("deck.csv が見つかりません: "
+                            + ", ".join(str(c) for c in cands))
+
+
+_deck_csv = _locate_deck_csv()
 my_deck = [int(x) for x in _deck_csv.read_text().split() if x.strip()][:60]
 
 all_card = all_card_data()
