@@ -74,8 +74,14 @@ def _fingerprint(obs: dict) -> str:
 
 
 def iter_match_entries(match_dir: Path,
-                       min_turn: int = 1) -> Iterator[dict]:
-    """1対局の記録から復元可能スナップショットを列挙する。"""
+                       min_turn: int = 1,
+                       history_max: int = 96) -> Iterator[dict]:
+    """1対局の記録から復元可能スナップショットを列挙する。
+
+    history: その席がこの決定までに観測した (turn, logs) 列。復元時に
+    HistoryTracker へ順に observe させると、ライブ対局と同じ履歴文脈で
+    方策のGRUを再開できる（イベント数は末尾 history_max 件に切り詰め）。
+    """
     dec = match_dir / "decisions.jsonl"
     meta_p = match_dir / "meta.json"
     if not dec.exists() or not meta_p.exists():
@@ -83,18 +89,29 @@ def iter_match_entries(match_dir: Path,
     meta = json.loads(meta_p.read_text())
     rows = [json.loads(line) for line in dec.open(encoding="utf-8")]
     total = len(rows)
+    hist: dict[int, list[dict]] = {0: [], 1: []}
     for row in rows:
         obs = row.get("obs") or {}
         cur = obs.get("current") or {}
+        seat = int(row["player"])
+        entry_hist = list(hist[seat])  # この決定「前」までの履歴
+        logs = obs.get("logs") or []
+        if logs:
+            hist[seat].append({"turn": int(cur.get("turn", 0)), "logs": logs})
+            n_ev = sum(len(h["logs"]) for h in hist[seat])
+            while len(hist[seat]) > 1 and n_ev > history_max:
+                n_ev -= len(hist[seat][0]["logs"])
+                hist[seat].pop(0)
         if not obs.get("search_begin_input"):
             continue
         if int(cur.get("turn", 0)) < min_turn:
             continue
-        seat = int(row["player"])
         yield {
             "obs": obs,
             "seat": seat,
             "decks": meta.get("decks"),
+            "opponent": meta.get("opponent"),
+            "history": entry_hist,
             "turn": int(cur.get("turn", 0)),
             "remaining": total - int(row["i"]),
             "tags": board_tags(obs, seat),

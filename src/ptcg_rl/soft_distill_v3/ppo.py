@@ -381,6 +381,118 @@ class SoftPPOTrainer:
             buf[-1].reward = r
         return buf, won, turns
 
+    # ---- 開始状態プール（HSD-RC Phase 1: restart分布への注入） ----
+    def _ensure_start_pool(self) -> bool:
+        """cfg.start_pool_path からプールを遅延ロードする（相手プール確定後）。"""
+        if getattr(self, "_start_pool", None) is not None:
+            return True
+        path = self.cfg.get("start_pool_path")
+        if not path:
+            return False
+        from ..envs import sdk_adapter
+        from .start_curriculum import StartPool
+        weights = list(self.cfg.get("start_pool_layer_weights",
+                                    [0.55, 0.25, 0.12, 0.08]))
+        self._start_pool = StartPool.load(
+            path, weights, allowed_opponents=set(self._opponents.keys()))
+        self._pool_api, _ = sdk_adapter.load_sdk()
+        self._pool_fail = 0
+        log.info("開始状態プール: %s %s（逆カリキュラム・層0=終局側）",
+                 path, self._start_pool.summary())
+        return True
+
+    @torch.no_grad()
+    def _play_from_pool(self, entry: dict):
+        """プール盤面から search_begin で再開し、終局まで1エピソード集める。
+
+        自側は既存 _act（G1マスク・banned/logp整合そのまま）、相手側は
+        entry.opponent の凍結ルールベース。特権Criticの相手手札は決定化値
+        （=エンジンに注入した真値）で初期化し、相手手番の観測で更新する。
+        戻り値 (buf, won, turns, adrena_fires) / 復元・相手不在は None。
+        """
+        from dataclasses import asdict as _asdict
+
+        from ..mcts_expert.belief import _sample_hidden_zones
+        api = self._pool_api
+        obs = entry["obs"]
+        seat = int(entry["seat"])
+        opp = self._opponents.get(entry.get("opponent"))
+        if opp is None:
+            return None
+        _, opp_policy = opp
+        opp_reset = getattr(opp_policy, "reset", None)
+        if callable(opp_reset):
+            opp_reset()
+        decks = [entry["decks"]["player0"], entry["decks"]["player1"]]
+        try:
+            y_deck, y_prize, _, _ = _sample_hidden_zones(
+                obs, seat, list(decks[seat]), self._rng,
+                include_hand=False, include_active=False)
+            o_deck, o_prize, o_hand, o_active = _sample_hidden_zones(
+                obs, 1 - seat, list(decks[1 - seat]), self._rng,
+                include_hand=True, include_active=True)
+            state = api.search_begin(
+                api.to_observation_class(obs),
+                your_deck=list(y_deck), your_prize=list(y_prize),
+                opponent_deck=list(o_deck), opponent_prize=list(o_prize),
+                opponent_hand=list(o_hand), opponent_active=list(o_active))
+        except Exception:
+            return None
+        # 履歴シード: 記録時にこの席が見たイベント列でGRU文脈を復元する
+        tracker = V3.HistoryTracker(self.history_events)
+        for h in entry.get("history") or []:
+            tracker.observe({"current": {"turn": int(h.get("turn", 0)),
+                                         "yourIndex": seat},
+                             "logs": h.get("logs") or []})
+        buf: list[TransitionV3] = []
+        opp_cached = [int(c) for c in o_hand]
+        adrena = 0
+        steps = 0
+        cur_obs = _asdict(state.observation)
+        try:
+            while steps < 4000:
+                cur = cur_obs.get("current") or {}
+                if int(cur.get("result", -1)) >= 0:
+                    break
+                sel = cur_obs.get("select")
+                if sel is None:
+                    idx: list[int] = []
+                elif int(cur.get("yourIndex", seat)) == seat:
+                    eff = sel.get("effect") or {}
+                    if (int(eff.get("id", 0)) == 112
+                            and int(sel.get("context", -1)) == 16):
+                        adrena += 1  # アドレナブレイン発動（移動元選択の開始）
+                    tr, idx = self._act(cur_obs, tracker, opp_cached)
+                    buf.append(tr)
+                else:
+                    opp_cached = _own_hand_ids(cur_obs)
+                    try:
+                        idx = [int(i) for i in (opp_policy(cur_obs) or [])]
+                    except Exception:
+                        mn = max(0, int(sel.get("minCount", 0)))
+                        idx = list(range(min(mn, len(sel.get("option") or []))))
+                try:
+                    state = api.search_step(state.searchId, idx)
+                except Exception:
+                    break  # 進行不能 → 打ち切り（報酬0）
+                cur_obs = _asdict(state.observation)
+                steps += 1
+        finally:
+            try:
+                api.search_end()
+            except Exception:
+                pass
+        cur = (cur_obs or {}).get("current") or {}
+        result = int(cur.get("result", -1))
+        turns = int(cur.get("turn", 0))
+        won = (result == seat) if result >= 0 else False
+        r = 0.0
+        if result >= 0:
+            r = 0.0 if result == 2 else (1.0 if won else -1.0)
+        if buf:
+            buf[-1].reward = r
+        return buf, won, turns, adrena
+
     @torch.no_grad()
     def _apply_pbrs(self, traj: list[TransitionV3]) -> None:
         """収集済み軌跡の reward へ PBRS-Φ 差分を加算する（_gaeの前に呼ぶ）。"""
@@ -417,7 +529,32 @@ class SoftPPOTrainer:
         turns_all: list[int] = []
         ratio = float(self.cfg.get("self_play_ratio", 0.5))
         names = list(self._opponents.keys())
+        pool_ratio = float(self.cfg.get("start_pool_ratio", 0.0))
+        use_pool = pool_ratio > 0.0 and self._ensure_start_pool()
+        pool_ctr = Counter()          # games/wins/adrena_games 全体
+        pool_layer = Counter()        # (layer, "games"/"wins"/"adrena")
         for _ in range(n_games):
+            if use_pool and self._rng.random() < pool_ratio:
+                entry = self._start_pool.sample(self._rng)
+                out = self._play_from_pool(entry)
+                if out is not None:
+                    buf, won, turns, adrena = out
+                    self._apply_pbrs(buf)
+                    self._gae(buf)
+                    data.extend(buf)
+                    layer = int(entry.get("layer", 0))
+                    pool_ctr["games"] += 1
+                    pool_layer[(layer, "games")] += 1
+                    if won:
+                        pool_ctr["wins"] += 1
+                        pool_layer[(layer, "wins")] += 1
+                    if adrena > 0:
+                        pool_ctr["adrena_games"] += 1
+                        pool_layer[(layer, "adrena")] += 1
+                    turns_all.append(turns)
+                    self.global_step += len(buf)
+                    continue
+                self._pool_fail += 1  # 復元失敗→この試合は通常経路へ
             if names and self._rng.random() >= ratio:
                 name = self._rng.choice(names)
                 opp_deck, opp_policy = self._opponents[name]
@@ -441,6 +578,18 @@ class SoftPPOTrainer:
             "vs_opp_winrate": opp_wins / max(opp_games, 1),
             "opp_games": opp_games,
         }
+        if use_pool:
+            pg = pool_ctr["games"]
+            stats["pool_games"] = pg
+            stats["pool_share"] = pg / max(n_games, 1)
+            stats["pool_restore_fail"] = self._pool_fail
+            if pg:
+                stats["pool_winrate"] = pool_ctr["wins"] / pg
+                stats["pool_adrena_rate"] = pool_ctr["adrena_games"] / pg
+            l0 = pool_layer[(0, "games")]
+            if l0:
+                stats["pool_layer0_winrate"] = pool_layer[(0, "wins")] / l0
+                stats["pool_layer0_adrena_rate"] = pool_layer[(0, "adrena")] / l0
         if self._guard_rules:
             gc = self._guard_ctr
             stats["guard_g1_fire_rate"] = gc["fired"] / max(gc["decisions"], 1)
@@ -688,12 +837,19 @@ class SoftPPOTrainer:
                 f" | G1発火{cstats['guard_g1_fire_rate']:.3f}"
                 if "guard_g1_fire_rate" in cstats else ""
             )
+            pool_note = ""
+            if cstats.get("pool_games"):
+                pool_note = (
+                    f" | pool{cstats['pool_games']}戦"
+                    f" 勝率{cstats.get('pool_winrate', 0):.2f}"
+                    f" アドレナ{cstats.get('pool_adrena_rate', 0):.2f}"
+                )
             log.info(
-                "[反復%d] step%d | ターン%.1f vs相手勝率%.2f | pg%.4f vf%.4f ent%.3f KL%.4f klBC%.4f β%.4f%s",
+                "[反復%d] step%d | ターン%.1f vs相手勝率%.2f | pg%.4f vf%.4f ent%.3f KL%.4f klBC%.4f β%.4f%s%s",
                 it, self.global_step, cstats["mean_turns"], cstats["vs_opp_winrate"],
                 ustats.get("pg", 0), ustats.get("vf", 0), ustats.get("ent", 0),
                 ustats.get("kl", 0), ustats.get("kl_bc", 0), self._kl_coef,
-                guard_note,
+                guard_note, pool_note,
             )
             if self.tb:
                 # タグ名は旧PPO(ppo_ptcg)と揃え、TensorBoardで同一グラフに比較できるようにする
@@ -710,6 +866,12 @@ class SoftPPOTrainer:
                     "guard_g1_fire_rate": "6_ガード/G1発火率_収集",
                     "guard_g1_banned_options": "6_ガード/G1禁止選択肢数_収集",
                     "guard_safety_skips": "6_ガード/安全弁スキップ数_収集",
+                    "pool_share": "7_開始プール/エピソード比率",
+                    "pool_winrate": "7_開始プール/勝率",
+                    "pool_adrena_rate": "7_開始プール/アドレナ発動試合率",
+                    "pool_layer0_winrate": "7_開始プール/勝率_層0(終局側)",
+                    "pool_layer0_adrena_rate": "7_開始プール/アドレナ発動試合率_層0",
+                    "pool_restore_fail": "7_開始プール/復元失敗累計",
                 }
                 for k, v in {**cstats, **ustats, "beta_kl": self._kl_coef}.items():
                     if isinstance(v, (int, float)):
