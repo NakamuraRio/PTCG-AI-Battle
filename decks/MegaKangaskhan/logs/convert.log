@@ -1,0 +1,82 @@
+デッキフィルタ: 『イシズマイ』 -> card IDs [344, 532]
+承認agent数: 5581（承認submission限定）
+[convert] episodes=50 samples=3057
+[convert] episodes=100 samples=5930
+[convert] episodes=150 samples=8541
+[convert] episodes=200 samples=11411
+[convert] episodes=250 samples=14405
+[convert] episodes=300 samples=17760
+[convert] shard data/human_replay/mega_kangaskhan/shard_0000.pt samples=20037
+[convert] episodes=350 samples=20778
+[convert] episodes=400 samples=24033
+[convert] episodes=450 samples=27138
+[convert] episodes=500 samples=30162
+[convert] episodes=550 samples=32965
+[convert] episodes=600 samples=35913
+[convert] episodes=650 samples=38901
+[convert] shard data/human_replay/mega_kangaskhan/shard_0001.pt samples=20037
+[convert] episodes=700 samples=41905
+[convert] episodes=750 samples=44903
+[convert] episodes=800 samples=47945
+[convert] episodes=850 samples=50770
+[convert] episodes=900 samples=53636
+[convert] episodes=950 samples=56150
+[convert] episodes=1000 samples=58742
+[convert] shard data/human_replay/mega_kangaskhan/shard_0002.pt samples=20005
+[convert] episodes=1050 samples=61355
+[convert] episodes=1100 samples=64047
+[convert] episodes=1150 samples=66370
+[convert] episodes=1200 samples=69048
+[convert] episodes=1250 samples=71665
+[convert] episodes=1300 samples=74377
+[convert] episodes=1350 samples=76756
+[convert] episodes=1400 samples=79197
+[convert] shard data/human_replay/mega_kangaskhan/shard_0003.pt samples=20033
+[convert] episodes=1450 samples=81765
+[convert] episodes=1500 samples=84339
+[convert] episodes=1550 samples=87159
+[convert] episodes=1600 samples=89782
+[convert] episodes=1650 samples=92380
+[convert] episodes=1700 samples=94829
+[convert] episodes=1750 samples=97416
+[convert] shard data/human_replay/mega_kangaskhan/shard_0004.pt samples=20027
+[convert] episodes=1800 samples=100325
+[convert] episodes=1850 samples=103351
+[convert] episodes=1900 samples=106453
+[convert] episodes=1950 samples=109493
+[convert] episodes=2000 samples=112917
+[convert] episodes=2050 samples=115731
+[convert] episodes=2100 samples=118008
+[convert] shard data/human_replay/mega_kangaskhan/shard_0005.pt samples=20027
+[convert] episodes=2150 samples=120473
+[convert] episodes=2200 samples=123018
+[convert] episodes=2250 samples=125512
+[convert] episodes=2300 samples=128358
+[convert] episodes=2350 samples=131046
+[convert] episodes=2400 samples=133829
+[convert] episodes=2450 samples=136322
+[convert] episodes=2500 samples=138942
+[convert] shard data/human_replay/mega_kangaskhan/shard_0006.pt samples=20048
+[convert] episodes=2550 samples=141712
+[convert] episodes=2600 samples=144573
+[convert] episodes=2650 samples=147231
+[convert] episodes=2700 samples=150322
+[convert] episodes=2750 samples=152955
+[convert] episodes=2800 samples=155549
+[convert] episodes=2850 samples=158305
+[convert] shard data/human_replay/mega_kangaskhan/shard_0007.pt samples=20058
+[convert] episodes=2900 samples=160987
+[convert] episodes=2950 samples=163891
+[convert] episodes=3000 samples=166634
+[convert] episodes=3050 samples=169269
+[convert] episodes=3100 samples=171954
+[convert] episodes=3150 samples=174679
+[convert] episodes=3200 samples=177253
+[convert] episodes=3250 samples=180011
+[convert] shard data/human_replay/mega_kangaskhan/shard_0008.pt samples=20020
+[convert] episodes=3300 samples=182629
+[convert] episodes=3350 samples=185563
+[convert] episodes=3400 samples=188486
+[convert] episodes=3450 samples=191381
+[convert] shard data/human_replay/mega_kangaskhan/shard_0009.pt samples=11599
+完了: episodes 3461変換 / 0フィルタ除外 / 0失敗, samples=191891, shards=10 -> data/human_replay/mega_kangaskhan

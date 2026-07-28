@@ -33,5 +33,6 @@ exec .venv-vllm/bin/vllm serve Qwen/Qwen3.6-27B-FP8 --port 8001 \
     --tensor-parallel-size 1 --max-model-len "${MAXLEN:-16384}" \
     --gpu-memory-utilization "${GPUUTIL:-0.88}" --enforce-eager \
     --max-num-seqs "${MAXSEQS:-32}" \
+    --enable-prefix-caching \
     --structured-outputs-config.reasoning_parser qwen3 \
     --limit-mm-per-prompt '{"image":0,"video":0}'

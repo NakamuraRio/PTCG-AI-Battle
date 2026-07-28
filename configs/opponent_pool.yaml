@@ -1,0 +1,32 @@
+# 相手プール宣言（H9: 実メタ一致プール）
+#
+# 現行のルールベース4種は上位帯の遭遇シェアで 3.4% しかカバーしていない
+# （mega_abomasnow は top300 に0件、ionos は 0.1%）。人間リプレイ BC で作った
+# 上位アーキタイプを混ぜて、学習時の相手分布を実メタへ寄せる。
+# 根拠と各デッキの選定理由: docs/相手プール多デッキBC要件.md
+#
+# 使い方: PPO config に `opponent_pool: configs/opponent_pool.yaml` を書く。
+# 未学習の BC は skip_missing で飛ばされるので、5デッキ揃う前でも使える。
+
+rule_based:
+  - mega_lucario      # メガルカリオ  シェア 1.4% / T100=5提出
+  - ionos             # ナンジャモ     シェア 0.1%（実メタでは希少・互換のため残置）
+  - dragapult         # ドラパルト     シェア 1.9% / T100=5提出
+  - mega_abomasnow    # メガユキノオー top300に0件（互換のため残置）
+
+bc:
+  - name: bc_marnies_grimmsnarl   # シェア 20.6% / 長期盤面操作（マシマシラ+ユキメノコ）
+    deck: decks/MarniesGrimmsnarl/deck.csv
+    checkpoint: decks/MarniesGrimmsnarl/models/human_bc_v1.pt
+  - name: bc_rockets_mewtwo       # シェア 11.3% / ロケット団サポート14枚の妨害連打
+    deck: decks/RocketsMewtwo/deck.csv
+    checkpoint: decks/RocketsMewtwo/models/human_bc_v1.pt
+  - name: bc_mega_kangaskhan      # シェア  9.0% / 49決定/試合の高速アグロ
+    deck: decks/MegaKangaskhan/deck.csv
+    checkpoint: decks/MegaKangaskhan/models/human_bc_v1.pt
+  - name: bc_dudunsparce          # シェア  4.9% / 非ex1進化ビート（サイド交換レート差）
+    deck: decks/Dudunsparce/deck.csv
+    checkpoint: decks/Dudunsparce/models/human_bc_v1.pt
+  - name: bc_archaludon           # シェア  4.5% / フルメタルラボの耐久壁
+    deck: decks/Archaludon/deck.csv
+    checkpoint: decks/Archaludon/models/human_bc_v1.pt

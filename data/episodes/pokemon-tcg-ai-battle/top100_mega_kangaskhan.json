@@ -1,0 +1,76 @@
+{
+ "top100_mega_kangaskhan": [
+  {
+   "submission": "54529702",
+   "team": "Budew",
+   "mu": 1195.96,
+   "episodes": 224,
+   "win_rate": 0.598,
+   "fingerprint": "747769779b60"
+  },
+  {
+   "submission": "53794196",
+   "team": "karacoro",
+   "mu": 1185.4,
+   "episodes": 20,
+   "win_rate": 0.75,
+   "fingerprint": "eafa92d8f1c4"
+  },
+  {
+   "submission": "54708568",
+   "team": "懒惰的金枪鱼",
+   "mu": 1182.12,
+   "episodes": 462,
+   "win_rate": 0.565,
+   "fingerprint": "67cf83ea7e09"
+  },
+  {
+   "submission": "54711342",
+   "team": "Luca",
+   "mu": 1179.07,
+   "episodes": 222,
+   "win_rate": 0.658,
+   "fingerprint": "03822cc73f78"
+  },
+  {
+   "submission": "54553615",
+   "team": "MPGaming",
+   "mu": 1178.31,
+   "episodes": 368,
+   "win_rate": 0.655,
+   "fingerprint": "67cf83ea7e09"
+  },
+  {
+   "submission": "54554421",
+   "team": "Budew",
+   "mu": 1170.66,
+   "episodes": 1614,
+   "win_rate": 0.594,
+   "fingerprint": "747769779b60"
+  },
+  {
+   "submission": "54563700",
+   "team": "MPGaming",
+   "mu": 1142.69,
+   "episodes": 503,
+   "win_rate": 0.6,
+   "fingerprint": "67cf83ea7e09"
+  },
+  {
+   "submission": "54796375",
+   "team": "懒惰的金枪鱼",
+   "mu": 1141.75,
+   "episodes": 464,
+   "win_rate": 0.588,
+   "fingerprint": "67cf83ea7e09"
+  },
+  {
+   "submission": "54711204",
+   "team": "__Taichicchi__",
+   "mu": 1141.1,
+   "episodes": 1704,
+   "win_rate": 0.57,
+   "fingerprint": "747769779b60"
+  }
+ ]
+}

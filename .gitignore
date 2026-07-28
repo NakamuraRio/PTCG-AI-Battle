@@ -67,3 +67,25 @@ logs/vllm_*.log
 # H7 LLM推論トレース（eval_llm.py --log-jsonl で再生成可・1試合数MB）
 decks/*/logs/llm_*.jsonl
 data/human_matches/
+
+# ---- 2026-07-28: 実験出力の非追跡化（すべて再生成可・合計900MB級） ----
+# 対戦ログJSONL・各種評価/学習ログ（analyze_battle_logs.py 等で再生成可・768MB）
+# ※ decks/<deck>/logs/ の実験記録は小さく履歴価値があるので追跡を継続する
+logs/*.jsonl
+logs/*.log
+# 開始状態プール本体（build_start_pool.py で再生成可・58MB）。manifestは追跡する
+data/start_pool/**/pool.jsonl
+# エピソード収集の作業ログとサブセット（collect_episodes.py / make_episode_subset.py で再生成可・95MB）
+data/episodes/*/download_*.log
+data/episodes/*/subsets/
+# Meta Kaggle の提出メタ（同ディレクトリの episodes.csv / episode_agents.csv と同種。
+# collect_episodes.py で再取得可・5MB・更新のたびに全行差分になりノイズが大きい）
+data/episodes/*/meta/submissions.csv
+# 提出パッケージ本体（build_submission.py で再生成可）。*.meta.json は
+# sha256 と HEAD commit を記録する provenance なので追跡を継続する
+submissions/*.tar.gz
+# NVML回避マーカ等の実行時キャッシュ
+.cache/
+# 受領物のzip（展開先のコードを追跡するので二重管理を避ける。
+# 例: dragapult_watchtower_share.zip → decks/Dragapult/rulebase_v3/）
+data/*.zip

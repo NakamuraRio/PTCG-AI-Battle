@@ -1,0 +1,56 @@
+[human-bc] samples=129468 勝者側=76531 (59.1%) 上位チーム=[('foo_foo', 26395), ('Mogja J', 15206), ('graybackcat', 13296), ('Naoki Maeda', 10968), ('Ketchum Alt', 8220)]
+[soft-v3] samples=129468 train=117426 val=12042 games=1582 device=cuda
+[soft-v3] epoch=1/35 train_loss=0.9217 val_loss=0.9027 val_strict=0.481 val_equiv=0.696 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.4806) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=2/35 train_loss=0.8030 val_loss=0.8436 val_strict=0.541 val_equiv=0.715 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.5408) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=3/35 train_loss=0.7435 val_loss=0.8184 val_strict=0.550 val_equiv=0.723 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.5503) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=4/35 train_loss=0.6937 val_loss=0.7963 val_strict=0.610 val_equiv=0.733 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6099) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=5/35 train_loss=0.6501 val_loss=0.7962 val_strict=0.631 val_equiv=0.735 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6305) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=6/35 train_loss=0.6143 val_loss=0.7702 val_strict=0.648 val_equiv=0.744 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6479) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=7/35 train_loss=0.5744 val_loss=0.7586 val_strict=0.660 val_equiv=0.748 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6604) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=8/35 train_loss=0.5356 val_loss=0.7659 val_strict=0.670 val_equiv=0.754 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6697) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=9/35 train_loss=0.4959 val_loss=0.7794 val_strict=0.667 val_equiv=0.745 val_count=1.000
+[soft-v3] epoch=10/35 train_loss=0.4590 val_loss=0.7967 val_strict=0.670 val_equiv=0.744 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6700) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=11/35 train_loss=0.4241 val_loss=0.8153 val_strict=0.677 val_equiv=0.751 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6771) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=12/35 train_loss=0.3918 val_loss=0.8270 val_strict=0.680 val_equiv=0.749 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6796) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=13/35 train_loss=0.3561 val_loss=0.8509 val_strict=0.675 val_equiv=0.745 val_count=1.000
+[soft-v3] epoch=14/35 train_loss=0.3260 val_loss=0.8909 val_strict=0.682 val_equiv=0.743 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6819) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=15/35 train_loss=0.2962 val_loss=0.9189 val_strict=0.674 val_equiv=0.739 val_count=1.000
+[soft-v3] epoch=16/35 train_loss=0.2672 val_loss=0.9392 val_strict=0.684 val_equiv=0.744 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6839) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=17/35 train_loss=0.2405 val_loss=0.9893 val_strict=0.681 val_equiv=0.740 val_count=1.000
+[soft-v3] epoch=18/35 train_loss=0.2146 val_loss=1.0222 val_strict=0.685 val_equiv=0.743 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6854) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=19/35 train_loss=0.1930 val_loss=1.0786 val_strict=0.684 val_equiv=0.741 val_count=1.000
+[soft-v3] epoch=20/35 train_loss=0.1733 val_loss=1.1192 val_strict=0.678 val_equiv=0.736 val_count=1.000
+[soft-v3] epoch=21/35 train_loss=0.1553 val_loss=1.1568 val_strict=0.685 val_equiv=0.743 val_count=1.000
+[soft-v3] epoch=22/35 train_loss=0.1395 val_loss=1.1869 val_strict=0.689 val_equiv=0.744 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6887) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=23/35 train_loss=0.1251 val_loss=1.2177 val_strict=0.689 val_equiv=0.744 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6893) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=24/35 train_loss=0.1144 val_loss=1.2345 val_strict=0.689 val_equiv=0.742 val_count=1.000
+[soft-v3] epoch=25/35 train_loss=0.1037 val_loss=1.2687 val_strict=0.690 val_equiv=0.744 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6898) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=26/35 train_loss=0.0941 val_loss=1.2787 val_strict=0.688 val_equiv=0.742 val_count=1.000
+[soft-v3] epoch=27/35 train_loss=0.0872 val_loss=1.3047 val_strict=0.689 val_equiv=0.743 val_count=1.000
+[soft-v3] epoch=28/35 train_loss=0.0804 val_loss=1.3100 val_strict=0.691 val_equiv=0.745 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.6912) -> decks/Dudunsparce/models/human_bc_v1.pt
+[soft-v3] epoch=29/35 train_loss=0.0757 val_loss=1.3450 val_strict=0.689 val_equiv=0.742 val_count=1.000
+[soft-v3] epoch=30/35 train_loss=0.0722 val_loss=1.3453 val_strict=0.689 val_equiv=0.742 val_count=1.000
+[soft-v3] epoch=31/35 train_loss=0.0691 val_loss=1.3498 val_strict=0.689 val_equiv=0.741 val_count=1.000
+[soft-v3] epoch=32/35 train_loss=0.0667 val_loss=1.3589 val_strict=0.688 val_equiv=0.741 val_count=1.000
+[soft-v3] epoch=33/35 train_loss=0.0651 val_loss=1.3577 val_strict=0.689 val_equiv=0.742 val_count=1.000
+[soft-v3] epoch=34/35 train_loss=0.0633 val_loss=1.3609 val_strict=0.689 val_equiv=0.742 val_count=1.000
+[soft-v3] epoch=35/35 train_loss=0.0634 val_loss=1.3614 val_strict=0.689 val_equiv=0.742 val_count=1.000
+[human-bc] 学習完了 -> decks/Dudunsparce/models/human_bc_v1.pt

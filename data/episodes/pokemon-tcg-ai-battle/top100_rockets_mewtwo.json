@@ -1,0 +1,148 @@
+{
+ "top100_rockets_mewtwo": [
+  {
+   "submission": "53939393",
+   "team": "kashiwashira",
+   "mu": 1257.02,
+   "episodes": 62,
+   "win_rate": 0.645,
+   "fingerprint": "fbf8122c531f"
+  },
+  {
+   "submission": "53925517",
+   "team": "kashiwashira",
+   "mu": 1245.95,
+   "episodes": 77,
+   "win_rate": 0.74,
+   "fingerprint": "fbf8122c531f"
+  },
+  {
+   "submission": "54094953",
+   "team": "kashiwashira",
+   "mu": 1242.57,
+   "episodes": 51,
+   "win_rate": 0.686,
+   "fingerprint": "6564eda0bfdb"
+  },
+  {
+   "submission": "54570551",
+   "team": "kashiwashira",
+   "mu": 1229.42,
+   "episodes": 446,
+   "win_rate": 0.603,
+   "fingerprint": "94f9b92041c4"
+  },
+  {
+   "submission": "54810671",
+   "team": "THIRD PTCG Club",
+   "mu": 1220.23,
+   "episodes": 714,
+   "win_rate": 0.611,
+   "fingerprint": "71861f2fe5b9"
+  },
+  {
+   "submission": "54603674",
+   "team": "kashiwashira",
+   "mu": 1216.41,
+   "episodes": 469,
+   "win_rate": 0.667,
+   "fingerprint": "203002de844f"
+  },
+  {
+   "submission": "54038532",
+   "team": "kashiwashira",
+   "mu": 1213.88,
+   "episodes": 61,
+   "win_rate": 0.639,
+   "fingerprint": "6564eda0bfdb"
+  },
+  {
+   "submission": "54074563",
+   "team": "kashiwashira",
+   "mu": 1211.03,
+   "episodes": 48,
+   "win_rate": 0.708,
+   "fingerprint": "6564eda0bfdb"
+  },
+  {
+   "submission": "54205975",
+   "team": "kashiwashira",
+   "mu": 1192.0,
+   "episodes": 209,
+   "win_rate": 0.617,
+   "fingerprint": "6564eda0bfdb"
+  },
+  {
+   "submission": "54010151",
+   "team": "kashiwashira",
+   "mu": 1186.41,
+   "episodes": 44,
+   "win_rate": 0.727,
+   "fingerprint": "a9a121758d47"
+  },
+  {
+   "submission": "54779337",
+   "team": "THIRD PTCG Club",
+   "mu": 1176.46,
+   "episodes": 251,
+   "win_rate": 0.637,
+   "fingerprint": "71861f2fe5b9"
+  },
+  {
+   "submission": "54796103",
+   "team": "kashiwashira",
+   "mu": 1172.48,
+   "episodes": 56,
+   "win_rate": 0.732,
+   "fingerprint": "f24fc9df1cdf"
+  },
+  {
+   "submission": "54600390",
+   "team": "kashiwashira",
+   "mu": 1169.48,
+   "episodes": 33,
+   "win_rate": 0.758,
+   "fingerprint": "203002de844f"
+  },
+  {
+   "submission": "54704418",
+   "team": "THIRD PTCG Club",
+   "mu": 1167.94,
+   "episodes": 505,
+   "win_rate": 0.608,
+   "fingerprint": "7851bf559552"
+  },
+  {
+   "submission": "54683557",
+   "team": "THIRD PTCG Club",
+   "mu": 1163.56,
+   "episodes": 245,
+   "win_rate": 0.612,
+   "fingerprint": "65a93dd34ed1"
+  },
+  {
+   "submission": "53876055",
+   "team": "kashiwashira",
+   "mu": 1161.22,
+   "episodes": 76,
+   "win_rate": 0.711,
+   "fingerprint": "ad131f1a011a"
+  },
+  {
+   "submission": "54801315",
+   "team": "kashiwashira",
+   "mu": 1158.0,
+   "episodes": 571,
+   "win_rate": 0.604,
+   "fingerprint": "54d2e528732d"
+  },
+  {
+   "submission": "54259738",
+   "team": "kashiwashira",
+   "mu": 1151.41,
+   "episodes": 204,
+   "win_rate": 0.608,
+   "fingerprint": "266d1a1c43fc"
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+  "agent_kind": "rulebase",
+  "agent_source": "git HEAD:decks/Dragapult/rulebase_v2/rule_agent_enhanced.py",
+  "rulebase_dir": "decks/Dragapult/rulebase_v2",
+  "worktree_dirty": true,
+  "tag": "v1_dragapult-rulebase-v2",
+  "deck": "Dragapult",
+  "format": "targz",
+  "file": "submissions/v1_dragapult-rulebase-v2.tar.gz",
+  "size_bytes": 14550,
+  "size_mib": 0.014,
+  "sha256": "618fdaf8d221df70549dc4304b0a4ee8471ebe8cccd6e9080a10c2f7180c47e7",
+  "head_commit": "50599b34617a8f5592be16e6be074372b5f8abed",
+  "built_at_utc": "2026-07-27T04:03:09+00:00",
+  "members": [
+    {
+      "name": "deck.csv",
+      "size": 257
+    },
+    {
+      "name": "main.py",
+      "size": 55837
+    }
+  ]
+}

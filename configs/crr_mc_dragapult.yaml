@@ -1,0 +1,54 @@
+# ライン②: MC実測アドバンテージによるCRR重み付きBC（Dragapult）
+# docs/RL手法選定_3ライン比較要件.md §3ライン②
+#
+# 種BC(rbv2_bc_v1)との唯一の差分 = 方策損失の重み:
+#   純BC/MARWIL(A=R−V, Vは学習クリティック) → **実測** A_turn の exp CRR。
+# アーキ・lr・batch・select_metric は human_bc_v1.yaml と揃え1変数比較にする。
+#
+# turn_adv は scripts/build_crr_dataset.py が各決定へ事前付与済み
+# （= そのターン計画の実測勝率 − fork内平均）。IQL審判は使わない。
+seed: 42
+device: auto
+
+data:
+  expert_glob: "data/human_replay/dragapult_mc_v1/shard_*.pt"
+  history_events: 96
+
+model:
+  hidden_dim: 256
+  card_emb_dim: 64
+  history_dim: 128
+  type_emb_dim: 16
+  n_heads: 4
+  n_entity_layers: 2
+  dropout: 0.1
+
+train:
+  mode: hard
+  epochs: 22
+  batch_size: 512
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  val_split: 0.1
+
+  # CRR: MARWILを無効化し、実測アドバンテージの指数で重み付ける。
+  # Aの実測レンジは概ね ±0.5 なので beta=3 で重みは exp(±1.5)=0.22〜4.5。
+  # binary(1[A>0]) はN=32のロールアウト雑音(SE≈0.09)を閾値0で拾ってしまうため、
+  # 効果量に比例して連続的に効く exp を既定にする。
+  marwil_beta: 0.0
+  crr_mode: exp
+  crr_beta: 3.0
+  marwil_wclip: 20.0
+
+  pol_weight: 1.0
+  count_weight: 0.5
+  # value head の教師は終端±1ではなく実測勝率(2w−1)なので分散が小さい。
+  # 信頼できる信号なので human-BC の 0.1 より重めに置く。
+  value_weight: 0.3
+
+  select_metric: strict_acc
+
+output:
+  checkpoint: "decks/Dragapult/models/crr_mc_v1.pt"
+  tensorboard: "decks/Dragapult/runs/crr_mc_v1"

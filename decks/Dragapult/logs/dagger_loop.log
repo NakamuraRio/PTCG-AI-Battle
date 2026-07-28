@@ -1,0 +1,685 @@
+=== DAgger loop start 2026-07-27T06:53:18Z iters=3 games=2500 workers=8 ===
+--- [iter 1] 生成: rollin=decks/Dragapult/models/rbv2_bc_v1.pt ---
+=== Dragapult rulebase → human_replay_v1(v3) 教師データ生成 ===
+  games=2500 ε=0.05 seed=101 shard_size=20000 workers=8 相手=['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow', 'mirror']
+  出力: /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1
+[gen-v3] 並列 8 ワーカ起動（各ワーカが教師を構築）…
+[gen-v3] 進捗 50/2500 ゲーム 累計 4029 サンプル (7s, ETA 6分)
+[gen-v3] 進捗 100/2500 ゲーム 累計 8219 サンプル (11s, ETA 5分)
+[gen-v3] 進捗 150/2500 ゲーム 累計 12058 サンプル (16s, ETA 4分)
+[gen-v3] 進捗 200/2500 ゲーム 累計 15793 サンプル (20s, ETA 4分)
+[gen-v3] 進捗 250/2500 ゲーム 累計 19901 サンプル (25s, ETA 4分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0000.pt samples=20012
+[gen-v3] 進捗 300/2500 ゲーム 累計 23866 サンプル (32s, ETA 4分)
+[gen-v3] 進捗 350/2500 ゲーム 累計 27673 サンプル (36s, ETA 4分)
+[gen-v3] 進捗 400/2500 ゲーム 累計 31574 サンプル (40s, ETA 4分)
+[gen-v3] 進捗 450/2500 ゲーム 累計 35134 サンプル (44s, ETA 3分)
+[gen-v3] 進捗 500/2500 ゲーム 累計 39284 サンプル (49s, ETA 3分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0001.pt samples=20032
+[gen-v3] 進捗 550/2500 ゲーム 累計 43318 サンプル (56s, ETA 3分)
+[gen-v3] 進捗 600/2500 ゲーム 累計 47303 サンプル (60s, ETA 3分)
+[gen-v3] 進捗 650/2500 ゲーム 累計 51336 サンプル (65s, ETA 3分)
+[gen-v3] 進捗 700/2500 ゲーム 累計 55173 サンプル (69s, ETA 3分)
+[gen-v3] 進捗 750/2500 ゲーム 累計 59452 サンプル (73s, ETA 3分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0002.pt samples=20069
+[gen-v3] 進捗 800/2500 ゲーム 累計 63642 サンプル (81s, ETA 3分)
+[gen-v3] 進捗 850/2500 ゲーム 累計 66997 サンプル (84s, ETA 3分)
+[gen-v3] 進捗 900/2500 ゲーム 累計 71016 サンプル (89s, ETA 3分)
+[gen-v3] 進捗 950/2500 ゲーム 累計 74578 サンプル (93s, ETA 3分)
+[gen-v3] 進捗 1000/2500 ゲーム 累計 78155 サンプル (97s, ETA 2分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0003.pt samples=20028
+[gen-v3] 進捗 1050/2500 ゲーム 累計 82171 サンプル (105s, ETA 2分)
+[gen-v3] 進捗 1100/2500 ゲーム 累計 86031 サンプル (109s, ETA 2分)
+[gen-v3] 進捗 1150/2500 ゲーム 累計 89958 サンプル (113s, ETA 2分)
+[gen-v3] 進捗 1200/2500 ゲーム 累計 93752 サンプル (117s, ETA 2分)
+[gen-v3] 進捗 1250/2500 ゲーム 累計 97701 サンプル (122s, ETA 2分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0004.pt samples=20043
+[gen-v3] 進捗 1300/2500 ゲーム 累計 101580 サンプル (130s, ETA 2分)
+[gen-v3] 進捗 1350/2500 ゲーム 累計 105373 サンプル (133s, ETA 2分)
+[gen-v3] 進捗 1400/2500 ゲーム 累計 108962 サンプル (137s, ETA 2分)
+[gen-v3] 進捗 1450/2500 ゲーム 累計 112633 サンプル (141s, ETA 2分)
+[gen-v3] 進捗 1500/2500 ゲーム 累計 116441 サンプル (145s, ETA 2分)
+[gen-v3] 進捗 1550/2500 ゲーム 累計 119813 サンプル (149s, ETA 2分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0005.pt samples=20030
+[gen-v3] 進捗 1600/2500 ゲーム 累計 123608 サンプル (156s, ETA 1分)
+[gen-v3] 進捗 1650/2500 ゲーム 累計 127724 サンプル (160s, ETA 1分)
+[gen-v3] 進捗 1700/2500 ゲーム 累計 132033 サンプル (165s, ETA 1分)
+[gen-v3] 進捗 1750/2500 ゲーム 累計 136151 サンプル (170s, ETA 1分)
+[gen-v3] 進捗 1800/2500 ゲーム 累計 140197 サンプル (174s, ETA 1分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0006.pt samples=20097
+[gen-v3] 進捗 1850/2500 ゲーム 累計 144427 サンプル (182s, ETA 1分)
+[gen-v3] 進捗 1900/2500 ゲーム 累計 148289 サンプル (186s, ETA 1分)
+[gen-v3] 進捗 1950/2500 ゲーム 累計 152498 サンプル (191s, ETA 1分)
+[gen-v3] 進捗 2000/2500 ゲーム 累計 156292 サンプル (196s, ETA 1分)
+[gen-v3] 進捗 2050/2500 ゲーム 累計 160230 サンプル (200s, ETA 1分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0007.pt samples=20082
+[gen-v3] 進捗 2100/2500 ゲーム 累計 164053 サンプル (207s, ETA 1分)
+[gen-v3] 進捗 2150/2500 ゲーム 累計 167868 サンプル (211s, ETA 1分)
+[gen-v3] 進捗 2200/2500 ゲーム 累計 171548 サンプル (216s, ETA 0分)
+[gen-v3] 進捗 2250/2500 ゲーム 累計 175546 サンプル (220s, ETA 0分)
+[gen-v3] 進捗 2300/2500 ゲーム 累計 179149 サンプル (224s, ETA 0分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0008.pt samples=20000
+[gen-v3] 進捗 2350/2500 ゲーム 累計 183094 サンプル (231s, ETA 0分)
+[gen-v3] 進捗 2400/2500 ゲーム 累計 187172 サンプル (236s, ETA 0分)
+[gen-v3] 進捗 2450/2500 ゲーム 累計 191341 サンプル (241s, ETA 0分)
+[gen-v3] 進捗 2500/2500 ゲーム 累計 195284 サンプル (245s, ETA 0分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/shard_0009.pt samples=14891
+------------------------------------------------------------
+  vs mega_lucario     勝率  26.2% (131W 369L 0D) samples=35500
+  vs ionos            勝率  31.6% (158W 342L 0D) samples=42462
+  vs dragapult        勝率  16.8% (84W 416L 0D) samples=37181
+  vs mega_abomasnow   勝率  17.2% (86W 414L 0D) samples=38238
+  vs mirror           勝率  22.6% (113W 387L 0D) samples=41903
+  総合勝率 22.9% / 総サンプル 195284 / 勝者側サンプル比 29.0% / 所要 249s
+  ロールイン: 学習方策が実行した決定 185432 / 教師と不一致 30938 (16.7%) / 不正手フォールバック 0 (0.00%)
+  manifest: /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag1/manifest.json
+--- [iter 1] 学習: glob=data/human_replay/dragapult_rbv2_*/shard_*.pt ---
+[human-bc] samples=440174 勝者側=151443 (34.4%) 上位チーム=[('rulebase', 440174)]
+[soft-v3] samples=440174 train=395509 val=44665 games=3000 device=cuda
+[soft-v3] epoch=1/22 train_loss=0.6296 val_loss=0.5084 val_strict=0.753 val_equiv=0.849 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.7531) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=2/22 train_loss=0.4422 val_loss=0.4342 val_strict=0.809 val_equiv=0.876 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8086) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=3/22 train_loss=0.3864 val_loss=0.3926 val_strict=0.823 val_equiv=0.889 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8228) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=4/22 train_loss=0.3451 val_loss=0.3887 val_strict=0.825 val_equiv=0.891 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8247) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=5/22 train_loss=0.3119 val_loss=0.3677 val_strict=0.835 val_equiv=0.900 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8350) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=6/22 train_loss=0.2849 val_loss=0.3687 val_strict=0.834 val_equiv=0.900 val_count=0.999
+[soft-v3] epoch=7/22 train_loss=0.2606 val_loss=0.3624 val_strict=0.844 val_equiv=0.909 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8440) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=8/22 train_loss=0.2366 val_loss=0.3585 val_strict=0.854 val_equiv=0.912 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8542) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=9/22 train_loss=0.2146 val_loss=0.3633 val_strict=0.859 val_equiv=0.915 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8587) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=10/22 train_loss=0.1942 val_loss=0.3606 val_strict=0.859 val_equiv=0.915 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8589) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=11/22 train_loss=0.1755 val_loss=0.3590 val_strict=0.863 val_equiv=0.918 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8625) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=12/22 train_loss=0.1580 val_loss=0.3700 val_strict=0.863 val_equiv=0.918 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8633) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=13/22 train_loss=0.1433 val_loss=0.3700 val_strict=0.864 val_equiv=0.920 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8644) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=14/22 train_loss=0.1293 val_loss=0.3879 val_strict=0.866 val_equiv=0.921 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8658) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=15/22 train_loss=0.1174 val_loss=0.3983 val_strict=0.867 val_equiv=0.922 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8675) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=16/22 train_loss=0.1066 val_loss=0.3995 val_strict=0.869 val_equiv=0.924 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8694) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=17/22 train_loss=0.0982 val_loss=0.4082 val_strict=0.870 val_equiv=0.925 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8698) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=18/22 train_loss=0.0912 val_loss=0.4103 val_strict=0.869 val_equiv=0.925 val_count=0.999
+[soft-v3] epoch=19/22 train_loss=0.0855 val_loss=0.4167 val_strict=0.870 val_equiv=0.926 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8705) -> decks/Dragapult/models/dagger_v1.pt
+[soft-v3] epoch=20/22 train_loss=0.0820 val_loss=0.4174 val_strict=0.870 val_equiv=0.926 val_count=0.999
+[soft-v3] epoch=21/22 train_loss=0.0800 val_loss=0.4207 val_strict=0.870 val_equiv=0.926 val_count=0.999
+[soft-v3] epoch=22/22 train_loss=0.0792 val_loss=0.4210 val_strict=0.871 val_equiv=0.926 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8705) -> decks/Dragapult/models/dagger_v1.pt
+[human-bc] 学習完了 -> decks/Dragapult/models/dagger_v1.pt
+--- [iter 1] 評価: 100戦 KPI ---
+[dragapult] game 1/25 -> loss (turns=7)
+[mega_abomasnow] game 1/25 -> loss (turns=11)
+[mega_lucario] game 1/25 -> loss (turns=11)
+[mega_abomasnow] game 2/25 -> loss (turns=11)
+[ionos] game 1/25 -> loss (turns=11)
+[dragapult] game 2/25 -> loss (turns=12)
+[mega_abomasnow] game 3/25 -> loss (turns=11)
+[dragapult] game 3/25 -> loss (turns=11)
+[mega_abomasnow] game 4/25 -> loss (turns=11)
+[ionos] game 2/25 -> loss (turns=15)
+[mega_lucario] game 2/25 -> loss (turns=13)
+[dragapult] game 4/25 -> loss (turns=14)
+[mega_abomasnow] game 5/25 -> win (turns=13)
+[dragapult] game 5/25 -> loss (turns=17)
+[ionos] game 3/25 -> loss (turns=11)
+[dragapult] game 6/25 -> win (turns=3)
+[dragapult] game 7/25 -> loss (turns=11)
+[mega_lucario] game 3/25 -> loss (turns=11)
+[mega_abomasnow] game 6/25 -> loss (turns=11)
+[ionos] game 4/25 -> loss (turns=11)
+[dragapult] game 8/25 -> loss (turns=14)
+[mega_abomasnow] game 7/25 -> loss (turns=17)
+[ionos] game 5/25 -> loss (turns=15)
+[dragapult] game 9/25 -> win (turns=10)
+[mega_lucario] game 4/25 -> win (turns=14)
+[mega_abomasnow] game 8/25 -> loss (turns=21)
+[dragapult] game 10/25 -> loss (turns=12)
+[ionos] game 6/25 -> win (turns=12)
+[mega_abomasnow] game 9/25 -> win (turns=16)
+[mega_lucario] game 5/25 -> loss (turns=11)
+[mega_abomasnow] game 10/25 -> loss (turns=11)
+[dragapult] game 11/25 -> loss (turns=13)
+[mega_lucario] game 6/25 -> loss (turns=5)
+[ionos] game 7/25 -> win (turns=12)
+[dragapult] game 12/25 -> win (turns=13)
+[mega_abomasnow] game 11/25 -> loss (turns=17)
+[ionos] game 8/25 -> loss (turns=15)
+[dragapult] game 13/25 -> win (turns=14)
+[mega_lucario] game 7/25 -> win (turns=14)
+[mega_abomasnow] game 12/25 -> loss (turns=17)
+[mega_lucario] game 8/25 -> loss (turns=11)
+[dragapult] game 14/25 -> loss (turns=12)
+[mega_abomasnow] game 13/25 -> loss (turns=9)
+[ionos] game 9/25 -> win (turns=10)
+[dragapult] game 15/25 -> loss (turns=9)
+[mega_abomasnow] game 14/25 -> win (turns=13)
+[dragapult] game 16/25 -> loss (turns=10)
+[mega_abomasnow] game 15/25 -> loss (turns=13)
+[mega_lucario] game 9/25 -> loss (turns=11)
+[dragapult] game 17/25 -> loss (turns=11)
+[ionos] game 10/25 -> loss (turns=13)
+[mega_abomasnow] game 16/25 -> loss (turns=13)
+[mega_lucario] game 10/25 -> loss (turns=9)
+[mega_abomasnow] game 17/25 -> loss (turns=15)
+[dragapult] game 18/25 -> win (turns=13)
+[ionos] game 11/25 -> win (turns=12)
+[mega_lucario] game 11/25 -> loss (turns=13)
+[mega_abomasnow] game 18/25 -> loss (turns=21)
+[dragapult] game 19/25 -> loss (turns=17)
+[mega_lucario] game 12/25 -> loss (turns=13)
+[dragapult] game 20/25 -> win (turns=11)
+[ionos] game 12/25 -> win (turns=14)
+[mega_abomasnow] game 19/25 -> win (turns=12)
+[mega_lucario] game 13/25 -> loss (turns=9)
+[dragapult] game 21/25 -> loss (turns=15)
+[mega_abomasnow] game 20/25 -> loss (turns=11)
+[mega_lucario] game 14/25 -> loss (turns=13)
+[mega_abomasnow] game 21/25 -> loss (turns=11)
+[dragapult] game 22/25 -> win (turns=9)
+[ionos] game 13/25 -> win (turns=12)
+[dragapult] game 23/25 -> loss (turns=13)
+[mega_lucario] game 15/25 -> win (turns=13)
+[dragapult] game 24/25 -> loss (turns=10)
+[ionos] game 14/25 -> loss (turns=11)
+[mega_abomasnow] game 22/25 -> win (turns=14)
+[mega_lucario] game 16/25 -> win (turns=14)
+[dragapult] game 25/25 -> win (turns=14)
+=== dragapult 完了: 8/25勝 ===
+[mega_lucario] game 17/25 -> loss (turns=3)
+[mega_abomasnow] game 23/25 -> loss (turns=13)
+[mega_abomasnow] game 24/25 -> loss (turns=3)
+[ionos] game 15/25 -> win (turns=12)
+[mega_abomasnow] game 25/25 -> loss (turns=11)
+[mega_lucario] game 18/25 -> win (turns=12)
+=== mega_abomasnow 完了: 5/25勝 ===
+[ionos] game 16/25 -> loss (turns=13)
+[mega_lucario] game 19/25 -> loss (turns=15)
+[mega_lucario] game 20/25 -> loss (turns=15)
+[ionos] game 17/25 -> loss (turns=15)
+[mega_lucario] game 21/25 -> loss (turns=11)
+[ionos] game 18/25 -> win (turns=10)
+[mega_lucario] game 22/25 -> loss (turns=9)
+[mega_lucario] game 23/25 -> loss (turns=11)
+[ionos] game 19/25 -> loss (turns=15)
+[mega_lucario] game 24/25 -> loss (turns=13)
+[mega_lucario] game 25/25 -> loss (turns=11)
+=== mega_lucario 完了: 5/25勝 ===
+[ionos] game 20/25 -> win (turns=14)
+[ionos] game 21/25 -> win (turns=18)
+[ionos] game 22/25 -> win (turns=14)
+[ionos] game 23/25 -> win (turns=18)
+[ionos] game 24/25 -> loss (turns=5)
+[ionos] game 25/25 -> win (turns=14)
+=== ionos 完了: 13/25勝 ===
+
+saved -> results/battle_analysis_dagger_v1.json
+raw logs -> logs/battle_logs_dagger_v1.jsonl
+総合勝率: 31/100 (31.0%), elapsed 29s
+=== [iter 1] 完了 2026-07-27T10:06:08Z ckpt=decks/Dragapult/models/dagger_v1.pt ===
+--- [iter 2] 生成: rollin=decks/Dragapult/models/dagger_v1.pt ---
+=== Dragapult rulebase → human_replay_v1(v3) 教師データ生成 ===
+  games=2500 ε=0.05 seed=102 shard_size=20000 workers=8 相手=['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow', 'mirror']
+  出力: /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2
+[gen-v3] 並列 8 ワーカ起動（各ワーカが教師を構築）…
+[gen-v3] 進捗 50/2500 ゲーム 累計 3812 サンプル (10s, ETA 8分)
+[gen-v3] 進捗 100/2500 ゲーム 累計 7692 サンプル (17s, ETA 7分)
+[gen-v3] 進捗 150/2500 ゲーム 累計 11615 サンプル (24s, ETA 6分)
+[gen-v3] 進捗 200/2500 ゲーム 累計 15352 サンプル (32s, ETA 6分)
+[gen-v3] 進捗 250/2500 ゲーム 累計 19274 サンプル (39s, ETA 6分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0000.pt samples=20047
+[gen-v3] 進捗 300/2500 ゲーム 累計 23337 サンプル (48s, ETA 6分)
+[gen-v3] 進捗 350/2500 ゲーム 累計 27125 サンプル (55s, ETA 6分)
+[gen-v3] 進捗 400/2500 ゲーム 累計 30777 サンプル (62s, ETA 5分)
+[gen-v3] 進捗 450/2500 ゲーム 累計 34299 サンプル (69s, ETA 5分)
+[gen-v3] 進捗 500/2500 ゲーム 累計 38096 サンプル (76s, ETA 5分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0001.pt samples=20009
+[gen-v3] 進捗 550/2500 ゲーム 累計 41985 サンプル (88s, ETA 5分)
+[gen-v3] 進捗 600/2500 ゲーム 累計 45473 サンプル (92s, ETA 5分)
+[gen-v3] 進捗 650/2500 ゲーム 累計 49132 サンプル (99s, ETA 5分)
+[gen-v3] 進捗 700/2500 ゲーム 累計 53248 サンプル (107s, ETA 5分)
+[gen-v3] 進捗 750/2500 ゲーム 累計 56909 サンプル (113s, ETA 4分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0002.pt samples=20079
+[gen-v3] 進捗 800/2500 ゲーム 累計 61059 サンプル (127s, ETA 4分)
+[gen-v3] 進捗 850/2500 ゲーム 累計 64787 サンプル (130s, ETA 4分)
+[gen-v3] 進捗 900/2500 ゲーム 累計 68572 サンプル (137s, ETA 4分)
+[gen-v3] 進捗 950/2500 ゲーム 累計 72189 サンプル (143s, ETA 4分)
+[gen-v3] 進捗 1000/2500 ゲーム 累計 75747 サンプル (149s, ETA 4分)
+[gen-v3] 進捗 1050/2500 ゲーム 累計 79318 サンプル (157s, ETA 4分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0003.pt samples=20023
+[gen-v3] 進捗 1100/2500 ゲーム 累計 83308 サンプル (166s, ETA 4分)
+[gen-v3] 進捗 1150/2500 ゲーム 累計 87274 サンプル (174s, ETA 3分)
+[gen-v3] 進捗 1200/2500 ゲーム 累計 91057 サンプル (181s, ETA 3分)
+[gen-v3] 進捗 1250/2500 ゲーム 累計 95082 サンプル (188s, ETA 3分)
+[gen-v3] 進捗 1300/2500 ゲーム 累計 98832 サンプル (195s, ETA 3分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0004.pt samples=20045
+[gen-v3] 進捗 1350/2500 ゲーム 累計 102625 サンプル (206s, ETA 3分)
+[gen-v3] 進捗 1400/2500 ゲーム 累計 106686 サンプル (213s, ETA 3分)
+[gen-v3] 進捗 1450/2500 ゲーム 累計 110720 サンプル (220s, ETA 3分)
+[gen-v3] 進捗 1500/2500 ゲーム 累計 114637 サンプル (228s, ETA 3分)
+[gen-v3] 進捗 1550/2500 ゲーム 累計 118198 サンプル (234s, ETA 2分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0005.pt samples=20039
+[gen-v3] 進捗 1600/2500 ゲーム 累計 122155 サンプル (246s, ETA 2分)
+[gen-v3] 進捗 1650/2500 ゲーム 累計 125723 サンプル (251s, ETA 2分)
+[gen-v3] 進捗 1700/2500 ゲーム 累計 129465 サンプル (258s, ETA 2分)
+[gen-v3] 進捗 1750/2500 ゲーム 累計 133146 サンプル (265s, ETA 2分)
+[gen-v3] 進捗 1800/2500 ゲーム 累計 137212 サンプル (272s, ETA 2分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0006.pt samples=20026
+[gen-v3] 進捗 1850/2500 ゲーム 累計 141200 サンプル (286s, ETA 2分)
+[gen-v3] 進捗 1900/2500 ゲーム 累計 145220 サンプル (290s, ETA 2分)
+[gen-v3] 進捗 1950/2500 ゲーム 累計 149042 サンプル (297s, ETA 1分)
+[gen-v3] 進捗 2000/2500 ゲーム 累計 152975 サンプル (303s, ETA 1分)
+[gen-v3] 進捗 2050/2500 ゲーム 累計 156755 サンプル (311s, ETA 1分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0007.pt samples=20033
+[gen-v3] 進捗 2100/2500 ゲーム 累計 160930 サンプル (325s, ETA 1分)
+[gen-v3] 進捗 2150/2500 ゲーム 累計 164956 サンプル (328s, ETA 1分)
+[gen-v3] 進捗 2200/2500 ゲーム 累計 168750 サンプル (335s, ETA 1分)
+[gen-v3] 進捗 2250/2500 ゲーム 累計 172308 サンプル (341s, ETA 1分)
+[gen-v3] 進捗 2300/2500 ゲーム 累計 176032 サンプル (348s, ETA 1分)
+[gen-v3] 進捗 2350/2500 ゲーム 累計 179875 サンプル (355s, ETA 0分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0008.pt samples=20041
+[gen-v3] 進捗 2400/2500 ゲーム 累計 183841 サンプル (365s, ETA 0分)
+[gen-v3] 進捗 2450/2500 ゲーム 累計 187770 サンプル (373s, ETA 0分)
+[gen-v3] 進捗 2500/2500 ゲーム 累計 191776 サンプル (380s, ETA 0分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/shard_0009.pt samples=11434
+------------------------------------------------------------
+  vs mega_lucario     勝率  28.0% (140W 360L 0D) samples=34804
+  vs ionos            勝率  27.4% (137W 363L 0D) samples=41484
+  vs dragapult        勝率  17.8% (89W 411L 0D) samples=36150
+  vs mega_abomasnow   勝率  23.2% (116W 384L 0D) samples=38904
+  vs mirror           勝率  24.0% (120W 380L 0D) samples=40434
+  総合勝率 24.1% / 総サンプル 191776 / 勝者側サンプル比 30.0% / 所要 385s
+  ロールイン: 学習方策が実行した決定 182041 / 教師と不一致 25615 (14.1%) / 不正手フォールバック 0 (0.00%)
+  manifest: /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag2/manifest.json
+--- [iter 2] 学習: glob=data/human_replay/dragapult_rbv2_*/shard_*.pt ---
+[human-bc] samples=631950 勝者側=208900 (33.1%) 上位チーム=[('rulebase', 631950)]
+[soft-v3] samples=631950 train=569632 val=62318 games=3000 device=cuda
+[soft-v3] epoch=1/22 train_loss=0.5833 val_loss=0.4574 val_strict=0.790 val_equiv=0.863 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.7897) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=2/22 train_loss=0.4109 val_loss=0.3948 val_strict=0.818 val_equiv=0.884 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8181) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=3/22 train_loss=0.3576 val_loss=0.3664 val_strict=0.834 val_equiv=0.897 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8338) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=4/22 train_loss=0.3183 val_loss=0.3465 val_strict=0.843 val_equiv=0.905 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8427) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=5/22 train_loss=0.2900 val_loss=0.3395 val_strict=0.851 val_equiv=0.909 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8512) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=6/22 train_loss=0.2652 val_loss=0.3285 val_strict=0.860 val_equiv=0.916 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8602) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=7/22 train_loss=0.2421 val_loss=0.3159 val_strict=0.865 val_equiv=0.920 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8652) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=8/22 train_loss=0.2212 val_loss=0.3234 val_strict=0.866 val_equiv=0.921 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8661) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=9/22 train_loss=0.2016 val_loss=0.3185 val_strict=0.870 val_equiv=0.923 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8701) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=10/22 train_loss=0.1837 val_loss=0.3144 val_strict=0.872 val_equiv=0.926 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8721) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=11/22 train_loss=0.1670 val_loss=0.3277 val_strict=0.874 val_equiv=0.928 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8743) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=12/22 train_loss=0.1513 val_loss=0.3251 val_strict=0.875 val_equiv=0.929 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8755) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=13/22 train_loss=0.1376 val_loss=0.3423 val_strict=0.876 val_equiv=0.930 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8760) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=14/22 train_loss=0.1258 val_loss=0.3454 val_strict=0.876 val_equiv=0.930 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8760) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=15/22 train_loss=0.1146 val_loss=0.3537 val_strict=0.879 val_equiv=0.932 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8786) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=16/22 train_loss=0.1048 val_loss=0.3637 val_strict=0.880 val_equiv=0.933 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8795) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=17/22 train_loss=0.0968 val_loss=0.3731 val_strict=0.879 val_equiv=0.932 val_count=0.999
+[soft-v3] epoch=18/22 train_loss=0.0903 val_loss=0.3745 val_strict=0.879 val_equiv=0.933 val_count=0.999
+[soft-v3] epoch=19/22 train_loss=0.0857 val_loss=0.3793 val_strict=0.880 val_equiv=0.934 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8798) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=20/22 train_loss=0.0821 val_loss=0.3817 val_strict=0.880 val_equiv=0.934 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8801) -> decks/Dragapult/models/dagger_v2.pt
+[soft-v3] epoch=21/22 train_loss=0.0803 val_loss=0.3836 val_strict=0.880 val_equiv=0.934 val_count=0.999
+[soft-v3] epoch=22/22 train_loss=0.0790 val_loss=0.3844 val_strict=0.879 val_equiv=0.934 val_count=0.999
+[human-bc] 学習完了 -> decks/Dragapult/models/dagger_v2.pt
+--- [iter 2] 評価: 100戦 KPI ---
+[dragapult] game 1/25 -> loss (turns=11)
+[mega_lucario] game 1/25 -> loss (turns=11)
+[mega_lucario] game 2/25 -> loss (turns=3)
+[ionos] game 1/25 -> win (turns=10)
+[mega_abomasnow] game 1/25 -> loss (turns=13)
+[mega_lucario] game 3/25 -> loss (turns=11)
+[dragapult] game 2/25 -> win (turns=11)
+[ionos] game 2/25 -> win (turns=12)
+[mega_lucario] game 4/25 -> loss (turns=11)
+[mega_abomasnow] game 2/25 -> loss (turns=15)
+[dragapult] game 3/25 -> loss (turns=13)
+[mega_lucario] game 5/25 -> win (turns=13)
+[mega_lucario] game 6/25 -> loss (turns=9)
+[mega_abomasnow] game 3/25 -> win (turns=10)
+[dragapult] game 4/25 -> loss (turns=14)
+[ionos] game 3/25 -> win (turns=14)
+[mega_lucario] game 7/25 -> win (turns=11)
+[mega_abomasnow] game 4/25 -> loss (turns=17)
+[mega_abomasnow] game 5/25 -> loss (turns=3)
+[ionos] game 4/25 -> loss (turns=13)
+[dragapult] game 5/25 -> loss (turns=15)
+[mega_lucario] game 8/25 -> loss (turns=13)
+[ionos] game 5/25 -> loss (turns=11)
+[mega_abomasnow] game 6/25 -> win (turns=10)
+[mega_lucario] game 9/25 -> loss (turns=7)
+[dragapult] game 6/25 -> loss (turns=12)
+[ionos] game 6/25 -> loss (turns=13)
+[mega_abomasnow] game 7/25 -> loss (turns=11)
+[mega_lucario] game 10/25 -> loss (turns=13)
+[dragapult] game 7/25 -> loss (turns=9)
+[ionos] game 7/25 -> loss (turns=9)
+[mega_lucario] game 11/25 -> loss (turns=11)
+[mega_abomasnow] game 8/25 -> loss (turns=15)
+[mega_lucario] game 12/25 -> loss (turns=13)
+[dragapult] game 8/25 -> win (turns=19)
+[ionos] game 8/25 -> win (turns=14)
+[dragapult] game 9/25 -> loss (turns=5)
+[dragapult] game 10/25 -> loss (turns=10)
+[mega_lucario] game 13/25 -> win (turns=10)
+[ionos] game 9/25 -> loss (turns=13)
+[mega_abomasnow] game 9/25 -> win (turns=14)
+[mega_lucario] game 14/25 -> loss (turns=9)
+[dragapult] game 11/25 -> win (turns=12)
+[mega_abomasnow] game 10/25 -> loss (turns=13)
+[mega_lucario] game 15/25 -> win (turns=13)
+[dragapult] game 12/25 -> loss (turns=10)
+[ionos] game 10/25 -> win (turns=14)
+[dragapult] game 13/25 -> loss (turns=9)
+[mega_abomasnow] game 11/25 -> win (turns=13)
+[mega_lucario] game 16/25 -> loss (turns=11)
+[dragapult] game 14/25 -> loss (turns=8)
+[ionos] game 11/25 -> loss (turns=13)
+[dragapult] game 15/25 -> loss (turns=13)
+[ionos] game 12/25 -> loss (turns=9)
+[mega_abomasnow] game 12/25 -> loss (turns=13)
+[mega_lucario] game 17/25 -> win (turns=12)
+[mega_abomasnow] game 13/25 -> loss (turns=11)
+[ionos] game 13/25 -> loss (turns=17)
+[dragapult] game 16/25 -> win (turns=17)
+[mega_lucario] game 18/25 -> win (turns=14)
+[mega_abomasnow] game 14/25 -> loss (turns=15)
+[ionos] game 14/25 -> loss (turns=11)
+[dragapult] game 17/25 -> loss (turns=17)
+[mega_abomasnow] game 15/25 -> loss (turns=13)
+[mega_lucario] game 19/25 -> win (turns=14)
+[ionos] game 15/25 -> loss (turns=11)
+[dragapult] game 18/25 -> loss (turns=16)
+[mega_abomasnow] game 16/25 -> loss (turns=9)
+[ionos] game 16/25 -> loss (turns=13)
+[mega_lucario] game 20/25 -> win (turns=14)
+[ionos] game 17/25 -> loss (turns=13)
+[dragapult] game 19/25 -> loss (turns=13)
+[mega_abomasnow] game 17/25 -> loss (turns=9)
+[mega_lucario] game 21/25 -> loss (turns=13)
+[ionos] game 18/25 -> loss (turns=9)
+[mega_lucario] game 22/25 -> loss (turns=9)
+[dragapult] game 20/25 -> loss (turns=12)
+[mega_abomasnow] game 18/25 -> loss (turns=11)
+[mega_abomasnow] game 19/25 -> loss (turns=13)
+[dragapult] game 21/25 -> loss (turns=13)
+[ionos] game 19/25 -> win (turns=14)
+[mega_lucario] game 23/25 -> win (turns=13)
+[mega_lucario] game 24/25 -> loss (turns=5)
+[mega_abomasnow] game 20/25 -> win (turns=12)
+[dragapult] game 22/25 -> loss (turns=12)
+[ionos] game 20/25 -> loss (turns=13)
+[dragapult] game 23/25 -> loss (turns=11)
+[mega_lucario] game 25/25 -> loss (turns=13)
+=== mega_lucario 完了: 9/25勝 ===
+[dragapult] game 24/25 -> loss (turns=8)
+[mega_abomasnow] game 21/25 -> loss (turns=13)
+[ionos] game 21/25 -> win (turns=12)
+[dragapult] game 25/25 -> loss (turns=21)
+=== dragapult 完了: 4/25勝 ===
+[mega_abomasnow] game 22/25 -> loss (turns=11)
+[ionos] game 22/25 -> loss (turns=11)
+[ionos] game 23/25 -> loss (turns=9)
+[mega_abomasnow] game 23/25 -> loss (turns=11)
+[mega_abomasnow] game 24/25 -> loss (turns=11)
+[mega_abomasnow] game 25/25 -> loss (turns=9)
+=== mega_abomasnow 完了: 5/25勝 ===
+[ionos] game 24/25 -> win (turns=17)
+[ionos] game 25/25 -> loss (turns=9)
+=== ionos 完了: 8/25勝 ===
+
+saved -> results/battle_analysis_dagger_v2.json
+raw logs -> logs/battle_logs_dagger_v2.jsonl
+総合勝率: 26/100 (26.0%), elapsed 17s
+=== [iter 2] 完了 2026-07-27T13:21:30Z ckpt=decks/Dragapult/models/dagger_v2.pt ===
+--- [iter 3] 生成: rollin=decks/Dragapult/models/dagger_v2.pt ---
+=== Dragapult rulebase → human_replay_v1(v3) 教師データ生成 ===
+  games=2500 ε=0.05 seed=103 shard_size=20000 workers=8 相手=['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow', 'mirror']
+  出力: /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3
+[gen-v3] 並列 8 ワーカ起動（各ワーカが教師を構築）…
+[gen-v3] 進捗 50/2500 ゲーム 累計 3701 サンプル (6s, ETA 5分)
+[gen-v3] 進捗 100/2500 ゲーム 累計 7500 サンプル (10s, ETA 4分)
+[gen-v3] 進捗 150/2500 ゲーム 累計 10823 サンプル (14s, ETA 4分)
+[gen-v3] 進捗 200/2500 ゲーム 累計 14162 サンプル (18s, ETA 3分)
+[gen-v3] 進捗 250/2500 ゲーム 累計 17928 サンプル (22s, ETA 3分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0000.pt samples=20047
+[gen-v3] 進捗 300/2500 ゲーム 累計 21861 サンプル (30s, ETA 4分)
+[gen-v3] 進捗 350/2500 ゲーム 累計 25147 サンプル (33s, ETA 3分)
+[gen-v3] 進捗 400/2500 ゲーム 累計 29131 サンプル (37s, ETA 3分)
+[gen-v3] 進捗 450/2500 ゲーム 累計 33153 サンプル (41s, ETA 3分)
+[gen-v3] 進捗 500/2500 ゲーム 累計 36862 サンプル (46s, ETA 3分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0001.pt samples=20006
+[gen-v3] 進捗 550/2500 ゲーム 累計 40885 サンプル (54s, ETA 3分)
+[gen-v3] 進捗 600/2500 ゲーム 累計 44594 サンプル (58s, ETA 3分)
+[gen-v3] 進捗 650/2500 ゲーム 累計 48515 サンプル (64s, ETA 3分)
+[gen-v3] 進捗 700/2500 ゲーム 累計 52124 サンプル (70s, ETA 3分)
+[gen-v3] 進捗 750/2500 ゲーム 累計 55628 サンプル (75s, ETA 3分)
+[gen-v3] 進捗 800/2500 ゲーム 累計 59398 サンプル (82s, ETA 3分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0002.pt samples=20037
+[gen-v3] 進捗 850/2500 ゲーム 累計 63086 サンプル (91s, ETA 3分)
+[gen-v3] 進捗 900/2500 ゲーム 累計 66854 サンプル (97s, ETA 3分)
+[gen-v3] 進捗 950/2500 ゲーム 累計 70322 サンプル (102s, ETA 3分)
+[gen-v3] 進捗 1000/2500 ゲーム 累計 74139 サンプル (108s, ETA 3分)
+[gen-v3] 進捗 1050/2500 ゲーム 累計 78213 サンプル (115s, ETA 3分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0003.pt samples=20009
+[gen-v3] 進捗 1100/2500 ゲーム 累計 82047 サンプル (126s, ETA 3分)
+[gen-v3] 進捗 1150/2500 ゲーム 累計 86248 サンプル (133s, ETA 3分)
+[gen-v3] 進捗 1200/2500 ゲーム 累計 90325 サンプル (140s, ETA 3分)
+[gen-v3] 進捗 1250/2500 ゲーム 累計 93910 サンプル (146s, ETA 2分)
+[gen-v3] 進捗 1300/2500 ゲーム 累計 97703 サンプル (153s, ETA 2分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0004.pt samples=20062
+[gen-v3] 進捗 1350/2500 ゲーム 累計 101151 サンプル (164s, ETA 2分)
+[gen-v3] 進捗 1400/2500 ゲーム 累計 104795 サンプル (168s, ETA 2分)
+[gen-v3] 進捗 1450/2500 ゲーム 累計 108895 サンプル (174s, ETA 2分)
+[gen-v3] 進捗 1500/2500 ゲーム 累計 112560 サンプル (180s, ETA 2分)
+[gen-v3] 進捗 1550/2500 ゲーム 累計 116751 サンプル (187s, ETA 2分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0005.pt samples=20018
+[gen-v3] 進捗 1600/2500 ゲーム 累計 120657 サンプル (200s, ETA 2分)
+[gen-v3] 進捗 1650/2500 ゲーム 累計 124337 サンプル (202s, ETA 2分)
+[gen-v3] 進捗 1700/2500 ゲーム 累計 128376 サンプル (209s, ETA 2分)
+[gen-v3] 進捗 1750/2500 ゲーム 累計 132255 サンプル (216s, ETA 2分)
+[gen-v3] 進捗 1800/2500 ゲーム 累計 136204 サンプル (222s, ETA 1分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0006.pt samples=20029
+[gen-v3] 進捗 1850/2500 ゲーム 累計 140372 サンプル (238s, ETA 1分)
+[gen-v3] 進捗 1900/2500 ゲーム 累計 144522 サンプル (239s, ETA 1分)
+[gen-v3] 進捗 1950/2500 ゲーム 累計 148723 サンプル (247s, ETA 1分)
+[gen-v3] 進捗 2000/2500 ゲーム 累計 152165 サンプル (253s, ETA 1分)
+[gen-v3] 進捗 2050/2500 ゲーム 累計 156075 サンプル (260s, ETA 1分)
+[gen-v3] 進捗 2100/2500 ゲーム 累計 159846 サンプル (266s, ETA 1分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0007.pt samples=20055
+[gen-v3] 進捗 2150/2500 ゲーム 累計 164044 サンプル (276s, ETA 1分)
+[gen-v3] 進捗 2200/2500 ゲーム 累計 167677 サンプル (282s, ETA 1分)
+[gen-v3] 進捗 2250/2500 ゲーム 累計 171406 サンプル (289s, ETA 1分)
+[gen-v3] 進捗 2300/2500 ゲーム 累計 175128 サンプル (295s, ETA 0分)
+[gen-v3] 進捗 2350/2500 ゲーム 累計 178784 サンプル (301s, ETA 0分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0008.pt samples=20042
+[gen-v3] 進捗 2400/2500 ゲーム 累計 182736 サンプル (311s, ETA 0分)
+[gen-v3] 進捗 2450/2500 ゲーム 累計 186609 サンプル (316s, ETA 0分)
+[gen-v3] 進捗 2500/2500 ゲーム 累計 190562 サンプル (323s, ETA 0分)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/shard_0009.pt samples=10257
+------------------------------------------------------------
+  vs mega_lucario     勝率  26.2% (131W 368L 1D) samples=35215
+  vs ionos            勝率  34.2% (171W 329L 0D) samples=42214
+  vs dragapult        勝率  16.2% (81W 419L 0D) samples=35894
+  vs mega_abomasnow   勝率  19.8% (99W 401L 0D) samples=38007
+  vs mirror           勝率  19.4% (97W 403L 0D) samples=39232
+  総合勝率 23.2% / 総サンプル 190562 / 勝者側サンプル比 30.0% / 所要 326s
+  ロールイン: 学習方策が実行した決定 181043 / 教師と不一致 22756 (12.6%) / 不正手フォールバック 0 (0.00%)
+  manifest: /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rbv2_dag3/manifest.json
+--- [iter 3] 学習: glob=data/human_replay/dragapult_rbv2_*/shard_*.pt ---
+[human-bc] samples=822512 勝者側=266019 (32.3%) 上位チーム=[('rulebase', 822512)]
+[soft-v3] samples=822512 train=741343 val=81169 games=3000 device=cuda
+[soft-v3] epoch=1/22 train_loss=0.5537 val_loss=0.4318 val_strict=0.795 val_equiv=0.869 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.7948) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=2/22 train_loss=0.3917 val_loss=0.3664 val_strict=0.824 val_equiv=0.894 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8235) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=3/22 train_loss=0.3367 val_loss=0.3452 val_strict=0.840 val_equiv=0.901 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8401) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=4/22 train_loss=0.3037 val_loss=0.3268 val_strict=0.854 val_equiv=0.911 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8544) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=5/22 train_loss=0.2754 val_loss=0.3085 val_strict=0.859 val_equiv=0.918 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8592) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=6/22 train_loss=0.2522 val_loss=0.2962 val_strict=0.866 val_equiv=0.923 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8662) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=7/22 train_loss=0.2315 val_loss=0.2945 val_strict=0.870 val_equiv=0.926 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8698) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=8/22 train_loss=0.2122 val_loss=0.2804 val_strict=0.874 val_equiv=0.930 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8740) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=9/22 train_loss=0.1936 val_loss=0.2893 val_strict=0.872 val_equiv=0.929 val_count=0.999
+[soft-v3] epoch=10/22 train_loss=0.1771 val_loss=0.2841 val_strict=0.879 val_equiv=0.935 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8790) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=11/22 train_loss=0.1620 val_loss=0.2919 val_strict=0.880 val_equiv=0.935 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8798) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=12/22 train_loss=0.1480 val_loss=0.2897 val_strict=0.880 val_equiv=0.936 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8805) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=13/22 train_loss=0.1358 val_loss=0.2998 val_strict=0.882 val_equiv=0.938 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8821) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=14/22 train_loss=0.1239 val_loss=0.3023 val_strict=0.883 val_equiv=0.939 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8829) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=15/22 train_loss=0.1135 val_loss=0.3082 val_strict=0.884 val_equiv=0.940 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8837) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=16/22 train_loss=0.1049 val_loss=0.3133 val_strict=0.884 val_equiv=0.940 val_count=0.999
+[soft-v3] epoch=17/22 train_loss=0.0972 val_loss=0.3157 val_strict=0.884 val_equiv=0.941 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8843) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=18/22 train_loss=0.0914 val_loss=0.3268 val_strict=0.885 val_equiv=0.942 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8849) -> decks/Dragapult/models/dagger_v3.pt
+[soft-v3] epoch=19/22 train_loss=0.0869 val_loss=0.3297 val_strict=0.885 val_equiv=0.942 val_count=0.999
+[soft-v3] epoch=20/22 train_loss=0.0835 val_loss=0.3299 val_strict=0.885 val_equiv=0.942 val_count=0.999
+[soft-v3] epoch=21/22 train_loss=0.0814 val_loss=0.3325 val_strict=0.885 val_equiv=0.942 val_count=0.999
+[soft-v3] epoch=22/22 train_loss=0.0808 val_loss=0.3323 val_strict=0.885 val_equiv=0.942 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8849) -> decks/Dragapult/models/dagger_v3.pt
+[human-bc] 学習完了 -> decks/Dragapult/models/dagger_v3.pt
+--- [iter 3] 評価: 100戦 KPI ---
+[ionos] game 1/25 -> loss (turns=3)
+[mega_lucario] game 1/25 -> loss (turns=17)
+[mega_abomasnow] game 1/25 -> loss (turns=11)
+[dragapult] game 1/25 -> win (turns=12)
+[ionos] game 2/25 -> win (turns=12)
+[mega_lucario] game 2/25 -> win (turns=12)
+[mega_abomasnow] game 2/25 -> win (turns=10)
+[dragapult] game 2/25 -> loss (turns=14)
+[dragapult] game 3/25 -> loss (turns=13)
+[ionos] game 3/25 -> loss (turns=13)
+[dragapult] game 4/25 -> loss (turns=14)
+[mega_abomasnow] game 3/25 -> win (turns=16)
+[mega_lucario] game 3/25 -> win (turns=12)
+[ionos] game 4/25 -> loss (turns=11)
+[mega_lucario] game 4/25 -> loss (turns=5)
+[mega_abomasnow] game 4/25 -> loss (turns=11)
+[ionos] game 5/25 -> loss (turns=13)
+[dragapult] game 5/25 -> loss (turns=19)
+[mega_lucario] game 5/25 -> loss (turns=9)
+[mega_abomasnow] game 5/25 -> loss (turns=9)
+[mega_lucario] game 6/25 -> loss (turns=13)
+[ionos] game 6/25 -> loss (turns=13)
+[dragapult] game 6/25 -> loss (turns=16)
+[mega_lucario] game 7/25 -> loss (turns=11)
+[mega_abomasnow] game 6/25 -> loss (turns=17)
+[ionos] game 7/25 -> loss (turns=13)
+[dragapult] game 7/25 -> loss (turns=15)
+[mega_abomasnow] game 7/25 -> loss (turns=9)
+[mega_lucario] game 8/25 -> loss (turns=13)
+[dragapult] game 8/25 -> loss (turns=14)
+[mega_abomasnow] game 8/25 -> loss (turns=13)
+[ionos] game 8/25 -> win (turns=14)
+[ionos] game 9/25 -> loss (turns=7)
+[dragapult] game 9/25 -> loss (turns=11)
+[mega_lucario] game 9/25 -> loss (turns=13)
+[mega_abomasnow] game 9/25 -> loss (turns=9)
+[mega_lucario] game 10/25 -> loss (turns=11)
+[ionos] game 10/25 -> loss (turns=11)
+[dragapult] game 10/25 -> loss (turns=14)
+[mega_abomasnow] game 10/25 -> win (turns=13)
+[dragapult] game 11/25 -> loss (turns=9)
+[dragapult] game 12/25 -> loss (turns=10)
+[ionos] game 11/25 -> loss (turns=11)
+[dragapult] game 13/25 -> loss (turns=9)
+[mega_abomasnow] game 11/25 -> loss (turns=17)
+[mega_lucario] game 11/25 -> win (turns=10)
+[dragapult] game 14/25 -> loss (turns=20)
+[ionos] game 12/25 -> win (turns=14)
+[mega_abomasnow] game 12/25 -> win (turns=16)
+[mega_lucario] game 12/25 -> win (turns=15)
+[mega_lucario] game 13/25 -> loss (turns=11)
+[dragapult] game 15/25 -> loss (turns=15)
+[ionos] game 13/25 -> loss (turns=15)
+[mega_abomasnow] game 13/25 -> win (turns=14)
+[dragapult] game 16/25 -> loss (turns=14)
+[mega_lucario] game 14/25 -> win (turns=11)
+[mega_abomasnow] game 14/25 -> win (turns=8)
+[mega_lucario] game 15/25 -> loss (turns=9)
+[ionos] game 14/25 -> win (turns=14)
+[dragapult] game 17/25 -> win (turns=18)
+[mega_abomasnow] game 15/25 -> loss (turns=15)
+[mega_lucario] game 16/25 -> win (turns=14)
+[mega_abomasnow] game 16/25 -> loss (turns=11)
+[dragapult] game 18/25 -> loss (turns=16)
+[ionos] game 15/25 -> win (turns=18)
+[dragapult] game 19/25 -> loss (turns=11)
+[mega_lucario] game 17/25 -> loss (turns=11)
+[ionos] game 16/25 -> loss (turns=13)
+[mega_abomasnow] game 17/25 -> win (turns=18)
+[dragapult] game 20/25 -> loss (turns=14)
+[mega_lucario] game 18/25 -> win (turns=11)
+[mega_abomasnow] game 18/25 -> loss (turns=11)
+[ionos] game 17/25 -> loss (turns=15)
+[ionos] game 18/25 -> loss (turns=7)
+[mega_lucario] game 19/25 -> loss (turns=9)
+[mega_abomasnow] game 19/25 -> loss (turns=15)
+[mega_abomasnow] game 20/25 -> win (turns=4)
+[dragapult] game 21/25 -> loss (turns=15)
+[dragapult] game 22/25 -> loss (turns=12)
+[mega_lucario] game 20/25 -> loss (turns=13)
+[ionos] game 19/25 -> loss (turns=13)
+[dragapult] game 23/25 -> loss (turns=9)
+[mega_abomasnow] game 21/25 -> loss (turns=13)
+[mega_lucario] game 21/25 -> loss (turns=13)
+[ionos] game 20/25 -> win (turns=16)
+[dragapult] game 24/25 -> win (turns=11)
+[mega_abomasnow] game 22/25 -> loss (turns=11)
+[mega_lucario] game 22/25 -> loss (turns=11)
+[ionos] game 21/25 -> loss (turns=13)
+[mega_abomasnow] game 23/25 -> loss (turns=15)
+[dragapult] game 25/25 -> win (turns=16)
+=== dragapult 完了: 4/25勝 ===
+[mega_lucario] game 23/25 -> win (turns=15)
+[ionos] game 22/25 -> win (turns=10)
+[mega_abomasnow] game 24/25 -> loss (turns=13)
+[mega_lucario] game 24/25 -> loss (turns=9)
+[ionos] game 23/25 -> loss (turns=11)
+[mega_abomasnow] game 25/25 -> win (turns=4)
+=== mega_abomasnow 完了: 9/25勝 ===
+[mega_lucario] game 25/25 -> win (turns=13)
+=== mega_lucario 完了: 9/25勝 ===
+[ionos] game 24/25 -> loss (turns=13)
+[ionos] game 25/25 -> win (turns=14)
+=== ionos 完了: 8/25勝 ===
+
+saved -> results/battle_analysis_dagger_v3.json
+raw logs -> logs/battle_logs_dagger_v3.jsonl
+総合勝率: 30/100 (30.0%), elapsed 17s
+=== [iter 3] 完了 2026-07-27T17:33:35Z ckpt=decks/Dragapult/models/dagger_v3.pt ===
+=== DAgger loop done 2026-07-27T17:33:35Z ===

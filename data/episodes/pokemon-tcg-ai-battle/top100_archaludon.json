@@ -1,0 +1,284 @@
+{
+ "top100_archaludon": [
+  {
+   "submission": "54134112",
+   "team": "haiy_qq",
+   "mu": 1315.51,
+   "episodes": 51,
+   "win_rate": 0.765,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54115722",
+   "team": "KakuTakagawa",
+   "mu": 1243.25,
+   "episodes": 66,
+   "win_rate": 0.652,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54134566",
+   "team": "mikelou1",
+   "mu": 1217.92,
+   "episodes": 45,
+   "win_rate": 0.667,
+   "fingerprint": "52208bee8ec0"
+  },
+  {
+   "submission": "54116633",
+   "team": "らすはる",
+   "mu": 1204.33,
+   "episodes": 73,
+   "win_rate": 0.712,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54083197",
+   "team": "TomBombadyl",
+   "mu": 1196.13,
+   "episodes": 52,
+   "win_rate": 0.692,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54105283",
+   "team": "MasaPokemon",
+   "mu": 1193.85,
+   "episodes": 67,
+   "win_rate": 0.672,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54137990",
+   "team": "MasaPokemon",
+   "mu": 1190.32,
+   "episodes": 63,
+   "win_rate": 0.587,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54150081",
+   "team": "Moegi",
+   "mu": 1184.46,
+   "episodes": 65,
+   "win_rate": 0.723,
+   "fingerprint": "777341129ba7"
+  },
+  {
+   "submission": "54106690",
+   "team": "NukoNiko15",
+   "mu": 1182.53,
+   "episodes": 91,
+   "win_rate": 0.648,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54081163",
+   "team": "KakuTakagawa",
+   "mu": 1174.54,
+   "episodes": 65,
+   "win_rate": 0.646,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54105645",
+   "team": "astriarty",
+   "mu": 1167.27,
+   "episodes": 64,
+   "win_rate": 0.719,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54154177",
+   "team": "Hayhay2323",
+   "mu": 1157.81,
+   "episodes": 72,
+   "win_rate": 0.5,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54248957",
+   "team": "Hexylab",
+   "mu": 1154.05,
+   "episodes": 42,
+   "win_rate": 0.619,
+   "fingerprint": "6449a1311f0c"
+  },
+  {
+   "submission": "54183386",
+   "team": "Myckel Uribe",
+   "mu": 1152.22,
+   "episodes": 66,
+   "win_rate": 0.652,
+   "fingerprint": "b977dedcc035"
+  },
+  {
+   "submission": "54124441",
+   "team": "Akshay Punjabi",
+   "mu": 1141.86,
+   "episodes": 46,
+   "win_rate": 0.674,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54212735",
+   "team": "CardPilotLab",
+   "mu": 1141.13,
+   "episodes": 504,
+   "win_rate": 0.597,
+   "fingerprint": "6449a1311f0c"
+  },
+  {
+   "submission": "54207869",
+   "team": "CardPilotLab",
+   "mu": 1139.6,
+   "episodes": 590,
+   "win_rate": 0.597,
+   "fingerprint": "6449a1311f0c"
+  },
+  {
+   "submission": "54125714",
+   "team": "reika555",
+   "mu": 1138.26,
+   "episodes": 74,
+   "win_rate": 0.554,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54148916",
+   "team": "Peng Wang",
+   "mu": 1136.17,
+   "episodes": 61,
+   "win_rate": 0.59,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54183639",
+   "team": "Moegi",
+   "mu": 1136.16,
+   "episodes": 419,
+   "win_rate": 0.558,
+   "fingerprint": "041bacaf269f"
+  },
+  {
+   "submission": "54137901",
+   "team": "mikelou1",
+   "mu": 1135.14,
+   "episodes": 63,
+   "win_rate": 0.587,
+   "fingerprint": "52208bee8ec0"
+  },
+  {
+   "submission": "54143347",
+   "team": "Yxy2001",
+   "mu": 1134.64,
+   "episodes": 20,
+   "win_rate": 0.75,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54153614",
+   "team": "Yufeng",
+   "mu": 1133.75,
+   "episodes": 38,
+   "win_rate": 0.789,
+   "fingerprint": "52208bee8ec0"
+  },
+  {
+   "submission": "54067056",
+   "team": "KentoHako",
+   "mu": 1132.98,
+   "episodes": 91,
+   "win_rate": 0.637,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54143934",
+   "team": "mikelou1",
+   "mu": 1131.35,
+   "episodes": 59,
+   "win_rate": 0.644,
+   "fingerprint": "7a0d26f617b0"
+  },
+  {
+   "submission": "54078793",
+   "team": "hikarimaru",
+   "mu": 1127.14,
+   "episodes": 121,
+   "win_rate": 0.628,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54175396",
+   "team": "Moegi",
+   "mu": 1121.71,
+   "episodes": 61,
+   "win_rate": 0.656,
+   "fingerprint": "7c26c1f022fd"
+  },
+  {
+   "submission": "54160932",
+   "team": "NukoNiko15",
+   "mu": 1117.26,
+   "episodes": 67,
+   "win_rate": 0.687,
+   "fingerprint": "a54cf378349b"
+  },
+  {
+   "submission": "54133868",
+   "team": "RyuMizu",
+   "mu": 1114.89,
+   "episodes": 47,
+   "win_rate": 0.596,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54157098",
+   "team": "TEAM NAME",
+   "mu": 1114.01,
+   "episodes": 53,
+   "win_rate": 0.604,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54206720",
+   "team": "wangyuou",
+   "mu": 1112.35,
+   "episodes": 206,
+   "win_rate": 0.607,
+   "fingerprint": "6449a1311f0c"
+  },
+  {
+   "submission": "54157331",
+   "team": "MR.h",
+   "mu": 1110.17,
+   "episodes": 51,
+   "win_rate": 0.529,
+   "fingerprint": "47f83ccc254c"
+  },
+  {
+   "submission": "54137744",
+   "team": "Akshay Punjabi",
+   "mu": 1109.8,
+   "episodes": 62,
+   "win_rate": 0.532,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54129074",
+   "team": "GarlicToday",
+   "mu": 1108.39,
+   "episodes": 66,
+   "win_rate": 0.652,
+   "fingerprint": "0963c2daca18"
+  },
+  {
+   "submission": "54158688",
+   "team": "Zhenyu Zhang",
+   "mu": 1107.7,
+   "episodes": 52,
+   "win_rate": 0.635,
+   "fingerprint": "0963c2daca18"
+  }
+ ]
+}

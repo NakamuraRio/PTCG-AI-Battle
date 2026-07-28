@@ -1,0 +1,46 @@
+[human-bc] samples=188947 勝者側=127202 (67.3%) 上位チーム=[('Luca', 115600), ('S4nkurero', 33215), ('Oshbocker', 30133), ('tonakaiiii', 6383), ('kazuki0123', 3616)]
+[soft-v3] samples=188947 train=169744 val=19203 games=2085 device=cuda
+[soft-v3] epoch=1/35 train_loss=0.7101 val_loss=0.6533 val_strict=0.630 val_equiv=0.780 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6296) -> decks/MarniesGrimmsnarl/models/human_bc_v1.pt
+[soft-v3] epoch=2/35 train_loss=0.5778 val_loss=0.6085 val_strict=0.672 val_equiv=0.798 val_count=0.988
+[soft-v3] best checkpoint (strict_acc=0.6716) -> decks/MarniesGrimmsnarl/models/human_bc_v1.pt
+[soft-v3] epoch=3/35 train_loss=0.5278 val_loss=0.5805 val_strict=0.689 val_equiv=0.812 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6888) -> decks/MarniesGrimmsnarl/models/human_bc_v1.pt
+[soft-v3] epoch=4/35 train_loss=0.4927 val_loss=0.5761 val_strict=0.696 val_equiv=0.816 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6956) -> decks/MarniesGrimmsnarl/models/human_bc_v1.pt
+[soft-v3] epoch=5/35 train_loss=0.4651 val_loss=0.5699 val_strict=0.699 val_equiv=0.818 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6991) -> decks/MarniesGrimmsnarl/models/human_bc_v1.pt
+[soft-v3] epoch=6/35 train_loss=0.4382 val_loss=0.5731 val_strict=0.701 val_equiv=0.820 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.7014) -> decks/MarniesGrimmsnarl/models/human_bc_v1.pt
+[soft-v3] epoch=7/35 train_loss=0.4135 val_loss=0.5756 val_strict=0.704 val_equiv=0.821 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.7040) -> decks/MarniesGrimmsnarl/models/human_bc_v1.pt
+[soft-v3] epoch=8/35 train_loss=0.3887 val_loss=0.5700 val_strict=0.700 val_equiv=0.821 val_count=0.990
+[soft-v3] epoch=9/35 train_loss=0.3613 val_loss=0.5828 val_strict=0.706 val_equiv=0.824 val_count=0.988
+[soft-v3] best checkpoint (strict_acc=0.7056) -> decks/MarniesGrimmsnarl/models/human_bc_v1.pt
+[soft-v3] epoch=10/35 train_loss=0.3362 val_loss=0.5901 val_strict=0.704 val_equiv=0.822 val_count=0.989
+[soft-v3] epoch=11/35 train_loss=0.3099 val_loss=0.6085 val_strict=0.703 val_equiv=0.821 val_count=0.988
+[soft-v3] epoch=12/35 train_loss=0.2860 val_loss=0.6334 val_strict=0.702 val_equiv=0.821 val_count=0.989
+[soft-v3] epoch=13/35 train_loss=0.2622 val_loss=0.6448 val_strict=0.705 val_equiv=0.823 val_count=0.988
+[soft-v3] epoch=14/35 train_loss=0.2373 val_loss=0.6633 val_strict=0.702 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=15/35 train_loss=0.2157 val_loss=0.6913 val_strict=0.702 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=16/35 train_loss=0.1950 val_loss=0.7100 val_strict=0.702 val_equiv=0.819 val_count=0.989
+[soft-v3] epoch=17/35 train_loss=0.1753 val_loss=0.7479 val_strict=0.701 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=18/35 train_loss=0.1577 val_loss=0.7799 val_strict=0.702 val_equiv=0.820 val_count=0.988
+[soft-v3] epoch=19/35 train_loss=0.1428 val_loss=0.7994 val_strict=0.703 val_equiv=0.821 val_count=0.989
+[soft-v3] epoch=20/35 train_loss=0.1290 val_loss=0.8059 val_strict=0.700 val_equiv=0.818 val_count=0.988
+[soft-v3] epoch=21/35 train_loss=0.1155 val_loss=0.8321 val_strict=0.700 val_equiv=0.817 val_count=0.988
+[soft-v3] epoch=22/35 train_loss=0.1042 val_loss=0.8682 val_strict=0.701 val_equiv=0.817 val_count=0.988
+[soft-v3] epoch=23/35 train_loss=0.0953 val_loss=0.8936 val_strict=0.700 val_equiv=0.817 val_count=0.988
+[soft-v3] epoch=24/35 train_loss=0.0871 val_loss=0.9078 val_strict=0.702 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=25/35 train_loss=0.0784 val_loss=0.9287 val_strict=0.700 val_equiv=0.818 val_count=0.988
+[soft-v3] epoch=26/35 train_loss=0.0724 val_loss=0.9468 val_strict=0.701 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=27/35 train_loss=0.0685 val_loss=0.9595 val_strict=0.702 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=28/35 train_loss=0.0633 val_loss=0.9778 val_strict=0.700 val_equiv=0.818 val_count=0.988
+[soft-v3] epoch=29/35 train_loss=0.0603 val_loss=0.9774 val_strict=0.701 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=30/35 train_loss=0.0574 val_loss=0.9918 val_strict=0.703 val_equiv=0.820 val_count=0.988
+[soft-v3] epoch=31/35 train_loss=0.0556 val_loss=0.9949 val_strict=0.701 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=32/35 train_loss=0.0540 val_loss=0.9982 val_strict=0.701 val_equiv=0.818 val_count=0.988
+[soft-v3] epoch=33/35 train_loss=0.0532 val_loss=1.0020 val_strict=0.701 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=34/35 train_loss=0.0520 val_loss=1.0023 val_strict=0.702 val_equiv=0.819 val_count=0.988
+[soft-v3] epoch=35/35 train_loss=0.0523 val_loss=1.0024 val_strict=0.702 val_equiv=0.819 val_count=0.988
+[human-bc] 学習完了 -> decks/MarniesGrimmsnarl/models/human_bc_v1.pt

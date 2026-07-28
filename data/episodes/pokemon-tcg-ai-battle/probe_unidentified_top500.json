@@ -1,0 +1,439 @@
+{
+ "probe": [
+  {
+   "submission": "53961585",
+   "mu": 1182.5,
+   "episodes": 12
+  },
+  {
+   "submission": "53800147",
+   "mu": 1149.79,
+   "episodes": 12
+  },
+  {
+   "submission": "54929326",
+   "mu": 1141.61,
+   "episodes": 16
+  },
+  {
+   "submission": "53832790",
+   "mu": 1141.05,
+   "episodes": 16
+  },
+  {
+   "submission": "54667241",
+   "mu": 1130.75,
+   "episodes": 27
+  },
+  {
+   "submission": "54397928",
+   "mu": 1129.82,
+   "episodes": 214
+  },
+  {
+   "submission": "54776998",
+   "mu": 1129.73,
+   "episodes": 231
+  },
+  {
+   "submission": "54929472",
+   "mu": 1128.46,
+   "episodes": 12
+  },
+  {
+   "submission": "54601600",
+   "mu": 1128.27,
+   "episodes": 75
+  },
+  {
+   "submission": "54624903",
+   "mu": 1128.13,
+   "episodes": 219
+  },
+  {
+   "submission": "54145241",
+   "mu": 1128.12,
+   "episodes": 69
+  },
+  {
+   "submission": "54650044",
+   "mu": 1127.67,
+   "episodes": 151
+  },
+  {
+   "submission": "53858067",
+   "mu": 1127.33,
+   "episodes": 67
+  },
+  {
+   "submission": "54899223",
+   "mu": 1126.89,
+   "episodes": 439
+  },
+  {
+   "submission": "54888724",
+   "mu": 1126.8,
+   "episodes": 46
+  },
+  {
+   "submission": "54578030",
+   "mu": 1126.02,
+   "episodes": 241
+  },
+  {
+   "submission": "54879642",
+   "mu": 1125.91,
+   "episodes": 203
+  },
+  {
+   "submission": "53865419",
+   "mu": 1125.52,
+   "episodes": 38
+  },
+  {
+   "submission": "54699793",
+   "mu": 1125.4,
+   "episodes": 303
+  },
+  {
+   "submission": "54188441",
+   "mu": 1124.99,
+   "episodes": 49
+  },
+  {
+   "submission": "54094008",
+   "mu": 1123.86,
+   "episodes": 41
+  },
+  {
+   "submission": "53944163",
+   "mu": 1123.64,
+   "episodes": 47
+  },
+  {
+   "submission": "54710638",
+   "mu": 1123.56,
+   "episodes": 339
+  },
+  {
+   "submission": "53807320",
+   "mu": 1123.36,
+   "episodes": 10
+  },
+  {
+   "submission": "54898221",
+   "mu": 1123.33,
+   "episodes": 76
+  },
+  {
+   "submission": "54200515",
+   "mu": 1122.66,
+   "episodes": 43
+  },
+  {
+   "submission": "53910399",
+   "mu": 1122.17,
+   "episodes": 47
+  },
+  {
+   "submission": "54184810",
+   "mu": 1121.91,
+   "episodes": 42
+  },
+  {
+   "submission": "54563859",
+   "mu": 1121.22,
+   "episodes": 65
+  },
+  {
+   "submission": "54435877",
+   "mu": 1120.22,
+   "episodes": 158
+  },
+  {
+   "submission": "53822038",
+   "mu": 1120.12,
+   "episodes": 55
+  },
+  {
+   "submission": "54028810",
+   "mu": 1120.09,
+   "episodes": 39
+  },
+  {
+   "submission": "54711279",
+   "mu": 1120.01,
+   "episodes": 192
+  },
+  {
+   "submission": "54060970",
+   "mu": 1119.52,
+   "episodes": 47
+  },
+  {
+   "submission": "53859359",
+   "mu": 1119.4,
+   "episodes": 35
+  },
+  {
+   "submission": "54148958",
+   "mu": 1118.0,
+   "episodes": 56
+  },
+  {
+   "submission": "53897093",
+   "mu": 1117.93,
+   "episodes": 47
+  },
+  {
+   "submission": "53848162",
+   "mu": 1117.57,
+   "episodes": 35
+  },
+  {
+   "submission": "53851652",
+   "mu": 1117.28,
+   "episodes": 39
+  },
+  {
+   "submission": "54156006",
+   "mu": 1117.14,
+   "episodes": 64
+  },
+  {
+   "submission": "53939380",
+   "mu": 1117.06,
+   "episodes": 54
+  },
+  {
+   "submission": "54408354",
+   "mu": 1116.85,
+   "episodes": 613
+  },
+  {
+   "submission": "53902734",
+   "mu": 1116.37,
+   "episodes": 56
+  },
+  {
+   "submission": "54863911",
+   "mu": 1115.89,
+   "episodes": 52
+  },
+  {
+   "submission": "54495765",
+   "mu": 1115.52,
+   "episodes": 189
+  },
+  {
+   "submission": "54923744",
+   "mu": 1115.33,
+   "episodes": 81
+  },
+  {
+   "submission": "54900147",
+   "mu": 1114.61,
+   "episodes": 217
+  },
+  {
+   "submission": "54124965",
+   "mu": 1114.43,
+   "episodes": 41
+  },
+  {
+   "submission": "54916683",
+   "mu": 1114.21,
+   "episodes": 111
+  },
+  {
+   "submission": "54862981",
+   "mu": 1113.82,
+   "episodes": 376
+  },
+  {
+   "submission": "54444674",
+   "mu": 1113.37,
+   "episodes": 510
+  },
+  {
+   "submission": "54923761",
+   "mu": 1113.29,
+   "episodes": 80
+  },
+  {
+   "submission": "54086554",
+   "mu": 1113.15,
+   "episodes": 57
+  },
+  {
+   "submission": "54920221",
+   "mu": 1112.82,
+   "episodes": 85
+  },
+  {
+   "submission": "54849428",
+   "mu": 1112.52,
+   "episodes": 82
+  },
+  {
+   "submission": "54797416",
+   "mu": 1112.45,
+   "episodes": 638
+  },
+  {
+   "submission": "53870098",
+   "mu": 1112.35,
+   "episodes": 14
+  },
+  {
+   "submission": "53827370",
+   "mu": 1111.26,
+   "episodes": 22
+  },
+  {
+   "submission": "54781752",
+   "mu": 1110.86,
+   "episodes": 552
+  },
+  {
+   "submission": "54468474",
+   "mu": 1110.78,
+   "episodes": 371
+  },
+  {
+   "submission": "53876052",
+   "mu": 1109.98,
+   "episodes": 71
+  },
+  {
+   "submission": "54622774",
+   "mu": 1109.96,
+   "episodes": 99
+  },
+  {
+   "submission": "54872049",
+   "mu": 1109.78,
+   "episodes": 245
+  },
+  {
+   "submission": "54638733",
+   "mu": 1109.45,
+   "episodes": 232
+  },
+  {
+   "submission": "54925664",
+   "mu": 1108.43,
+   "episodes": 68
+  },
+  {
+   "submission": "54902221",
+   "mu": 1108.14,
+   "episodes": 244
+  },
+  {
+   "submission": "54586673",
+   "mu": 1107.63,
+   "episodes": 150
+  },
+  {
+   "submission": "54817494",
+   "mu": 1107.51,
+   "episodes": 153
+  },
+  {
+   "submission": "54702407",
+   "mu": 1107.48,
+   "episodes": 342
+  },
+  {
+   "submission": "54631742",
+   "mu": 1107.47,
+   "episodes": 352
+  },
+  {
+   "submission": "53776691",
+   "mu": 1107.37,
+   "episodes": 17
+  },
+  {
+   "submission": "54558578",
+   "mu": 1107.23,
+   "episodes": 531
+  },
+  {
+   "submission": "54378801",
+   "mu": 1106.99,
+   "episodes": 138
+  },
+  {
+   "submission": "54875820",
+   "mu": 1106.7,
+   "episodes": 439
+  },
+  {
+   "submission": "53853105",
+   "mu": 1106.63,
+   "episodes": 64
+  },
+  {
+   "submission": "53971252",
+   "mu": 1106.42,
+   "episodes": 20
+  },
+  {
+   "submission": "54917220",
+   "mu": 1106.22,
+   "episodes": 93
+  },
+  {
+   "submission": "54907538",
+   "mu": 1106.19,
+   "episodes": 227
+  },
+  {
+   "submission": "54068142",
+   "mu": 1106.03,
+   "episodes": 38
+  },
+  {
+   "submission": "54670865",
+   "mu": 1106.01,
+   "episodes": 253
+  },
+  {
+   "submission": "54206666",
+   "mu": 1105.98,
+   "episodes": 106
+  },
+  {
+   "submission": "54809294",
+   "mu": 1105.82,
+   "episodes": 939
+  },
+  {
+   "submission": "54573454",
+   "mu": 1105.68,
+   "episodes": 229
+  },
+  {
+   "submission": "54821189",
+   "mu": 1105.46,
+   "episodes": 142
+  },
+  {
+   "submission": "54617602",
+   "mu": 1104.88,
+   "episodes": 356
+  },
+  {
+   "submission": "54635285",
+   "mu": 1104.87,
+   "episodes": 177
+  },
+  {
+   "submission": "53975744",
+   "mu": 1104.8,
+   "episodes": 18
+  }
+ ]
+}

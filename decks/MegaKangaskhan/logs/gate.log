@@ -1,0 +1,37 @@
+[gate] mirror 20/100 draw=0 err=0
+[gate] mirror 40/100 draw=0 err=0
+[gate] mirror 60/100 draw=0 err=0
+[gate] mirror 80/100 draw=0 err=0
+[gate] mirror 100/100 draw=0 err=0
+{
+ "deck": "MegaKangaskhan",
+ "checkpoint": "decks/MegaKangaskhan/models/human_bc_v1.pt",
+ "gate1_val_strict_acc": {
+  "value": 0.6907860071534503,
+  "threshold": 0.6,
+  "pass": true
+ },
+ "gate2_self_consistency": {
+  "games": 100,
+  "played": 100,
+  "errors": [],
+  "n_errors": 0,
+  "draw_rate": 0.0,
+  "draw_threshold": 0.1,
+  "mirror_decisions_per_side": 65.5,
+  "teacher_decisions_per_game": 49.2,
+  "ratio": 1.33,
+  "ratio_band": [
+   0.6,
+   1.6
+  ],
+  "avg_turns": 27.7,
+  "side_balance": [
+   49,
+   51
+  ],
+  "pass": true
+ },
+ "verdict": "PASS"
+}
+[gate] PASS -> results/pool_gate_mega_kangaskhan.json

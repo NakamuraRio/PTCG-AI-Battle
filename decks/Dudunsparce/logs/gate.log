@@ -1,0 +1,37 @@
+[gate] mirror 20/100 draw=0 err=0
+[gate] mirror 40/100 draw=0 err=0
+[gate] mirror 60/100 draw=0 err=0
+[gate] mirror 80/100 draw=0 err=0
+[gate] mirror 100/100 draw=0 err=0
+{
+ "deck": "Dudunsparce",
+ "checkpoint": "decks/Dudunsparce/models/human_bc_v1.pt",
+ "gate1_val_strict_acc": {
+  "value": 0.691247301112772,
+  "threshold": 0.6,
+  "pass": true
+ },
+ "gate2_self_consistency": {
+  "games": 100,
+  "played": 100,
+  "errors": [],
+  "n_errors": 0,
+  "draw_rate": 0.0,
+  "draw_threshold": 0.1,
+  "mirror_decisions_per_side": 89.0,
+  "teacher_decisions_per_game": 76.6,
+  "ratio": 1.16,
+  "ratio_band": [
+   0.6,
+   1.6
+  ],
+  "avg_turns": 21.7,
+  "side_balance": [
+   36,
+   64
+  ],
+  "pass": true
+ },
+ "verdict": "PASS"
+}
+[gate] PASS -> results/pool_gate_dudunsparce.json

@@ -95,6 +95,9 @@ def _rollout(
     history_events: int = 96,
     max_steps: int = 20000,
     team: str = TEAM_NAME,
+    rollin_fn=None,
+    p_teacher: float = 1.0,
+    counters: dict | None = None,
 ) -> tuple[list[dict], int]:
     """1ゲーム回し、自分側の各決定を v3 サンプル化して (samples, winner) を返す。
 
@@ -102,6 +105,13 @@ def _rollout(
     状態分布を多様化する（covariate shift 対策・DAgger と同じ発想）。
     探索教師では ε=0 が既定（探索自体が確率的で多様）。
     value/won は終端確定後に全サンプルへ書き戻す。
+
+    真のDAggerロールイン（rollin_fn 指定時）:
+      実行手を確率 (1 - p_teacher) で**学習方策**に委ね、ラベルは教師のまま置く。
+      これにより「学習方策が実際に訪れる状態」で教師の正解を教えられる。
+      p_teacher=1.0（既定）は従来挙動＝教師ロールイン。
+      2026-07-26 の蒸留ループ崩壊（Gate-S2 FAIL: L1 16.75%）は ε=0 かつ
+      教師ロールインで状態分布が狭まったことが死因であり、本経路がその処方。
     """
     from ptcg_rl.envs.ptcg_env import PTCGGame
     from ptcg_rl.soft_distill_v3.features import (HistoryTracker,
@@ -155,9 +165,31 @@ def _rollout(
                     "opponent_deck_fp": opp_deck_fp,
                 })
                 decision_index += 1
-                # 実行手: 確率 ε で一様ランダム、それ以外は教師手
-                executed = (_random_choice(sel, rng)
-                            if rng.random() < epsilon else label)
+                # 実行手の決定順:
+                #   ε: 一様ランダム / (1-p_teacher): 学習方策 / 残り: 教師手
+                # tracker.observe(obs) は上で済んでおり tracker.events は最新の
+                # 生イベント列（V3Evaluator は内部で encode_history するため、
+                # encode 済みの `history` ではなく生列を渡すのが正しい）。
+                if rng.random() < epsilon:
+                    executed = _random_choice(sel, rng)
+                elif rollin_fn is not None and rng.random() >= p_teacher:
+                    try:
+                        rolled = rollin_fn(obs, tuple(tracker.events))
+                    except Exception:
+                        rolled = None
+                    if rolled is None or any(not 0 <= a < n for a in rolled):
+                        rolled = None  # 不正手は教師手へフォールバック
+                        if counters is not None:
+                            counters["rollin_invalid"] = counters.get("rollin_invalid", 0) + 1
+                    executed = label if rolled is None else rolled
+                    if counters is not None:
+                        # DAggerの収束診断: 学習方策が教師と割れた率。
+                        # 反復が進むほど下がるのが正常（＝教師に追いついている）。
+                        counters["rollin_decisions"] = counters.get("rollin_decisions", 0) + 1
+                        if list(executed) != list(label):
+                            counters["rollin_disagree"] = counters.get("rollin_disagree", 0) + 1
+                else:
+                    executed = label
                 obs = game.step(executed)
             else:
                 obs = game.step(opp_policy(obs))
@@ -241,9 +273,23 @@ def _build_context(cfg: dict) -> dict:
         name: deck_fingerprint(tuple(sorted(d)))
         for name, (d, _) in opp_table.items()
     }
+    # --- DAggerロールイン用の学習方策（省略時 None＝従来の教師ロールイン） ---
+    rollin_fn = None
+    if cfg.get("rollin_policy"):
+        from ptcg_rl.mcts_expert.actions import generate_actions
+        from ptcg_rl.mcts_expert.evaluator import V3Evaluator
+
+        _ev = V3Evaluator(cfg["rollin_policy"], device=cfg.get("rollin_device", "cpu"))
+
+        def rollin_fn(obs: dict, events: tuple) -> list[int] | None:
+            """学習方策の greedy 手。events は生イベント列（encode前）。"""
+            pol = _ev.evaluate(obs, events)
+            acts = generate_actions(obs, pol, max_actions=1)
+            return list(acts[0].indices) if acts else None
+
     return {"cfg": cfg, "deck_our": deck_our, "opp_table": opp_table,
             "make_agent": make_agent, "team": team,
-            "deck_fp": deck_fp, "opp_fps": opp_fps}
+            "deck_fp": deck_fp, "opp_fps": opp_fps, "rollin_fn": rollin_fn}
 
 
 def _init_worker(cfg: dict) -> None:
@@ -267,13 +313,16 @@ def _play_task(task: tuple[int, str, int]) -> dict:
     agent = _W["make_agent"]()
     out = {"game_id": game_id, "opponent": opp_name, "side": our_side,
            "samples": [], "winner": -1, "error": None,
-           "searches": 0, "fallbacks": 0, "cache_hits": 0}
+           "searches": 0, "fallbacks": 0, "cache_hits": 0, "counters": {}}
     try:
         samples, winner = _rollout(
             agent, opp_policy, _W["deck_our"], deck_opp, our_side,
             cfg["epsilon"], rng, game_id=game_id, opp_name=opp_name,
             deck_fp=_W["deck_fp"], opp_deck_fp=_W["opp_fps"][opp_name],
             history_events=cfg["history_events"], team=_W["team"],
+            rollin_fn=_W.get("rollin_fn"),
+            p_teacher=float(cfg.get("p_teacher", 1.0)),
+            counters=out["counters"],
         )
         out["samples"] = samples
         out["winner"] = winner
@@ -303,6 +352,9 @@ def generate(
     sims: int = 300,
     n_det: int = 1,
     early_bc_turns: int = 8,
+    rollin_policy: str | None = None,
+    p_teacher: float = 1.0,
+    rollin_device: str = "cpu",
 ) -> None:
     """教師データを生成して human_replay_v1 shard + manifest.json に保存する。"""
     from ptcg_rl.data.episode_convert import SCHEMA_VERSION_HUMAN
@@ -331,6 +383,8 @@ def generate(
         "rank": rank or f"decks/{deck}/models/leaf_rank_v1.pt",
         "time_budget": time_budget, "sims": sims, "n_det": n_det,
         "early_bc_turns": early_bc_turns, "rulebase_dir": rulebase_dir,
+        "rollin_policy": rollin_policy, "p_teacher": p_teacher,
+        "rollin_device": rollin_device,
     }
     team = TEAM_TURNSEARCH if teacher == "turn-search" else TEAM_NAME
     opp_names = list(OPPONENT_NAMES) + [MIRROR]
@@ -357,6 +411,7 @@ def generate(
     won_samples = 0
     errors: list[str] = []
     stats = {"searches": 0, "fallbacks": 0, "cache_hits": 0}
+    rollin_stats: dict = {}   # DAggerロールインの不一致率（--rollin-policy 指定時のみ）
     results = {n: {"wins": 0, "losses": 0, "draws": 0, "samples": 0}
                for n in opp_names}
 
@@ -384,6 +439,8 @@ def generate(
         name = res["opponent"]
         for k in stats:
             stats[k] += res[k]
+        for k, v in (res.get("counters") or {}).items():
+            rollin_stats[k] = rollin_stats.get(k, 0) + int(v)
         if res["error"] is not None:
             errors.append(f"game{res['game_id']} vs {name}: {res['error']}")
             print(f"[gen-v3] WARN game{res['game_id']} vs {name} 失敗: "
@@ -445,6 +502,13 @@ def generate(
           f"総サンプル {total_samples} / "
           f"勝者側サンプル比 {won_samples / max(total_samples, 1):.1%} / "
           f"所要 {time.time() - t0:.0f}s", flush=True)
+    if rollin_stats.get("rollin_decisions"):
+        nd = rollin_stats["rollin_decisions"]
+        dis = rollin_stats.get("rollin_disagree", 0)
+        inv = rollin_stats.get("rollin_invalid", 0)
+        print(f"  ロールイン: 学習方策が実行した決定 {nd} / "
+              f"教師と不一致 {dis} ({dis / nd:.1%}) / "
+              f"不正手フォールバック {inv} ({inv / nd:.2%})", flush=True)
     if teacher == "turn-search":
         n_calls = stats["searches"] + stats["fallbacks"] + stats["cache_hits"]
         fb = stats["fallbacks"] / max(n_calls, 1)
@@ -470,6 +534,9 @@ def generate(
         "won_samples": won_samples,
         "shards": shard_index,
         "history_events": history_events,
+        "rollin_policy": rollin_policy,
+        "p_teacher": p_teacher,
+        "rollin_stats": rollin_stats,
         "deck_fp": deck_fp,
         "errors": errors[:20],
         "error_count": len(errors),
@@ -531,6 +598,14 @@ def main() -> None:
                     help="turn-search: 決定化サンプル数M")
     ap.add_argument("--early-bc-turns", type=int, default=8,
                     help="turn-search: このターン未満は探索せずBC")
+    # --- 真のDAggerロールイン（ラベルは教師のまま、実行手を学習方策に委ねる） ---
+    ap.add_argument("--rollin-policy", default=None,
+                    help="ロールインに使う学習方策ckpt（省略時=従来の教師ロールイン）")
+    ap.add_argument("--p-teacher", type=float, default=1.0,
+                    help="実行手を教師手にする確率。1.0=従来挙動、"
+                         "0.0=完全に学習方策でロールイン（DAgger標準は0.0〜0.3）")
+    ap.add_argument("--rollin-device", default="cpu",
+                    help="ロールイン方策の推論デバイス（並列時はcpu推奨）")
     args = ap.parse_args()
 
     suffix = "turnsearch" if args.teacher == "turn-search" else "rule"
@@ -545,6 +620,8 @@ def main() -> None:
         policy=args.policy, rank=args.rank, time_budget=args.time_budget,
         sims=args.sims, n_det=args.n_det, early_bc_turns=args.early_bc_turns,
         rulebase_dir=args.rulebase_dir,
+        rollin_policy=args.rollin_policy, p_teacher=args.p_teacher,
+        rollin_device=args.rollin_device,
     )
 
 

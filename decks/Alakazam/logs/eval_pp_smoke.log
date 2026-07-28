@@ -3,3 +3,5 @@
 [model] Qwen/Qwen3.6-27B-FP8 | thinking=True think_tokens=4096 guided_json=True
 [system prompt] 4078 chars (~1019 tokens)
 [並列] processes=2 tasks=2 起動中（各ワーカがBCモデルをロード）…
+/usr/lib/python3.13/multiprocessing/resource_tracker.py:400: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-hsa8a5p3', '/mp-74ukuctc', '/mp-j51bp7lt', '/mp-hgz2n4m7', '/mp-fwgbp30t'}
+  warnings.warn(

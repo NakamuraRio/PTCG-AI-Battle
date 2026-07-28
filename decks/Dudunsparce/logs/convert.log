@@ -1,0 +1,41 @@
+デッキフィルタ: 『ホップのカビゴン』 -> card IDs [304]
+承認agent数: 2407（承認submission限定）
+[convert] episodes=50 samples=3700
+[convert] episodes=100 samples=7555
+[convert] episodes=150 samples=11066
+[convert] episodes=200 samples=14829
+[convert] episodes=250 samples=18842
+[convert] shard data/human_replay/dudunsparce/shard_0000.pt samples=20029
+[convert] episodes=300 samples=23819
+[convert] episodes=350 samples=27830
+[convert] episodes=400 samples=31788
+[convert] episodes=450 samples=35905
+[convert] episodes=500 samples=39962
+[convert] shard data/human_replay/dudunsparce/shard_0001.pt samples=20017
+[convert] episodes=550 samples=44364
+[convert] episodes=600 samples=48800
+[convert] episodes=650 samples=53107
+[convert] episodes=700 samples=56930
+[convert] shard data/human_replay/dudunsparce/shard_0002.pt samples=20011
+[convert] episodes=750 samples=61140
+[convert] episodes=800 samples=64363
+[convert] episodes=850 samples=68319
+[convert] episodes=900 samples=72665
+[convert] episodes=950 samples=76457
+[convert] shard data/human_replay/dudunsparce/shard_0003.pt samples=20053
+[convert] episodes=1000 samples=80484
+[convert] episodes=1050 samples=84715
+[convert] episodes=1100 samples=89137
+[convert] episodes=1150 samples=94169
+[convert] episodes=1200 samples=97988
+[convert] shard data/human_replay/dudunsparce/shard_0004.pt samples=20006
+[convert] episodes=1250 samples=101871
+[convert] episodes=1300 samples=106176
+[convert] episodes=1350 samples=110479
+[convert] episodes=1400 samples=115235
+[convert] episodes=1450 samples=119373
+[convert] shard data/human_replay/dudunsparce/shard_0005.pt samples=20037
+[convert] episodes=1500 samples=123356
+[convert] episodes=1550 samples=127080
+[convert] shard data/human_replay/dudunsparce/shard_0006.pt samples=9315
+完了: episodes 1582変換 / 0フィルタ除外 / 0失敗, samples=129468, shards=7 -> data/human_replay/dudunsparce

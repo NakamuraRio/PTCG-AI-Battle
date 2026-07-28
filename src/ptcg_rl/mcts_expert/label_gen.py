@@ -26,6 +26,7 @@ from typing import Any, Callable
 
 from ..envs import sdk_adapter
 from ..envs.ptcg_env import PTCGGame
+from ..soft_distill_v3 import features as V3F
 from .actions import generate_actions
 from .belief import IncompatibleDeck, _sample_hidden_zones
 from .evaluator import V3Evaluator
@@ -52,6 +53,16 @@ class LabelGenConfig:
     max_carrier_steps: int = 4000
     history_events: int = 96
     seed: int = 42
+    # --- ライン②(MC実測+CRR)向け拡張。既定値は従来挙動と完全一致 ---
+    rollout_actor: str = "bc"          # "bc"=従来 / "teacher"=教師rule-baseで先を読む
+    rulebase_dir: str | None = None    # rollout_actor="teacher" の教師ディレクトリ
+    include_teacher_plan: bool = False  # 教師の打ち回しを候補プランに必ず1本入れる
+    record_decisions: bool = False     # 各プランの決定列をBC形式で保存（方策学習に必須）
+    # --- H9 相手プール拡張: 人間リプレイBCの他デッキを相手に混ぜる ---
+    # ルールベース4種は実メタ遭遇シェアの3.4%しかカバーしない。configs/opponent_pool.yaml
+    # の bc: 節（name/deck/checkpoint）を読み、opponents に列挙された名前を解決する。
+    # checkpoint 未生成の相手は起動時に警告して除外（BC学習中でも回せる）。
+    opponent_pool: str | None = None
     opponents: tuple[str, ...] = (
         "mega_lucario", "ionos", "dragapult", "mega_abomasnow", MIRROR,
     )
@@ -105,6 +116,45 @@ class RolloutBCOpponent:
         pol = self._eval.evaluate(obs, history)
         acts = generate_actions(obs, pol, max_actions=1)
         return list(acts[0].indices) if acts else []
+
+
+def _load_bc_specs(pool_path: str | None,
+                   wanted: set[str]) -> dict[str, tuple[list[int], str]]:
+    """configs/opponent_pool.yaml の bc: 節を {name: (deck_ids, ckpt)} で返す。
+
+    checkpoint が未生成の相手は警告して除外する（BC学習中でも本体を回せる）。
+    wanted に無い名前は読み込まない（不要なモデルをロードしないため）。
+    """
+    import logging
+    from pathlib import Path
+
+    log = logging.getLogger(__name__)
+    if not pool_path:
+        return {}
+    import yaml
+    spec = yaml.safe_load(Path(pool_path).read_text()) or {}
+    out: dict[str, tuple[list[int], str]] = {}
+    for item in (spec.get("bc") or []):
+        name = str(item.get("name"))
+        if name not in wanted:
+            continue
+        deck_p, ckpt = Path(str(item.get("deck"))), str(item.get("checkpoint"))
+        if not Path(ckpt).exists():
+            log.warning("BC相手 %s を除外: checkpoint が未生成 (%s)", name, ckpt)
+            continue
+        if not deck_p.exists():
+            log.warning("BC相手 %s を除外: deck.csv が無い (%s)", name, deck_p)
+            continue
+        deck = [int(x) for x in deck_p.read_text().split() if x.strip()][:60]
+        if len(deck) != 60:
+            log.warning("BC相手 %s を除外: デッキが%d枚", name, len(deck))
+            continue
+        out[name] = (deck, ckpt)
+    missing = wanted - set(out) - {MIRROR,
+                                   "mega_lucario", "ionos", "dragapult", "mega_abomasnow"}
+    if missing:
+        log.warning("opponents に指定されたが解決できない相手: %s", sorted(missing))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -172,6 +222,8 @@ class _PlanResult:
     fingerprint: str = ""
     outcomes: list[float] = field(default_factory=list)
     n_truncated: int = 0
+    # このプランがターン内で実際に打った決定列（BC形式）。record_decisions時のみ。
+    decisions: list[dict] = field(default_factory=list)
 
     @property
     def w(self) -> float:
@@ -206,29 +258,87 @@ class LabelGenerator:
         self.deck = load_deck(cfg.deck_csv)
         self.policy_eval = V3Evaluator(cfg.policy_ckpt, device=cfg.device)
         self.api, _ = sdk_adapter.load_sdk()
-        # キャリア対局用の相手（bot4種は専用インスタンス、ミラーはBC）
+        # --- H9: BC相手プールの宣言を読む（deck.csv と checkpoint の対応表） ---
+        self._bc_specs: dict[str, tuple[list[int], str]] = _load_bc_specs(
+            cfg.opponent_pool, set(cfg.opponents))
+        # 解決できた相手だけを実際のローテーションに使う（checkpoint未生成のBCは除外）。
+        _rule = {"mega_lucario", "ionos", "dragapult", "mega_abomasnow"}
+        self.opponents: tuple[str, ...] = tuple(
+            n for n in cfg.opponents
+            if n == MIRROR or n in _rule or n in self._bc_specs)
+        if not self.opponents:
+            raise ValueError("有効な対戦相手が1体もありません")
+
+        # キャリア対局用の相手（bot4種は専用インスタンス、ミラーとBC他デッキはNN）
+        # BCモデルは1インスタンスが数十MBあり、16ワーカ×6モデルの起動同時ロードは
+        # 重いので遅延生成にする（round-robinで結局全部使われるが起動が詰まらない）。
         self._carrier_opponents: dict[str, tuple[list[int], Any]] = {}
-        for name in cfg.opponents:
-            if name == MIRROR:
-                self._carrier_opponents[name] = (
-                    list(self.deck), MirrorBCPolicy(self.policy_eval, cfg.history_events)
-                )
-            else:
-                self._carrier_opponents[name] = load_opponent(name)
-        # ロールアウト用（GameRolloutLeafが相手役を管理。ミラーはBCアダプタ）
+        self._bc_evals: dict[str, V3Evaluator] = {}
+        # ロールアウト用（GameRolloutLeafが相手役を管理）
         mirror_opp = RolloutBCOpponent(self.policy_eval)
 
         def rollout_loader(archetype: str) -> Any:
             if archetype == MIRROR:
                 return mirror_opp
+            if archetype in self._bc_specs:
+                return RolloutBCOpponent(self._bc_eval(archetype))
             return GameRolloutLeaf._default_loader(archetype)
+
+        # --- 教師rule-base（rollout_actor="teacher" / include_teacher_plan 用） ---
+        # rule-base は obs のみから決める純関数（モジュール変数は全て定数、global宣言
+        # なしを 2026-07-27 に確認）。よってfork間で1インスタンス共有・reset不要。
+        self.teacher = None
+        if cfg.rollout_actor == "teacher" or cfg.include_teacher_plan:
+            from ..data.expert_gen import load_rulebase
+            _, self.teacher = load_rulebase(
+                cfg.deck_name, instance="lbl", rulebase_dir=cfg.rulebase_dir)
+
+        our_action_fn = None
+        if cfg.rollout_actor == "teacher":
+            if self.teacher is None:
+                raise ValueError("rollout_actor='teacher' には教師のロードが必要")
+            _teacher = self.teacher
+
+            def our_action_fn(obs: dict, history: tuple[dict, ...]) -> list[int]:
+                """葉から先を教師で読む。ロールアウト方策改善(Bertsekas)により
+                得られる方策は基底方策=教師(44.6%)以上が保証される。BC(32.5%)を
+                基底にすると32.5%が天井になるため、必ず強い方を基底に置く。"""
+                return [int(i) for i in (_teacher(obs) or [])]
 
         self.rollout_leaf = GameRolloutLeaf(
             self.policy_eval,
             history_events=cfg.history_events,
             max_decisions=cfg.max_rollout_decisions,
+            our_action_fn=our_action_fn,
             opponent_loader=rollout_loader,
         )
+
+    # -- 相手プール -------------------------------------------------------
+    def _bc_eval(self, name: str) -> V3Evaluator:
+        """BC相手の評価器を遅延生成してキャッシュする。"""
+        ev = self._bc_evals.get(name)
+        if ev is None:
+            _, ckpt = self._bc_specs[name]
+            ev = V3Evaluator(ckpt, device=self.cfg.device)
+            self._bc_evals[name] = ev
+        return ev
+
+    def carrier_opponent(self, name: str) -> tuple[list[int], Any]:
+        """キャリア対局用の (deck, policy) を遅延生成して返す。"""
+        from ..eval.rule_based_opponents import load_opponent
+        ent = self._carrier_opponents.get(name)
+        if ent is None:
+            if name == MIRROR:
+                ent = (list(self.deck),
+                       MirrorBCPolicy(self.policy_eval, self.cfg.history_events))
+            elif name in self._bc_specs:
+                deck, _ = self._bc_specs[name]
+                ent = (list(deck),
+                       MirrorBCPolicy(self._bc_eval(name), self.cfg.history_events))
+            else:
+                ent = load_opponent(name)
+            self._carrier_opponents[name] = ent
+        return ent
 
     # -- 方策 -------------------------------------------------------------
     def _bc_top1(self, obs: dict, history: tuple[dict, ...]) -> list[int]:
@@ -239,6 +349,9 @@ class LabelGenerator:
     def _plan_action(
         self, obs: dict, history: tuple[dict, ...], kind: str, rng: random.Random
     ) -> list[int]:
+        if kind == "teacher":
+            # 教師の打ち回しを必ず候補に入れる＝改善後の方策が教師を下回らない
+            return [int(i) for i in (self.teacher(obs) or [])]
         pol = self.policy_eval.evaluate(obs, history)
         acts = generate_actions(obs, pol, max_actions=self.cfg.plan_candidates)
         if not acts:
@@ -255,7 +368,14 @@ class LabelGenerator:
     # -- fork -------------------------------------------------------------
     def _plan_kinds(self) -> list[str]:
         k = max(2, self.cfg.plans_per_fork)
-        return ["greedy"] + ["temp"] * (k - 2) + ["random"]
+        kinds = ["greedy"] + ["temp"] * (k - 2) + ["random"]
+        if self.cfg.include_teacher_plan:
+            # temp を1本 teacher に置換（Kは増やさない＝ロールアウト予算は不変）
+            if "temp" in kinds:
+                kinds[kinds.index("temp")] = "teacher"
+            else:
+                kinds.append("teacher")
+        return kinds
 
     def _roll_plan(
         self,
@@ -282,6 +402,19 @@ class LabelGenerator:
                 break  # ターン終了 = 葉
             else:
                 idx = self._plan_action(obs, hist, kind, rng)
+                if self.cfg.record_decisions:
+                    # 方策学習(CRR/AWR)には (状態, 行動) が要る。従来の出力は葉と
+                    # 勝率だけで行動を持たず、π(a|s) を学習できなかった（欠陥①）。
+                    enc_hist = V3F.encode_history(list(hist), me)
+                    enc = V3F.encode_observation_v3(obs, enc_hist)
+                    n_cand = len(enc["candidate_type_ids"])
+                    if all(0 <= a < n_cand for a in idx):
+                        res.decisions.append({
+                            **enc,
+                            "selected": [int(a) for a in idx],
+                            "turn": int(cur.get("turn", 0)),
+                            "decision_index": len(res.decisions),
+                        })
                 res.n_decisions += 1
             state = self.api.search_step(state.searchId, idx)
             obs = asdict(state.observation)
@@ -387,9 +520,11 @@ class LabelGenerator:
                     "plan_kind": res.kind,
                     "plan_decisions": res.n_decisions,
                     "opponent": opp_name,
+                    "side": int(me),
                     "turn": turn,
                     "terminal": terminal,
                     "w": res.w,
+                    "decisions": res.decisions,
                     "n_rollouts": len(res.outcomes),
                     "n_truncated": res.n_truncated,
                     "outcomes": list(res.outcomes),
@@ -411,8 +546,8 @@ class LabelGenerator:
     def run_game(self, game_index: int, run_id: str) -> tuple[dict, list[dict]]:
         """1ゲーム分を実行し (統計サマリ, 学習サンプル) を返す。"""
         cfg = self.cfg
-        opp_name = cfg.opponents[game_index % len(cfg.opponents)]
-        opp_deck, opp_policy = self._carrier_opponents[opp_name]
+        opp_name = self.opponents[game_index % len(self.opponents)]
+        opp_deck, opp_policy = self.carrier_opponent(opp_name)
         if hasattr(opp_policy, "reset"):
             opp_policy.reset()
         rng = random.Random(cfg.seed * 1_000_003 + game_index)

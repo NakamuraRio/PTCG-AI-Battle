@@ -1,0 +1,56 @@
+デッキフィルタ: 『ロケット団のタマンチュラ』 -> card IDs [400]
+承認agent数: 4122（承認submission限定）
+[convert] episodes=50 samples=3435
+[convert] episodes=100 samples=7128
+[convert] episodes=150 samples=11268
+[convert] episodes=200 samples=15084
+[convert] episodes=250 samples=18857
+[convert] shard data/human_replay/rockets_mewtwo/shard_0000.pt samples=20074
+[convert] episodes=300 samples=22352
+[convert] episodes=350 samples=25944
+[convert] episodes=400 samples=29384
+[convert] episodes=450 samples=33165
+[convert] episodes=500 samples=36673
+[convert] shard data/human_replay/rockets_mewtwo/shard_0001.pt samples=20050
+[convert] episodes=550 samples=40124
+[convert] episodes=600 samples=43698
+[convert] episodes=650 samples=47230
+[convert] episodes=700 samples=50855
+[convert] episodes=750 samples=54921
+[convert] episodes=800 samples=58991
+[convert] shard data/human_replay/rockets_mewtwo/shard_0002.pt samples=20037
+[convert] episodes=850 samples=63003
+[convert] episodes=900 samples=66906
+[convert] episodes=950 samples=70954
+[convert] episodes=1000 samples=74777
+[convert] episodes=1050 samples=78695
+[convert] shard data/human_replay/rockets_mewtwo/shard_0003.pt samples=20000
+[convert] episodes=1100 samples=81869
+[convert] episodes=1150 samples=85505
+[convert] episodes=1200 samples=88786
+[convert] episodes=1250 samples=92210
+[convert] episodes=1300 samples=95747
+[convert] episodes=1350 samples=99075
+[convert] shard data/human_replay/rockets_mewtwo/shard_0004.pt samples=20001
+[convert] episodes=1400 samples=102427
+[convert] episodes=1450 samples=105716
+[convert] episodes=1500 samples=109323
+[convert] episodes=1550 samples=112608
+[convert] episodes=1600 samples=116219
+[convert] episodes=1650 samples=120145
+[convert] shard data/human_replay/rockets_mewtwo/shard_0005.pt samples=20059
+[convert] episodes=1700 samples=123647
+[convert] episodes=1750 samples=127151
+[convert] episodes=1800 samples=130816
+[convert] episodes=1850 samples=134547
+[convert] episodes=1900 samples=138476
+[convert] shard data/human_replay/rockets_mewtwo/shard_0006.pt samples=20031
+[convert] episodes=1950 samples=142197
+[convert] episodes=2000 samples=145870
+[convert] episodes=2050 samples=149541
+[convert] episodes=2100 samples=153420
+[convert] episodes=2150 samples=157659
+[convert] shard data/human_replay/rockets_mewtwo/shard_0007.pt samples=20040
+[convert] episodes=2200 samples=161161
+[convert] shard data/human_replay/rockets_mewtwo/shard_0008.pt samples=869
+完了: episodes 2200変換 / 0フィルタ除外 / 0失敗, samples=161161, shards=9 -> data/human_replay/rockets_mewtwo

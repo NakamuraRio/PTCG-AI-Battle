@@ -1,0 +1,54 @@
+デッキフィルタ: 『マリィのベロバー』 -> card IDs [646]
+承認agent数: 2775（承認submission限定）
+[convert] episodes=50 samples=4788
+[convert] episodes=100 samples=9227
+[convert] episodes=150 samples=13508
+[convert] episodes=200 samples=17493
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0000.pt samples=20003
+[convert] episodes=250 samples=21701
+[convert] episodes=300 samples=25879
+[convert] episodes=350 samples=30235
+[convert] episodes=400 samples=34914
+[convert] episodes=450 samples=39162
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0001.pt samples=20048
+[convert] episodes=500 samples=44044
+[convert] episodes=550 samples=48393
+[convert] episodes=600 samples=53028
+[convert] episodes=650 samples=57794
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0002.pt samples=20087
+[convert] episodes=700 samples=62191
+[convert] episodes=750 samples=67169
+[convert] episodes=800 samples=71949
+[convert] episodes=850 samples=76500
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0003.pt samples=20053
+[convert] episodes=900 samples=81214
+[convert] episodes=950 samples=85960
+[convert] episodes=1000 samples=90873
+[convert] episodes=1050 samples=95498
+[convert] episodes=1100 samples=100044
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0004.pt samples=20066
+[convert] episodes=1150 samples=104584
+[convert] episodes=1200 samples=109047
+[convert] episodes=1250 samples=113614
+[convert] episodes=1300 samples=118277
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0005.pt samples=20104
+[convert] episodes=1350 samples=122757
+[convert] episodes=1400 samples=127402
+[convert] episodes=1450 samples=132041
+[convert] episodes=1500 samples=136560
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0006.pt samples=20009
+[convert] episodes=1550 samples=141127
+[convert] episodes=1600 samples=145591
+[convert] episodes=1650 samples=150389
+[convert] episodes=1700 samples=155394
+[convert] episodes=1750 samples=159808
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0007.pt samples=20047
+[convert] episodes=1800 samples=164266
+[convert] episodes=1850 samples=168723
+[convert] episodes=1900 samples=172766
+[convert] episodes=1950 samples=176978
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0008.pt samples=20052
+[convert] episodes=2000 samples=181414
+[convert] episodes=2050 samples=185920
+[convert] shard data/human_replay/marnies_grimmsnarl/shard_0009.pt samples=8478
+完了: episodes 2085変換 / 0フィルタ除外 / 0失敗, samples=188947, shards=10 -> data/human_replay/marnies_grimmsnarl

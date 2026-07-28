@@ -1,0 +1,724 @@
+[nashpg] 初期重み: decks/Alakazam/models/nashpg_v2_600k/soft_ppo_latest.pt（継続学習）
+2026-07-25 21:02:16,494 [INFO] nashpg: NashPG設定: mode=reward η=0.200 ref_update_steps=20000 kl_ref係数=0.050 clip=±10.0
+2026-07-25 21:02:16,494 [INFO] soft_ppo: 特権Criticを復元 (step=602682)。ウォームアップをスキップ
+2026-07-25 21:02:16,563 [INFO] soft_ppo: 相手プール: ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow'] | self_play_ratio=0.40
+2026-07-25 21:02:16,604 [INFO] soft_ppo: BC アンカー: decks/Alakazam/models/bc_soft_distill_v3.pt  β=0.1000→0.0100 over 75000 steps
+/home/nakamura/PTCG-AI-Battle/.venv/lib/python3.13/site-packages/torch/nn/modules/rnn.py:1451: UserWarning: RNN module weights are not part of single contiguous chunk of memory. This means they need to be compacted at every call, possibly greatly increasing memory usage. To compact weights again call flatten_parameters(). (Triggered internally at /pytorch/aten/src/ATen/native/cudnn/RNN.cpp:1479.)
+  result = _VF.gru(
+2026-07-25 21:02:53,057 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00044 mean(Δlogp)=0.0022 n=4484 | π_ref更新0回
+2026-07-25 21:03:08,647 [INFO] soft_ppo: [反復1] step607166 | ターン11.9 vs相手勝率0.48 | pg-0.0159 vf0.0507 ent1.004 KL0.0317 klBC0.4109 β0.0100
+2026-07-25 21:03:43,481 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00510 mean(Δlogp)=0.0255 n=4400 | π_ref更新0回
+2026-07-25 21:03:58,789 [INFO] soft_ppo: [反復2] step611566 | ターン12.3 vs相手勝率0.52 | pg-0.0128 vf0.0606 ent1.018 KL0.0222 klBC0.4240 β0.0100
+2026-07-25 21:04:34,136 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00646 mean(Δlogp)=0.0323 n=4736 | π_ref更新0回
+2026-07-25 21:04:49,065 [INFO] soft_ppo: [反復3] step616302 | ターン13.1 vs相手勝率0.37 | pg-0.0130 vf0.0678 ent0.999 KL0.0246 klBC0.4318 β0.0100
+2026-07-25 21:05:21,754 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00588 mean(Δlogp)=0.0294 n=4359 | π_ref更新0回
+2026-07-25 21:05:35,344 [INFO] soft_ppo: [反復4] step620661 | ターン12.7 vs相手勝率0.55 | pg-0.0130 vf0.0778 ent1.035 KL0.0250 klBC0.4224 β0.0100
+2026-07-25 21:06:03,434 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00758 mean(Δlogp)=0.0379 n=4065 | π_ref更新0回
+2026-07-25 21:06:03,440 [INFO] nashpg: [NashPG] π_ref更新 #1 (step=624726)
+2026-07-25 21:06:15,646 [INFO] soft_ppo: [反復5] step624726 | ターン11.6 vs相手勝率0.55 | pg-0.0168 vf0.0627 ent1.022 KL0.0205 klBC0.4091 β0.0100
+2026-07-25 21:06:44,951 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00334 mean(Δlogp)=0.0167 n=4261 | π_ref更新1回
+2026-07-25 21:06:57,595 [INFO] soft_ppo: [反復6] step628987 | ターン12.6 vs相手勝率0.38 | pg-0.0209 vf0.0463 ent1.060 KL0.0201 klBC0.4194 β0.0100
+2026-07-25 21:07:32,022 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00704 mean(Δlogp)=0.0352 n=5121 | π_ref更新1回
+2026-07-25 21:07:47,589 [INFO] soft_ppo: [反復7] step634108 | ターン12.1 vs相手勝率0.50 | pg0.0073 vf0.0581 ent1.116 KL0.0332 klBC0.5074 β0.0100
+2026-07-25 21:08:11,945 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00641 mean(Δlogp)=0.0321 n=3549 | π_ref更新1回
+2026-07-25 21:08:22,801 [INFO] soft_ppo: [反復8] step637657 | ターン10.9 vs相手勝率0.60 | pg-0.0182 vf0.0706 ent1.002 KL0.0284 klBC0.4518 β0.0100
+2026-07-25 21:08:53,579 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00630 mean(Δlogp)=0.0315 n=4535 | π_ref更新1回
+2026-07-25 21:09:07,190 [INFO] soft_ppo: [反復9] step642192 | ターン12.6 vs相手勝率0.43 | pg-0.0163 vf0.0635 ent1.050 KL0.0213 klBC0.4198 β0.0100
+2026-07-25 21:09:34,778 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00815 mean(Δlogp)=0.0408 n=4072 | π_ref更新1回
+2026-07-25 21:09:34,783 [INFO] nashpg: [NashPG] π_ref更新 #2 (step=646264)
+2026-07-25 21:09:46,998 [INFO] soft_ppo: [反復10] step646264 | ターン11.6 vs相手勝率0.55 | pg-0.0181 vf0.0726 ent1.009 KL0.0236 klBC0.4295 β0.0100
+2026-07-25 21:10:34,175 [INFO] soft_ppo: [評価] step646264 平均勝率0.550 μ713 | mega:0.62 iono:0.57 drag:0.17 mega:0.82
+2026-07-25 21:10:34,193 [INFO] soft_ppo:   best更新 → soft_ppo_best.pt (0.550)
+2026-07-25 21:11:07,385 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00385 mean(Δlogp)=0.0192 n=5009 | π_ref更新2回
+2026-07-25 21:11:22,629 [INFO] soft_ppo: [反復11] step651273 | ターン12.3 vs相手勝率0.41 | pg-0.0150 vf0.0593 ent1.017 KL0.0218 klBC0.4189 β0.0100
+2026-07-25 21:11:49,627 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00539 mean(Δlogp)=0.0269 n=3997 | π_ref更新2回
+2026-07-25 21:12:01,479 [INFO] soft_ppo: [反復12] step655270 | ターン11.9 vs相手勝率0.57 | pg-0.0160 vf0.0630 ent1.007 KL0.0205 klBC0.4172 β0.0100
+2026-07-25 21:12:33,904 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00680 mean(Δlogp)=0.0340 n=4747 | π_ref更新2回
+2026-07-25 21:12:48,055 [INFO] soft_ppo: [反復13] step660017 | ターン12.6 vs相手勝率0.50 | pg-0.0205 vf0.0711 ent1.063 KL0.0249 klBC0.4227 β0.0100
+2026-07-25 21:13:23,408 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00815 mean(Δlogp)=0.0408 n=5215 | π_ref更新2回
+2026-07-25 21:13:38,852 [INFO] soft_ppo: [反復14] step665232 | ターン13.0 vs相手勝率0.70 | pg-0.0190 vf0.0859 ent1.055 KL0.0278 klBC0.4455 β0.0100
+2026-07-25 21:14:06,071 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00801 mean(Δlogp)=0.0400 n=4006 | π_ref更新2回
+2026-07-25 21:14:06,077 [INFO] nashpg: [NashPG] π_ref更新 #3 (step=669238)
+2026-07-25 21:14:17,982 [INFO] soft_ppo: [反復15] step669238 | ターン11.9 vs相手勝率0.48 | pg-0.0161 vf0.0735 ent1.003 KL0.0265 klBC0.4493 β0.0100
+2026-07-25 21:14:49,632 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00532 mean(Δlogp)=0.0266 n=4679 | π_ref更新3回
+2026-07-25 21:15:03,785 [INFO] soft_ppo: [反復16] step673917 | ターン13.0 vs相手勝率0.23 | pg-0.0200 vf0.0597 ent1.019 KL0.0275 klBC0.4549 β0.0100
+2026-07-25 21:15:33,670 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00672 mean(Δlogp)=0.0336 n=4360 | π_ref更新3回
+2026-07-25 21:15:46,222 [INFO] soft_ppo: [反復17] step678277 | ターン12.3 vs相手勝率0.39 | pg-0.0106 vf0.0639 ent1.020 KL0.0295 klBC0.4197 β0.0100
+2026-07-25 21:16:13,974 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00875 mean(Δlogp)=0.0438 n=4065 | π_ref更新3回
+2026-07-25 21:16:26,272 [INFO] soft_ppo: [反復18] step682342 | ターン11.8 vs相手勝率0.52 | pg-0.0162 vf0.0782 ent1.014 KL0.0264 klBC0.4346 β0.0100
+2026-07-25 21:16:59,366 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00850 mean(Δlogp)=0.0425 n=4887 | π_ref更新3回
+2026-07-25 21:17:13,733 [INFO] soft_ppo: [反復19] step687229 | ターン12.7 vs相手勝率0.35 | pg-0.0147 vf0.0752 ent1.025 KL0.0259 klBC0.4492 β0.0100
+2026-07-25 21:17:46,530 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00881 mean(Δlogp)=0.0440 n=4796 | π_ref更新3回
+2026-07-25 21:17:46,537 [INFO] nashpg: [NashPG] π_ref更新 #4 (step=692025)
+2026-07-25 21:18:00,757 [INFO] soft_ppo: [反復20] step692025 | ターン12.6 vs相手勝率0.50 | pg-0.0169 vf0.0697 ent1.040 KL0.0179 klBC0.4417 β0.0100
+2026-07-25 21:18:52,616 [INFO] soft_ppo: [評価] step692025 平均勝率0.681 μ748 | mega:0.88 iono:0.62 drag:0.30 mega:0.93
+2026-07-25 21:18:52,639 [INFO] soft_ppo:   best更新 → soft_ppo_best.pt (0.681)
+2026-07-25 21:19:27,281 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00409 mean(Δlogp)=0.0205 n=4964 | π_ref更新4回
+2026-07-25 21:19:42,888 [INFO] soft_ppo: [反復21] step696989 | ターン13.0 vs相手勝率0.48 | pg-0.0106 vf0.0653 ent1.006 KL0.0234 klBC0.4358 β0.0100
+2026-07-25 21:20:17,646 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00607 mean(Δlogp)=0.0304 n=5016 | π_ref更新4回
+2026-07-25 21:20:33,488 [INFO] soft_ppo: [反復22] step702005 | ターン12.6 vs相手勝率0.48 | pg-0.0161 vf0.0568 ent1.026 KL0.0210 klBC0.4597 β0.0100
+2026-07-25 21:21:03,375 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00699 mean(Δlogp)=0.0350 n=4123 | π_ref更新4回
+2026-07-25 21:21:16,663 [INFO] soft_ppo: [反復23] step706128 | ターン11.4 vs相手勝率0.59 | pg-0.0173 vf0.0552 ent1.027 KL0.0234 klBC0.4630 β0.0100
+2026-07-25 21:21:46,033 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00896 mean(Δlogp)=0.0448 n=4202 | π_ref更新4回
+2026-07-25 21:21:59,585 [INFO] soft_ppo: [反復24] step710330 | ターン11.7 vs相手勝率0.43 | pg-0.0102 vf0.0698 ent0.998 KL0.0272 klBC0.4334 β0.0100
+2026-07-25 21:22:34,823 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00919 mean(Δlogp)=0.0460 n=5036 | π_ref更新4回
+2026-07-25 21:22:34,828 [INFO] nashpg: [NashPG] π_ref更新 #5 (step=715366)
+2026-07-25 21:22:50,795 [INFO] soft_ppo: [反復25] step715366 | ターン12.8 vs相手勝率0.61 | pg-0.0134 vf0.0750 ent1.008 KL0.0295 klBC0.4302 β0.0100
+2026-07-25 21:23:21,260 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00481 mean(Δlogp)=0.0240 n=4218 | π_ref更新5回
+2026-07-25 21:23:34,338 [INFO] soft_ppo: [反復26] step719584 | ターン12.3 vs相手勝率0.63 | pg-0.0185 vf0.0575 ent0.999 KL0.0195 klBC0.4452 β0.0100
+2026-07-25 21:24:07,949 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00568 mean(Δlogp)=0.0284 n=4921 | π_ref更新5回
+2026-07-25 21:24:23,153 [INFO] soft_ppo: [反復27] step724505 | ターン12.5 vs相手勝率0.58 | pg-0.0142 vf0.0745 ent1.001 KL0.0284 klBC0.4638 β0.0100
+2026-07-25 21:24:55,223 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00693 mean(Δlogp)=0.0347 n=4633 | π_ref更新5回
+2026-07-25 21:25:09,018 [INFO] soft_ppo: [反復28] step729138 | ターン12.2 vs相手勝率0.59 | pg-0.0124 vf0.0665 ent1.010 KL0.0252 klBC0.4637 β0.0100
+2026-07-25 21:25:43,393 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00766 mean(Δlogp)=0.0383 n=4990 | π_ref更新5回
+2026-07-25 21:25:58,586 [INFO] soft_ppo: [反復29] step734128 | ターン11.9 vs相手勝率0.67 | pg-0.0144 vf0.0660 ent1.006 KL0.0215 klBC0.4392 β0.0100
+2026-07-25 21:26:29,421 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00956 mean(Δlogp)=0.0478 n=4463 | π_ref更新5回
+2026-07-25 21:26:29,427 [INFO] nashpg: [NashPG] π_ref更新 #6 (step=738591)
+2026-07-25 21:26:43,018 [INFO] soft_ppo: [反復30] step738591 | ターン11.8 vs相手勝率0.57 | pg-0.0184 vf0.0511 ent1.001 KL0.0187 klBC0.4565 β0.0100
+2026-07-25 21:27:34,053 [INFO] soft_ppo: [評価] step738591 平均勝率0.562 μ765 | mega:0.80 iono:0.45 drag:0.12 mega:0.88
+2026-07-25 21:28:06,676 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00355 mean(Δlogp)=0.0178 n=4616 | π_ref更新6回
+2026-07-25 21:28:20,311 [INFO] soft_ppo: [反復31] step743207 | ターン12.5 vs相手勝率0.57 | pg-0.0537 vf0.0589 ent1.007 KL0.0189 klBC0.4087 β0.0100
+2026-07-25 21:28:52,931 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00419 mean(Δlogp)=0.0209 n=4560 | π_ref更新6回
+2026-07-25 21:29:07,482 [INFO] soft_ppo: [反復32] step747767 | ターン12.9 vs相手勝率0.55 | pg-0.0147 vf0.0604 ent1.006 KL0.0148 klBC0.4340 β0.0100
+2026-07-25 21:29:40,510 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00464 mean(Δlogp)=0.0232 n=4649 | π_ref更新6回
+2026-07-25 21:29:55,184 [INFO] soft_ppo: [反復33] step752416 | ターン11.8 vs相手勝率0.56 | pg-0.0164 vf0.0749 ent0.998 KL0.0170 klBC0.4353 β0.0100
+2026-07-25 21:30:27,235 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00778 mean(Δlogp)=0.0389 n=4641 | π_ref更新6回
+2026-07-25 21:30:41,948 [INFO] soft_ppo: [反復34] step757057 | ターン12.5 vs相手勝率0.56 | pg-0.0118 vf0.0579 ent1.027 KL0.0234 klBC0.4325 β0.0100
+2026-07-25 21:31:12,756 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00771 mean(Δlogp)=0.0385 n=4348 | π_ref更新6回
+2026-07-25 21:31:12,762 [INFO] nashpg: [NashPG] π_ref更新 #7 (step=761405)
+2026-07-25 21:31:26,458 [INFO] soft_ppo: [反復35] step761405 | ターン12.1 vs相手勝率0.55 | pg-0.0155 vf0.0628 ent1.002 KL0.0220 klBC0.4349 β0.0100
+2026-07-25 21:32:00,296 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00322 mean(Δlogp)=0.0161 n=4802 | π_ref更新7回
+2026-07-25 21:32:14,843 [INFO] soft_ppo: [反復36] step766207 | ターン12.4 vs相手勝率0.54 | pg-0.0181 vf0.0556 ent1.040 KL0.0178 klBC0.4632 β0.0100
+2026-07-25 21:32:48,257 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00473 mean(Δlogp)=0.0236 n=4787 | π_ref更新7回
+2026-07-25 21:33:02,928 [INFO] soft_ppo: [反復37] step770994 | ターン12.2 vs相手勝率0.76 | pg-0.0176 vf0.0647 ent1.025 KL0.0230 klBC0.4477 β0.0100
+2026-07-25 21:33:35,433 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00619 mean(Δlogp)=0.0310 n=4728 | π_ref更新7回
+2026-07-25 21:33:49,702 [INFO] soft_ppo: [反復38] step775722 | ターン12.3 vs相手勝率0.40 | pg-0.0144 vf0.0688 ent1.015 KL0.0223 klBC0.4327 β0.0100
+2026-07-25 21:34:20,041 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00706 mean(Δlogp)=0.0353 n=4344 | π_ref更新7回
+2026-07-25 21:34:33,275 [INFO] soft_ppo: [反復39] step780066 | ターン12.4 vs相手勝率0.44 | pg-0.0151 vf0.0619 ent1.016 KL0.0276 klBC0.4481 β0.0100
+2026-07-25 21:35:10,912 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00655 mean(Δlogp)=0.0327 n=5347 | π_ref更新7回
+2026-07-25 21:35:10,917 [INFO] nashpg: [NashPG] π_ref更新 #8 (step=785413)
+2026-07-25 21:35:27,276 [INFO] soft_ppo: [反復40] step785413 | ターン13.7 vs相手勝率0.48 | pg-0.0157 vf0.0651 ent1.043 KL0.0189 klBC0.4530 β0.0100
+2026-07-25 21:36:18,130 [INFO] soft_ppo: [評価] step785413 平均勝率0.637 μ775 | mega:0.78 iono:0.62 drag:0.30 mega:0.85
+2026-07-25 21:36:52,318 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00380 mean(Δlogp)=0.0190 n=5083 | π_ref更新8回
+2026-07-25 21:37:08,074 [INFO] soft_ppo: [反復41] step790496 | ターン12.9 vs相手勝率0.58 | pg-0.0151 vf0.0566 ent1.030 KL0.0262 klBC0.4637 β0.0100
+2026-07-25 21:37:41,265 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00563 mean(Δlogp)=0.0282 n=4932 | π_ref更新8回
+2026-07-25 21:37:56,192 [INFO] soft_ppo: [反復42] step795428 | ターン12.0 vs相手勝率0.62 | pg-0.0147 vf0.0719 ent1.009 KL0.0206 klBC0.4423 β0.0100
+2026-07-25 21:38:25,663 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00702 mean(Δlogp)=0.0351 n=4367 | π_ref更新8回
+2026-07-25 21:38:38,523 [INFO] soft_ppo: [反復43] step799795 | ターン11.4 vs相手勝率0.54 | pg-0.0146 vf0.0640 ent1.008 KL0.0191 klBC0.4634 β0.0100
+2026-07-25 21:39:11,228 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00518 mean(Δlogp)=0.0259 n=4818 | π_ref更新8回
+2026-07-25 21:39:25,636 [INFO] soft_ppo: [反復44] step804613 | ターン13.0 vs相手勝率0.58 | pg-0.0198 vf0.0664 ent1.009 KL0.0157 klBC0.4430 β0.0100
+2026-07-25 21:39:59,427 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00889 mean(Δlogp)=0.0445 n=4886 | π_ref更新8回
+2026-07-25 21:39:59,433 [INFO] nashpg: [NashPG] π_ref更新 #9 (step=809499)
+2026-07-25 21:40:13,726 [INFO] soft_ppo: [反復45] step809499 | ターン12.4 vs相手勝率0.52 | pg-0.0134 vf0.0857 ent1.030 KL0.0219 klBC0.4563 β0.0100
+2026-07-25 21:40:46,179 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00458 mean(Δlogp)=0.0229 n=4895 | π_ref更新9回
+2026-07-25 21:41:00,668 [INFO] soft_ppo: [反復46] step814394 | ターン12.5 vs相手勝率0.66 | pg-0.0150 vf0.0619 ent1.001 KL0.0208 klBC0.4650 β0.0100
+2026-07-25 21:41:34,799 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00549 mean(Δlogp)=0.0274 n=4449 | π_ref更新9回
+2026-07-25 21:41:50,017 [INFO] soft_ppo: [反復47] step818843 | ターン11.8 vs相手勝率0.43 | pg-0.0157 vf0.0635 ent1.006 KL0.0223 klBC0.4470 β0.0100
+2026-07-25 21:42:26,145 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00800 mean(Δlogp)=0.0400 n=4432 | π_ref更新9回
+2026-07-25 21:42:41,642 [INFO] soft_ppo: [反復48] step823275 | ターン12.4 vs相手勝率0.39 | pg-0.0148 vf0.0630 ent0.978 KL0.0258 klBC0.4730 β0.0100
+2026-07-25 21:43:19,368 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00607 mean(Δlogp)=0.0303 n=4684 | π_ref更新9回
+2026-07-25 21:43:35,490 [INFO] soft_ppo: [反復49] step827959 | ターン11.5 vs相手勝率0.59 | pg-0.0212 vf0.0687 ent0.996 KL0.0218 klBC0.4304 β0.0100
+2026-07-25 21:44:05,380 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00628 mean(Δlogp)=0.0314 n=3721 | π_ref更新9回
+2026-07-25 21:44:05,386 [INFO] nashpg: [NashPG] π_ref更新 #10 (step=831680)
+2026-07-25 21:44:18,813 [INFO] soft_ppo: [反復50] step831680 | ターン11.1 vs相手勝率0.43 | pg-0.0183 vf0.0614 ent0.954 KL0.0243 klBC0.4466 β0.0100
+2026-07-25 21:45:17,350 [INFO] soft_ppo: [評価] step831680 平均勝率0.637 μ782 | mega:0.72 iono:0.55 drag:0.40 mega:0.88
+2026-07-25 21:45:55,511 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00350 mean(Δlogp)=0.0175 n=4800 | π_ref更新10回
+2026-07-25 21:46:12,169 [INFO] soft_ppo: [反復51] step836480 | ターン13.5 vs相手勝率0.53 | pg-0.0101 vf0.0631 ent0.993 KL0.0219 klBC0.4415 β0.0100
+2026-07-25 21:46:46,361 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00589 mean(Δlogp)=0.0295 n=4351 | π_ref更新10回
+2026-07-25 21:47:01,309 [INFO] soft_ppo: [反復52] step840831 | ターン12.2 vs相手勝率0.34 | pg-0.0147 vf0.0666 ent0.993 KL0.0213 klBC0.4448 β0.0100
+2026-07-25 21:47:38,654 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00467 mean(Δlogp)=0.0233 n=4687 | π_ref更新10回
+2026-07-25 21:47:54,665 [INFO] soft_ppo: [反復53] step845518 | ターン11.8 vs相手勝率0.70 | pg-0.0125 vf0.0575 ent1.015 KL0.0185 klBC0.4392 β0.0100
+2026-07-25 21:48:31,317 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00746 mean(Δlogp)=0.0373 n=4539 | π_ref更新10回
+2026-07-25 21:48:47,245 [INFO] soft_ppo: [反復54] step850057 | ターン12.0 vs相手勝率0.48 | pg-0.0127 vf0.0720 ent1.026 KL0.0215 klBC0.4652 β0.0100
+2026-07-25 21:49:21,528 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00807 mean(Δlogp)=0.0404 n=4321 | π_ref更新10回
+2026-07-25 21:49:21,535 [INFO] nashpg: [NashPG] π_ref更新 #11 (step=854378)
+2026-07-25 21:49:36,789 [INFO] soft_ppo: [反復55] step854378 | ターン12.0 vs相手勝率0.55 | pg-0.0220 vf0.0705 ent1.010 KL0.0181 klBC0.4978 β0.0100
+2026-07-25 21:50:13,463 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00337 mean(Δlogp)=0.0169 n=4580 | π_ref更新11回
+2026-07-25 21:50:28,922 [INFO] soft_ppo: [反復56] step858958 | ターン12.1 vs相手勝率0.54 | pg-0.0155 vf0.0649 ent0.995 KL0.0205 klBC0.4719 β0.0100
+2026-07-25 21:51:04,029 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00464 mean(Δlogp)=0.0232 n=4411 | π_ref更新11回
+2026-07-25 21:51:19,425 [INFO] soft_ppo: [反復57] step863369 | ターン11.8 vs相手勝率0.56 | pg-0.0175 vf0.0605 ent0.978 KL0.0192 klBC0.4506 β0.0100
+2026-07-25 21:51:58,607 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00699 mean(Δlogp)=0.0350 n=4881 | π_ref更新11回
+2026-07-25 21:52:15,583 [INFO] soft_ppo: [反復58] step868250 | ターン13.4 vs相手勝率0.67 | pg-0.0163 vf0.0681 ent1.007 KL0.0231 klBC0.5004 β0.0100
+2026-07-25 21:52:52,528 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.01015 mean(Δlogp)=0.0508 n=4552 | π_ref更新11回
+2026-07-25 21:53:08,577 [INFO] soft_ppo: [反復59] step872802 | ターン12.5 vs相手勝率0.45 | pg-0.0155 vf0.0856 ent1.009 KL0.0276 klBC0.4559 β0.0100
+2026-07-25 21:53:44,040 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00797 mean(Δlogp)=0.0398 n=4320 | π_ref更新11回
+2026-07-25 21:53:44,048 [INFO] nashpg: [NashPG] π_ref更新 #12 (step=877122)
+2026-07-25 21:53:59,636 [INFO] soft_ppo: [反復60] step877122 | ターン12.5 vs相手勝率0.50 | pg-0.0204 vf0.0704 ent0.998 KL0.0214 klBC0.4722 β0.0100
+2026-07-25 21:55:00,030 [INFO] soft_ppo: [評価] step877122 平均勝率0.637 μ787 | mega:0.78 iono:0.60 drag:0.33 mega:0.85
+2026-07-25 21:55:30,869 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00378 mean(Δlogp)=0.0189 n=3765 | π_ref更新12回
+2026-07-25 21:55:44,168 [INFO] soft_ppo: [反復61] step880887 | ターン11.9 vs相手勝率0.40 | pg-0.0205 vf0.0597 ent1.017 KL0.0216 klBC0.4627 β0.0100
+2026-07-25 21:56:21,039 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00562 mean(Δlogp)=0.0281 n=4464 | π_ref更新12回
+2026-07-25 21:56:36,491 [INFO] soft_ppo: [反復62] step885351 | ターン12.6 vs相手勝率0.45 | pg-0.0148 vf0.0783 ent0.996 KL0.0209 klBC0.4814 β0.0100
+2026-07-25 21:57:17,258 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00578 mean(Δlogp)=0.0289 n=5107 | π_ref更新12回
+2026-07-25 21:57:34,798 [INFO] soft_ppo: [反復63] step890458 | ターン13.1 vs相手勝率0.56 | pg-0.0148 vf0.0662 ent1.026 KL0.0202 klBC0.4599 β0.0100
+2026-07-25 21:58:10,484 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00677 mean(Δlogp)=0.0338 n=4475 | π_ref更新12回
+2026-07-25 21:58:25,987 [INFO] soft_ppo: [反復64] step894933 | ターン12.6 vs相手勝率0.69 | pg-0.0168 vf0.0797 ent1.008 KL0.0189 klBC0.4643 β0.0100
+2026-07-25 21:59:03,283 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00751 mean(Δlogp)=0.0376 n=4705 | π_ref更新12回
+2026-07-25 21:59:03,290 [INFO] nashpg: [NashPG] π_ref更新 #13 (step=899638)
+2026-07-25 21:59:19,333 [INFO] soft_ppo: [反復65] step899638 | ターン12.2 vs相手勝率0.74 | pg-0.0194 vf0.0857 ent0.988 KL0.0200 klBC0.4612 β0.0100
+2026-07-25 21:59:53,020 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00461 mean(Δlogp)=0.0230 n=4157 | π_ref更新13回
+2026-07-25 22:00:07,279 [INFO] soft_ppo: [反復66] step903795 | ターン12.5 vs相手勝率0.47 | pg-0.0207 vf0.0673 ent1.044 KL0.0203 klBC0.5098 β0.0100
+2026-07-25 22:00:39,672 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00606 mean(Δlogp)=0.0303 n=4047 | π_ref更新13回
+2026-07-25 22:00:54,050 [INFO] soft_ppo: [反復67] step907842 | ターン11.3 vs相手勝率0.48 | pg-0.0176 vf0.0663 ent0.997 KL0.0152 klBC0.4736 β0.0100
+2026-07-25 22:01:30,007 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00661 mean(Δlogp)=0.0330 n=4617 | π_ref更新13回
+2026-07-25 22:01:46,136 [INFO] soft_ppo: [反復68] step912459 | ターン12.2 vs相手勝率0.48 | pg0.0089 vf0.0693 ent1.014 KL0.0232 klBC0.4809 β0.0100
+2026-07-25 22:02:20,900 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00671 mean(Δlogp)=0.0335 n=4315 | π_ref更新13回
+2026-07-25 22:02:36,100 [INFO] soft_ppo: [反復69] step916774 | ターン12.2 vs相手勝率0.71 | pg-0.0197 vf0.0792 ent1.001 KL0.0188 klBC0.4594 β0.0100
+2026-07-25 22:03:11,300 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00721 mean(Δlogp)=0.0361 n=4415 | π_ref更新13回
+2026-07-25 22:03:11,307 [INFO] nashpg: [NashPG] π_ref更新 #14 (step=921189)
+2026-07-25 22:03:26,782 [INFO] soft_ppo: [反復70] step921189 | ターン12.5 vs相手勝率0.65 | pg-0.0179 vf0.0708 ent0.987 KL0.0144 klBC0.4767 β0.0100
+2026-07-25 22:04:25,145 [INFO] soft_ppo: [評価] step921189 平均勝率0.556 μ790 | mega:0.62 iono:0.45 drag:0.25 mega:0.90
+2026-07-25 22:05:02,632 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00379 mean(Δlogp)=0.0190 n=4655 | π_ref更新14回
+2026-07-25 22:05:19,237 [INFO] soft_ppo: [反復71] step925844 | ターン11.9 vs相手勝率0.35 | pg-0.0180 vf0.0729 ent1.035 KL0.0219 klBC0.4897 β0.0100
+2026-07-25 22:05:54,904 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00661 mean(Δlogp)=0.0330 n=4431 | π_ref更新14回
+2026-07-25 22:06:10,423 [INFO] soft_ppo: [反復72] step930275 | ターン12.3 vs相手勝率0.62 | pg-0.0156 vf0.0626 ent0.976 KL0.0244 klBC0.4784 β0.0100
+2026-07-25 22:06:47,650 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00532 mean(Δlogp)=0.0266 n=4617 | π_ref更新14回
+2026-07-25 22:07:03,498 [INFO] soft_ppo: [反復73] step934892 | ターン12.9 vs相手勝率0.39 | pg-0.0052 vf0.0635 ent0.983 KL0.0244 klBC0.4850 β0.0100
+2026-07-25 22:07:41,559 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00877 mean(Δlogp)=0.0438 n=4666 | π_ref更新14回
+2026-07-25 22:07:58,029 [INFO] soft_ppo: [反復74] step939558 | ターン11.7 vs相手勝率0.60 | pg-0.0114 vf0.0692 ent1.016 KL0.0274 klBC0.4851 β0.0100
+2026-07-25 22:08:37,723 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00635 mean(Δlogp)=0.0317 n=4907 | π_ref更新14回
+2026-07-25 22:08:37,730 [INFO] nashpg: [NashPG] π_ref更新 #15 (step=944465)
+2026-07-25 22:08:53,905 [INFO] soft_ppo: [反復75] step944465 | ターン12.1 vs相手勝率0.57 | pg-0.0130 vf0.0646 ent1.028 KL0.0196 klBC0.4890 β0.0100
+2026-07-25 22:09:26,657 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00289 mean(Δlogp)=0.0144 n=4126 | π_ref更新15回
+2026-07-25 22:09:40,893 [INFO] soft_ppo: [反復76] step948591 | ターン12.1 vs相手勝率0.48 | pg-0.0107 vf0.0766 ent1.007 KL0.0204 klBC0.5002 β0.0100
+2026-07-25 22:10:17,531 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00544 mean(Δlogp)=0.0272 n=4615 | π_ref更新15回
+2026-07-25 22:10:33,644 [INFO] soft_ppo: [反復77] step953206 | ターン12.1 vs相手勝率0.42 | pg-0.0073 vf0.0589 ent1.058 KL0.0228 klBC0.4850 β0.0100
+2026-07-25 22:11:08,861 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00687 mean(Δlogp)=0.0343 n=4323 | π_ref更新15回
+2026-07-25 22:11:23,874 [INFO] soft_ppo: [反復78] step957529 | ターン12.7 vs相手勝率0.41 | pg-0.0166 vf0.0648 ent1.026 KL0.0221 klBC0.5062 β0.0100
+2026-07-25 22:11:54,899 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00769 mean(Δlogp)=0.0385 n=3867 | π_ref更新15回
+2026-07-25 22:12:08,516 [INFO] soft_ppo: [反復79] step961396 | ターン11.1 vs相手勝率0.50 | pg-0.0218 vf0.0779 ent1.028 KL0.0309 klBC0.5084 β0.0100
+2026-07-25 22:12:40,506 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00771 mean(Δlogp)=0.0385 n=3956 | π_ref更新15回
+2026-07-25 22:12:40,513 [INFO] nashpg: [NashPG] π_ref更新 #16 (step=965352)
+2026-07-25 22:12:54,061 [INFO] soft_ppo: [反復80] step965352 | ターン11.9 vs相手勝率0.45 | pg-0.0182 vf0.0819 ent1.006 KL0.0210 klBC0.4886 β0.0100
+2026-07-25 22:13:58,531 [INFO] soft_ppo: [評価] step965352 平均勝率0.575 μ793 | mega:0.65 iono:0.53 drag:0.28 mega:0.85
+2026-07-25 22:14:45,668 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00416 mean(Δlogp)=0.0208 n=4445 | π_ref更新16回
+2026-07-25 22:15:10,843 [INFO] soft_ppo: [反復81] step969797 | ターン11.7 vs相手勝率0.60 | pg-0.0125 vf0.0600 ent1.016 KL0.0187 klBC0.4906 β0.0100
+2026-07-25 22:16:07,623 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00644 mean(Δlogp)=0.0322 n=5003 | π_ref更新16回
+2026-07-25 22:16:25,969 [INFO] soft_ppo: [反復82] step974800 | ターン12.8 vs相手勝率0.50 | pg-0.0155 vf0.0610 ent1.049 KL0.0223 klBC0.5045 β0.0100
+2026-07-25 22:17:04,827 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00582 mean(Δlogp)=0.0291 n=4349 | π_ref更新16回
+2026-07-25 22:17:26,969 [INFO] soft_ppo: [反復83] step979149 | ターン12.5 vs相手勝率0.40 | pg-0.0192 vf0.0603 ent1.035 KL0.0161 klBC0.4969 β0.0100
+2026-07-25 22:18:20,114 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00656 mean(Δlogp)=0.0328 n=4734 | π_ref更新16回
+2026-07-25 22:18:45,875 [INFO] soft_ppo: [反復84] step983883 | ターン13.9 vs相手勝率0.50 | pg-0.0157 vf0.0577 ent1.032 KL0.0213 klBC0.5118 β0.0100
+2026-07-25 22:19:37,415 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00997 mean(Δlogp)=0.0499 n=4520 | π_ref更新16回
+2026-07-25 22:19:37,427 [INFO] nashpg: [NashPG] π_ref更新 #17 (step=988403)
+2026-07-25 22:20:02,323 [INFO] soft_ppo: [反復85] step988403 | ターン12.4 vs相手勝率0.54 | pg-0.0174 vf0.0698 ent1.028 KL0.0193 klBC0.5064 β0.0100
+2026-07-25 22:21:05,803 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00420 mean(Δlogp)=0.0210 n=4876 | π_ref更新17回
+2026-07-25 22:21:33,731 [INFO] soft_ppo: [反復86] step993279 | ターン12.4 vs相手勝率0.48 | pg-0.0135 vf0.0652 ent1.024 KL0.0216 klBC0.5197 β0.0100
+2026-07-25 22:22:21,250 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00585 mean(Δlogp)=0.0292 n=4396 | π_ref更新17回
+2026-07-25 22:22:44,243 [INFO] soft_ppo: [反復87] step997675 | ターン12.0 vs相手勝率0.65 | pg-0.0171 vf0.0636 ent1.019 KL0.0189 klBC0.5184 β0.0100
+2026-07-25 22:23:21,776 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00424 mean(Δlogp)=0.0212 n=3394 | π_ref更新17回
+2026-07-25 22:23:41,510 [INFO] soft_ppo: [反復88] step1001069 | ターン11.6 vs相手勝率0.67 | pg-0.0155 vf0.0760 ent1.013 KL0.0173 klBC0.5095 β0.0100
+2026-07-25 22:24:40,604 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00638 mean(Δlogp)=0.0319 n=4852 | π_ref更新17回
+2026-07-25 22:25:04,530 [INFO] soft_ppo: [反復89] step1005921 | ターン12.9 vs相手勝率0.72 | pg-0.0124 vf0.0795 ent1.036 KL0.0162 klBC0.5248 β0.0100
+2026-07-25 22:25:41,244 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00787 mean(Δlogp)=0.0394 n=4486 | π_ref更新17回
+2026-07-25 22:25:41,251 [INFO] nashpg: [NashPG] π_ref更新 #18 (step=1010407)
+2026-07-25 22:25:56,800 [INFO] soft_ppo: [反復90] step1010407 | ターン12.1 vs相手勝率0.41 | pg-0.0147 vf0.0602 ent1.030 KL0.0198 klBC0.5187 β0.0100
+2026-07-25 22:26:55,002 [INFO] soft_ppo: [評価] step1010407 平均勝率0.581 μ796 | mega:0.72 iono:0.42 drag:0.30 mega:0.88
+2026-07-25 22:27:33,569 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00371 mean(Δlogp)=0.0185 n=4832 | π_ref更新18回
+2026-07-25 22:27:50,098 [INFO] soft_ppo: [反復91] step1015239 | ターン12.8 vs相手勝率0.60 | pg-0.0160 vf0.0634 ent1.046 KL0.0183 klBC0.5287 β0.0100
+2026-07-25 22:28:29,252 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00486 mean(Δlogp)=0.0243 n=4874 | π_ref更新18回
+2026-07-25 22:28:45,865 [INFO] soft_ppo: [反復92] step1020113 | ターン13.0 vs相手勝率0.52 | pg-0.0178 vf0.0551 ent1.045 KL0.0267 klBC0.5510 β0.0100
+2026-07-25 22:29:17,712 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00521 mean(Δlogp)=0.0260 n=3904 | π_ref更新18回
+2026-07-25 22:29:31,298 [INFO] soft_ppo: [反復93] step1024017 | ターン11.6 vs相手勝率0.55 | pg-0.0182 vf0.0719 ent1.005 KL0.0171 klBC0.5105 β0.0100
+2026-07-25 22:30:01,794 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00702 mean(Δlogp)=0.0351 n=3786 | π_ref更新18回
+2026-07-25 22:30:15,137 [INFO] soft_ppo: [反復94] step1027803 | ターン11.6 vs相手勝率0.48 | pg-0.0147 vf0.0735 ent1.040 KL0.0205 klBC0.5284 β0.0100
+2026-07-25 22:30:53,954 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00575 mean(Δlogp)=0.0288 n=4830 | π_ref更新18回
+2026-07-25 22:30:53,960 [INFO] nashpg: [NashPG] π_ref更新 #19 (step=1032633)
+2026-07-25 22:31:11,281 [INFO] soft_ppo: [反復95] step1032633 | ターン12.5 vs相手勝率0.60 | pg-0.0199 vf0.0677 ent1.039 KL0.0183 klBC0.5218 β0.0100
+2026-07-25 22:31:48,665 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00351 mean(Δlogp)=0.0176 n=4454 | π_ref更新19回
+2026-07-25 22:32:04,032 [INFO] soft_ppo: [反復96] step1037087 | ターン13.0 vs相手勝率0.54 | pg-0.0171 vf0.0717 ent1.048 KL0.0204 klBC0.5163 β0.0100
+2026-07-25 22:32:36,177 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00498 mean(Δlogp)=0.0249 n=3872 | π_ref更新19回
+2026-07-25 22:32:49,800 [INFO] soft_ppo: [反復97] step1040959 | ターン11.7 vs相手勝率0.57 | pg-0.0144 vf0.0673 ent1.007 KL0.0207 klBC0.5205 β0.0100
+2026-07-25 22:33:22,713 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00734 mean(Δlogp)=0.0367 n=3919 | π_ref更新19回
+2026-07-25 22:33:36,130 [INFO] soft_ppo: [反復98] step1044878 | ターン12.3 vs相手勝率0.42 | pg-0.0175 vf0.0736 ent1.032 KL0.0203 klBC0.5327 β0.0100
+2026-07-25 22:34:13,799 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00757 mean(Δlogp)=0.0378 n=4730 | π_ref更新19回
+2026-07-25 22:34:29,687 [INFO] soft_ppo: [反復99] step1049608 | ターン13.0 vs相手勝率0.32 | pg-0.0155 vf0.0659 ent1.045 KL0.0252 klBC0.5327 β0.0100
+2026-07-25 22:35:01,919 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00667 mean(Δlogp)=0.0334 n=4024 | π_ref更新19回
+2026-07-25 22:35:01,926 [INFO] nashpg: [NashPG] π_ref更新 #20 (step=1053632)
+2026-07-25 22:35:15,936 [INFO] soft_ppo: [反復100] step1053632 | ターン11.5 vs相手勝率0.54 | pg-0.0154 vf0.0623 ent1.041 KL0.0216 klBC0.5249 β0.0100
+2026-07-25 22:36:10,316 [INFO] soft_ppo: [評価] step1053632 平均勝率0.600 μ798 | mega:0.68 iono:0.55 drag:0.30 mega:0.88
+2026-07-25 22:36:42,474 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00249 mean(Δlogp)=0.0125 n=3986 | π_ref更新20回
+2026-07-25 22:36:56,013 [INFO] soft_ppo: [反復101] step1057618 | ターン11.6 vs相手勝率0.59 | pg-0.0148 vf0.0715 ent1.023 KL0.0208 klBC0.5219 β0.0100
+2026-07-25 22:37:30,491 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00630 mean(Δlogp)=0.0315 n=4320 | π_ref更新20回
+2026-07-25 22:37:45,638 [INFO] soft_ppo: [反復102] step1061938 | ターン12.2 vs相手勝率0.60 | pg-0.0189 vf0.0561 ent1.031 KL0.0207 klBC0.5496 β0.0100
+2026-07-25 22:38:18,253 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00579 mean(Δlogp)=0.0289 n=4189 | π_ref更新20回
+2026-07-25 22:38:32,737 [INFO] soft_ppo: [反復103] step1066127 | ターン12.8 vs相手勝率0.48 | pg-0.0128 vf0.0647 ent1.016 KL0.0217 klBC0.5412 β0.0100
+2026-07-25 22:39:08,984 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00434 mean(Δlogp)=0.0217 n=4516 | π_ref更新20回
+2026-07-25 22:39:24,209 [INFO] soft_ppo: [反復104] step1070643 | ターン12.8 vs相手勝率0.36 | pg-0.0150 vf0.0575 ent1.019 KL0.0251 klBC0.5346 β0.0100
+2026-07-25 22:40:00,634 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00682 mean(Δlogp)=0.0341 n=4639 | π_ref更新20回
+2026-07-25 22:40:00,641 [INFO] nashpg: [NashPG] π_ref更新 #21 (step=1075282)
+2026-07-25 22:40:16,822 [INFO] soft_ppo: [反復105] step1075282 | ターン12.6 vs相手勝率0.37 | pg-0.0086 vf0.0597 ent1.049 KL0.0194 klBC0.5441 β0.0100
+2026-07-25 22:40:47,779 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00314 mean(Δlogp)=0.0157 n=4017 | π_ref更新21回
+2026-07-25 22:41:01,140 [INFO] soft_ppo: [反復106] step1079299 | ターン11.9 vs相手勝率0.33 | pg-0.0155 vf0.0608 ent1.002 KL0.0224 klBC0.5289 β0.0100
+2026-07-25 22:41:36,214 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00525 mean(Δlogp)=0.0263 n=4449 | π_ref更新21回
+2026-07-25 22:41:51,714 [INFO] soft_ppo: [反復107] step1083748 | ターン12.5 vs相手勝率0.69 | pg-0.0136 vf0.0774 ent1.044 KL0.0194 klBC0.5335 β0.0100
+2026-07-25 22:42:25,141 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00508 mean(Δlogp)=0.0254 n=4152 | π_ref更新21回
+2026-07-25 22:42:39,326 [INFO] soft_ppo: [反復108] step1087900 | ターン12.1 vs相手勝率0.73 | pg-0.0329 vf0.0504 ent1.019 KL0.0168 klBC0.5540 β0.0100
+2026-07-25 22:43:15,769 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00715 mean(Δlogp)=0.0358 n=4422 | π_ref更新21回
+2026-07-25 22:43:30,749 [INFO] soft_ppo: [反復109] step1092322 | ターン12.3 vs相手勝率0.60 | pg-0.0168 vf0.0710 ent1.038 KL0.0210 klBC0.5603 β0.0100
+2026-07-25 22:44:06,892 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00760 mean(Δlogp)=0.0380 n=4510 | π_ref更新21回
+2026-07-25 22:44:06,901 [INFO] nashpg: [NashPG] π_ref更新 #22 (step=1096832)
+2026-07-25 22:44:22,435 [INFO] soft_ppo: [反復110] step1096832 | ターン12.8 vs相手勝率0.58 | pg-0.0134 vf0.0725 ent1.031 KL0.0225 klBC0.5441 β0.0100
+2026-07-25 22:45:17,540 [INFO] soft_ppo: [評価] step1096832 平均勝率0.644 μ800 | mega:0.65 iono:0.65 drag:0.33 mega:0.95
+2026-07-25 22:45:51,075 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00360 mean(Δlogp)=0.0180 n=4099 | π_ref更新22回
+2026-07-25 22:46:04,818 [INFO] soft_ppo: [反復111] step1100931 | ターン12.0 vs相手勝率0.47 | pg-0.0395 vf0.0651 ent1.051 KL0.0173 klBC0.5048 β0.0100
+2026-07-25 22:46:36,110 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00410 mean(Δlogp)=0.0205 n=3925 | π_ref更新22回
+2026-07-25 22:46:49,942 [INFO] soft_ppo: [反復112] step1104856 | ターン12.0 vs相手勝率0.45 | pg-0.0145 vf0.0576 ent1.008 KL0.0152 klBC0.5315 β0.0100
+2026-07-25 22:47:22,520 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00735 mean(Δlogp)=0.0367 n=4022 | π_ref更新22回
+2026-07-25 22:47:36,461 [INFO] soft_ppo: [反復113] step1108878 | ターン11.2 vs相手勝率0.39 | pg-0.0163 vf0.0806 ent1.064 KL0.0213 klBC0.5366 β0.0100
+2026-07-25 22:48:13,492 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00742 mean(Δlogp)=0.0371 n=4452 | π_ref更新22回
+2026-07-25 22:48:28,800 [INFO] soft_ppo: [反復114] step1113330 | ターン12.7 vs相手勝率0.66 | pg-0.0152 vf0.0709 ent1.051 KL0.0236 klBC0.5277 β0.0100
+2026-07-25 22:49:04,073 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00746 mean(Δlogp)=0.0373 n=4426 | π_ref更新22回
+2026-07-25 22:49:04,080 [INFO] nashpg: [NashPG] π_ref更新 #23 (step=1117756)
+2026-07-25 22:49:19,183 [INFO] soft_ppo: [反復115] step1117756 | ターン13.1 vs相手勝率0.41 | pg-0.0177 vf0.0548 ent1.068 KL0.0212 klBC0.5326 β0.0100
+2026-07-25 22:49:54,624 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00292 mean(Δlogp)=0.0146 n=4405 | π_ref更新23回
+2026-07-25 22:50:09,414 [INFO] soft_ppo: [反復116] step1122161 | ターン12.8 vs相手勝率0.50 | pg-0.0144 vf0.0488 ent1.040 KL0.0233 klBC0.5555 β0.0100
+2026-07-25 22:50:44,817 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00612 mean(Δlogp)=0.0306 n=4457 | π_ref更新23回
+2026-07-25 22:51:00,265 [INFO] soft_ppo: [反復117] step1126618 | ターン12.1 vs相手勝率0.44 | pg-0.0141 vf0.0765 ent1.039 KL0.0195 klBC0.5212 β0.0100
+2026-07-25 22:51:35,726 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00458 mean(Δlogp)=0.0229 n=4307 | π_ref更新23回
+2026-07-25 22:51:50,348 [INFO] soft_ppo: [反復118] step1130925 | ターン11.9 vs相手勝率0.54 | pg-0.0207 vf0.0629 ent1.038 KL0.0177 klBC0.5397 β0.0100
+2026-07-25 22:52:27,283 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00514 mean(Δlogp)=0.0257 n=4491 | π_ref更新23回
+2026-07-25 22:52:43,131 [INFO] soft_ppo: [反復119] step1135416 | ターン12.8 vs相手勝率0.47 | pg-0.0169 vf0.0618 ent1.042 KL0.0177 klBC0.5740 β0.0100
+2026-07-25 22:53:25,141 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00744 mean(Δlogp)=0.0372 n=5130 | π_ref更新23回
+2026-07-25 22:53:25,148 [INFO] nashpg: [NashPG] π_ref更新 #24 (step=1140546)
+2026-07-25 22:53:42,964 [INFO] soft_ppo: [反復120] step1140546 | ターン13.4 vs相手勝率0.52 | pg-0.0150 vf0.0712 ent1.080 KL0.0174 klBC0.5430 β0.0100
+2026-07-25 22:54:38,457 [INFO] soft_ppo: [評価] step1140546 平均勝率0.619 μ801 | mega:0.62 iono:0.50 drag:0.45 mega:0.90
+2026-07-25 22:55:16,684 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00453 mean(Δlogp)=0.0227 n=4861 | π_ref更新24回
+2026-07-25 22:55:33,801 [INFO] soft_ppo: [反復121] step1145407 | ターン12.4 vs相手勝率0.46 | pg-0.0182 vf0.0589 ent1.043 KL0.0228 klBC0.5420 β0.0100
+2026-07-25 22:56:10,827 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00627 mean(Δlogp)=0.0313 n=4577 | π_ref更新24回
+2026-07-25 22:56:26,728 [INFO] soft_ppo: [反復122] step1149984 | ターン12.6 vs相手勝率0.37 | pg-0.0125 vf0.0746 ent1.048 KL0.0205 klBC0.5432 β0.0100
+2026-07-25 22:57:02,319 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00693 mean(Δlogp)=0.0346 n=4304 | π_ref更新24回
+2026-07-25 22:57:17,662 [INFO] soft_ppo: [反復123] step1154288 | ターン12.6 vs相手勝率0.44 | pg-0.0178 vf0.0676 ent1.028 KL0.0229 klBC0.5526 β0.0100
+2026-07-25 22:57:56,731 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00609 mean(Δlogp)=0.0304 n=4701 | π_ref更新24回
+2026-07-25 22:58:13,501 [INFO] soft_ppo: [反復124] step1158989 | ターン12.2 vs相手勝率0.64 | pg-0.0213 vf0.0717 ent1.024 KL0.0204 klBC0.5564 β0.0100
+2026-07-25 22:58:50,549 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00762 mean(Δlogp)=0.0381 n=4613 | π_ref更新24回
+2026-07-25 22:58:50,556 [INFO] nashpg: [NashPG] π_ref更新 #25 (step=1163602)
+2026-07-25 22:59:06,732 [INFO] soft_ppo: [反復125] step1163602 | ターン13.0 vs相手勝率0.50 | pg0.0065 vf0.0913 ent1.045 KL0.0237 klBC0.5685 β0.0100
+2026-07-25 22:59:41,991 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00549 mean(Δlogp)=0.0274 n=4386 | π_ref更新25回
+2026-07-25 22:59:57,278 [INFO] soft_ppo: [反復126] step1167988 | ターン12.2 vs相手勝率0.52 | pg-0.0130 vf0.0729 ent1.017 KL0.0265 klBC0.5653 β0.0100
+2026-07-25 23:00:32,935 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00547 mean(Δlogp)=0.0274 n=4351 | π_ref更新25回
+2026-07-25 23:00:48,134 [INFO] soft_ppo: [反復127] step1172339 | ターン12.1 vs相手勝率0.52 | pg-0.0159 vf0.0612 ent1.020 KL0.0248 klBC0.5754 β0.0100
+2026-07-25 23:01:24,107 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00656 mean(Δlogp)=0.0328 n=4401 | π_ref更新25回
+2026-07-25 23:01:39,318 [INFO] soft_ppo: [反復128] step1176740 | ターン12.6 vs相手勝率0.48 | pg-0.0121 vf0.0651 ent0.990 KL0.0210 klBC0.5607 β0.0100
+2026-07-25 23:02:13,576 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00644 mean(Δlogp)=0.0322 n=4065 | π_ref更新25回
+2026-07-25 23:02:27,615 [INFO] soft_ppo: [反復129] step1180805 | ターン12.0 vs相手勝率0.44 | pg-0.0154 vf0.0598 ent1.003 KL0.0189 klBC0.5805 β0.0100
+2026-07-25 23:03:01,733 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00715 mean(Δlogp)=0.0357 n=4095 | π_ref更新25回
+2026-07-25 23:03:01,741 [INFO] nashpg: [NashPG] π_ref更新 #26 (step=1184900)
+2026-07-25 23:03:16,101 [INFO] soft_ppo: [反復130] step1184900 | ターン12.2 vs相手勝率0.55 | pg-0.0145 vf0.0611 ent0.990 KL0.0156 klBC0.5534 β0.0100
+2026-07-25 23:04:14,070 [INFO] soft_ppo: [評価] step1184900 平均勝率0.650 μ802 | mega:0.70 iono:0.65 drag:0.30 mega:0.95
+2026-07-25 23:04:48,599 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00233 mean(Δlogp)=0.0116 n=4194 | π_ref更新26回
+2026-07-25 23:05:03,442 [INFO] soft_ppo: [反復131] step1189094 | ターン11.9 vs相手勝率0.52 | pg-0.0222 vf0.0515 ent1.006 KL0.0198 klBC0.5425 β0.0100
+2026-07-25 23:05:41,058 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00529 mean(Δlogp)=0.0265 n=4708 | π_ref更新26回
+2026-07-25 23:05:57,555 [INFO] soft_ppo: [反復132] step1193802 | ターン13.5 vs相手勝率0.46 | pg-0.0124 vf0.0695 ent0.973 KL0.0180 klBC0.5579 β0.0100
+2026-07-25 23:06:41,278 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00649 mean(Δlogp)=0.0325 n=4719 | π_ref更新26回
+2026-07-25 23:07:03,894 [INFO] soft_ppo: [反復133] step1198521 | ターン13.1 vs相手勝率0.57 | pg-0.0111 vf0.0719 ent0.974 KL0.0324 klBC0.5683 β0.0100
+2026-07-25 23:07:57,977 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00608 mean(Δlogp)=0.0304 n=4560 | π_ref更新26回
+2026-07-25 23:08:22,050 [INFO] soft_ppo: [反復134] step1203081 | ターン12.5 vs相手勝率0.61 | pg-0.0167 vf0.0732 ent0.987 KL0.0246 klBC0.5849 β0.0100
+2026-07-25 23:09:06,183 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00751 mean(Δlogp)=0.0376 n=4620 | π_ref更新26回
+2026-07-25 23:09:06,191 [INFO] nashpg: [NashPG] π_ref更新 #27 (step=1207701)
+2026-07-25 23:09:27,333 [INFO] soft_ppo: [反復135] step1207701 | ターン12.6 vs相手勝率0.43 | pg-0.0285 vf0.0903 ent0.974 KL0.0288 klBC0.5764 β0.0100
+2026-07-25 23:10:09,874 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00532 mean(Δlogp)=0.0266 n=4695 | π_ref更新27回
+2026-07-25 23:10:28,443 [INFO] soft_ppo: [反復136] step1212396 | ターン12.4 vs相手勝率0.62 | pg-0.0218 vf0.0662 ent0.979 KL0.0196 klBC0.5734 β0.0100
+2026-07-25 23:11:01,822 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00414 mean(Δlogp)=0.0207 n=4408 | π_ref更新27回
+2026-07-25 23:11:14,956 [INFO] soft_ppo: [反復137] step1216804 | ターン12.5 vs相手勝率0.53 | pg-0.0143 vf0.0661 ent0.979 KL0.0195 klBC0.5829 β0.0100
+2026-07-25 23:11:46,285 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00681 mean(Δlogp)=0.0340 n=4638 | π_ref更新27回
+2026-07-25 23:12:00,309 [INFO] soft_ppo: [反復138] step1221442 | ターン12.7 vs相手勝率0.50 | pg-0.0112 vf0.0695 ent0.973 KL0.0236 klBC0.5861 β0.0100
+2026-07-25 23:12:30,274 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00553 mean(Δlogp)=0.0277 n=4408 | π_ref更新27回
+2026-07-25 23:12:43,540 [INFO] soft_ppo: [反復139] step1225850 | ターン12.8 vs相手勝率0.66 | pg-0.0113 vf0.0685 ent0.973 KL0.0203 klBC0.5867 β0.0100
+2026-07-25 23:13:09,707 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00509 mean(Δlogp)=0.0254 n=3929 | π_ref更新27回
+2026-07-25 23:13:09,713 [INFO] nashpg: [NashPG] π_ref更新 #28 (step=1229779)
+2026-07-25 23:13:21,540 [INFO] soft_ppo: [反復140] step1229779 | ターン11.3 vs相手勝率0.59 | pg-0.0176 vf0.0811 ent0.952 KL0.0229 klBC0.5476 β0.0100
+2026-07-25 23:14:06,624 [INFO] soft_ppo: [評価] step1229779 平均勝率0.588 μ803 | mega:0.70 iono:0.53 drag:0.28 mega:0.85
+2026-07-25 23:14:36,069 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00403 mean(Δlogp)=0.0202 n=4373 | π_ref更新28回
+2026-07-25 23:14:49,507 [INFO] soft_ppo: [反復141] step1234152 | ターン12.8 vs相手勝率0.53 | pg-0.0138 vf0.0765 ent0.974 KL0.0219 klBC0.5654 β0.0100
+2026-07-25 23:15:22,217 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00475 mean(Δlogp)=0.0237 n=4880 | π_ref更新28回
+2026-07-25 23:15:37,364 [INFO] soft_ppo: [反復142] step1239032 | ターン12.4 vs相手勝率0.54 | pg-0.0143 vf0.0649 ent0.987 KL0.0151 klBC0.5589 β0.0100
+2026-07-25 23:16:03,719 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00525 mean(Δlogp)=0.0263 n=3838 | π_ref更新28回
+2026-07-25 23:16:15,516 [INFO] soft_ppo: [反復143] step1242870 | ターン12.6 vs相手勝率0.47 | pg-0.0176 vf0.0626 ent0.978 KL0.0224 klBC0.5487 β0.0100
+2026-07-25 23:16:45,951 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00949 mean(Δlogp)=0.0475 n=4527 | π_ref更新28回
+2026-07-25 23:16:59,557 [INFO] soft_ppo: [反復144] step1247397 | ターン11.9 vs相手勝率0.54 | pg-0.0165 vf0.0925 ent0.986 KL0.0241 klBC0.5520 β0.0100
+2026-07-25 23:17:25,329 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00659 mean(Δlogp)=0.0330 n=3846 | π_ref更新28回
+2026-07-25 23:17:25,335 [INFO] nashpg: [NashPG] π_ref更新 #29 (step=1251243)
+2026-07-25 23:17:37,185 [INFO] soft_ppo: [反復145] step1251243 | ターン11.3 vs相手勝率0.47 | pg-0.0160 vf0.0716 ent0.984 KL0.0254 klBC0.5495 β0.0100
+2026-07-25 23:18:10,823 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00200 mean(Δlogp)=0.0100 n=5023 | π_ref更新29回
+2026-07-25 23:18:26,100 [INFO] soft_ppo: [反復146] step1256266 | ターン13.0 vs相手勝率0.46 | pg-0.0163 vf0.0590 ent1.020 KL0.0157 klBC0.5384 β0.0100
+2026-07-25 23:19:00,238 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00544 mean(Δlogp)=0.0272 n=5075 | π_ref更新29回
+2026-07-25 23:19:15,496 [INFO] soft_ppo: [反復147] step1261341 | ターン13.6 vs相手勝率0.56 | pg-0.0148 vf0.0636 ent0.991 KL0.0180 klBC0.5617 β0.0100
+2026-07-25 23:19:44,341 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00556 mean(Δlogp)=0.0278 n=4318 | π_ref更新29回
+2026-07-25 23:19:57,063 [INFO] soft_ppo: [反復148] step1265659 | ターン11.8 vs相手勝率0.60 | pg-0.0174 vf0.0597 ent0.990 KL0.0235 klBC0.5422 β0.0100
+2026-07-25 23:20:31,093 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00615 mean(Δlogp)=0.0308 n=5046 | π_ref更新29回
+2026-07-25 23:20:45,507 [INFO] soft_ppo: [反復149] step1270705 | ターン12.7 vs相手勝率0.54 | pg-0.0117 vf0.0746 ent1.017 KL0.0237 klBC0.5650 β0.0100
+2026-07-25 23:21:23,711 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00529 mean(Δlogp)=0.0265 n=5533 | π_ref更新29回
+2026-07-25 23:21:23,717 [INFO] nashpg: [NashPG] π_ref更新 #30 (step=1276238)
+2026-07-25 23:21:40,730 [INFO] soft_ppo: [反復150] step1276238 | ターン13.6 vs相手勝率0.64 | pg-0.0175 vf0.0841 ent0.979 KL0.0189 klBC0.5842 β0.0100
+2026-07-25 23:22:30,662 [INFO] soft_ppo: [評価] step1276238 平均勝率0.631 μ804 | mega:0.78 iono:0.55 drag:0.28 mega:0.93
+2026-07-25 23:23:04,309 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00334 mean(Δlogp)=0.0167 n=4850 | π_ref更新30回
+2026-07-25 23:23:18,458 [INFO] soft_ppo: [反復151] step1281088 | ターン12.6 vs相手勝率0.62 | pg-0.0188 vf0.0627 ent0.976 KL0.0194 klBC0.5452 β0.0100
+2026-07-25 23:23:42,490 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00637 mean(Δlogp)=0.0318 n=3518 | π_ref更新30回
+2026-07-25 23:23:52,965 [INFO] soft_ppo: [反復152] step1284606 | ターン11.0 vs相手勝率0.47 | pg-0.0155 vf0.0691 ent0.989 KL0.0216 klBC0.5457 β0.0100
+2026-07-25 23:24:26,074 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00578 mean(Δlogp)=0.0289 n=4884 | π_ref更新30回
+2026-07-25 23:24:41,268 [INFO] soft_ppo: [反復153] step1289490 | ターン12.6 vs相手勝率0.62 | pg-0.0153 vf0.0708 ent0.972 KL0.0230 klBC0.5754 β0.0100
+2026-07-25 23:25:13,205 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00455 mean(Δlogp)=0.0228 n=4674 | π_ref更新30回
+2026-07-25 23:25:27,368 [INFO] soft_ppo: [反復154] step1294164 | ターン12.1 vs相手勝率0.56 | pg-0.0180 vf0.0675 ent0.952 KL0.0167 klBC0.5523 β0.0100
+2026-07-25 23:25:53,299 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00644 mean(Δlogp)=0.0322 n=3829 | π_ref更新30回
+2026-07-25 23:25:53,305 [INFO] nashpg: [NashPG] π_ref更新 #31 (step=1297993)
+2026-07-25 23:26:04,729 [INFO] soft_ppo: [反復155] step1297993 | ターン11.5 vs相手勝率0.53 | pg-0.0186 vf0.0522 ent0.982 KL0.0217 klBC0.5427 β0.0100
+2026-07-25 23:26:37,467 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00348 mean(Δlogp)=0.0174 n=4920 | π_ref更新31回
+2026-07-25 23:26:51,865 [INFO] soft_ppo: [反復156] step1302913 | ターン12.3 vs相手勝率0.62 | pg-0.0154 vf0.0664 ent0.981 KL0.0175 klBC0.5448 β0.0100
+2026-07-25 23:27:18,407 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00496 mean(Δlogp)=0.0248 n=3908 | π_ref更新31回
+2026-07-25 23:27:29,799 [INFO] soft_ppo: [反復157] step1306821 | ターン12.4 vs相手勝率0.52 | pg-0.0126 vf0.0760 ent0.959 KL0.0200 klBC0.5800 β0.0100
+2026-07-25 23:27:56,470 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00588 mean(Δlogp)=0.0294 n=4041 | π_ref更新31回
+2026-07-25 23:28:08,251 [INFO] soft_ppo: [反復158] step1310862 | ターン11.0 vs相手勝率0.42 | pg-0.0148 vf0.0611 ent0.972 KL0.0183 klBC0.5388 β0.0100
+2026-07-25 23:28:37,548 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00584 mean(Δlogp)=0.0292 n=4349 | π_ref更新31回
+2026-07-25 23:28:50,655 [INFO] soft_ppo: [反復159] step1315211 | ターン12.7 vs相手勝率0.52 | pg-0.0167 vf0.0722 ent0.962 KL0.0214 klBC0.5230 β0.0100
+2026-07-25 23:29:21,042 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00426 mean(Δlogp)=0.0213 n=4551 | π_ref更新31回
+2026-07-25 23:29:21,048 [INFO] nashpg: [NashPG] π_ref更新 #32 (step=1319762)
+2026-07-25 23:29:34,455 [INFO] soft_ppo: [反復160] step1319762 | ターン12.2 vs相手勝率0.58 | pg-0.0159 vf0.0688 ent0.981 KL0.0156 klBC0.5677 β0.0100
+2026-07-25 23:30:23,669 [INFO] soft_ppo: [評価] step1319762 平均勝率0.688 μ805 | mega:0.62 iono:0.65 drag:0.55 mega:0.93
+2026-07-25 23:30:23,690 [INFO] soft_ppo:   best更新 → soft_ppo_best.pt (0.688)
+2026-07-25 23:30:50,793 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00361 mean(Δlogp)=0.0181 n=3984 | π_ref更新32回
+2026-07-25 23:31:03,127 [INFO] soft_ppo: [反復161] step1323746 | ターン11.6 vs相手勝率0.56 | pg-0.0148 vf0.0560 ent0.968 KL0.0143 klBC0.5737 β0.0100
+2026-07-25 23:31:32,920 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00415 mean(Δlogp)=0.0207 n=4388 | π_ref更新32回
+2026-07-25 23:31:46,209 [INFO] soft_ppo: [反復162] step1328134 | ターン12.2 vs相手勝率0.48 | pg-0.0128 vf0.0617 ent0.982 KL0.0166 klBC0.5394 β0.0100
+2026-07-25 23:32:11,352 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00414 mean(Δlogp)=0.0207 n=3762 | π_ref更新32回
+2026-07-25 23:32:22,538 [INFO] soft_ppo: [反復163] step1331896 | ターン10.9 vs相手勝率0.56 | pg-0.0173 vf0.0700 ent0.958 KL0.0187 klBC0.5468 β0.0100
+2026-07-25 23:32:51,884 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00703 mean(Δlogp)=0.0352 n=4341 | π_ref更新32回
+2026-07-25 23:33:05,313 [INFO] soft_ppo: [反復164] step1336237 | ターン11.7 vs相手勝率0.53 | pg-0.0171 vf0.0821 ent1.011 KL0.0178 klBC0.5836 β0.0100
+2026-07-25 23:33:38,305 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00635 mean(Δlogp)=0.0317 n=4927 | π_ref更新32回
+2026-07-25 23:33:38,311 [INFO] nashpg: [NashPG] π_ref更新 #33 (step=1341164)
+2026-07-25 23:33:52,386 [INFO] soft_ppo: [反復165] step1341164 | ターン13.1 vs相手勝率0.58 | pg-0.0140 vf0.0812 ent0.965 KL0.0205 klBC0.5670 β0.0100
+2026-07-25 23:34:18,489 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00276 mean(Δlogp)=0.0138 n=3858 | π_ref更新33回
+2026-07-25 23:34:30,181 [INFO] soft_ppo: [反復166] step1345022 | ターン11.3 vs相手勝率0.52 | pg-0.0139 vf0.0750 ent0.974 KL0.0216 klBC0.5562 β0.0100
+2026-07-25 23:34:57,739 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00467 mean(Δlogp)=0.0233 n=4117 | π_ref更新33回
+2026-07-25 23:35:10,552 [INFO] soft_ppo: [反復167] step1349139 | ターン11.6 vs相手勝率0.59 | pg-0.0166 vf0.0576 ent0.991 KL0.0181 klBC0.4997 β0.0100
+2026-07-25 23:35:41,901 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00556 mean(Δlogp)=0.0278 n=4638 | π_ref更新33回
+2026-07-25 23:35:56,121 [INFO] soft_ppo: [反復168] step1353777 | ターン12.6 vs相手勝率0.50 | pg-0.0221 vf0.0715 ent0.999 KL0.0180 klBC0.5440 β0.0100
+2026-07-25 23:36:26,567 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00518 mean(Δlogp)=0.0259 n=4552 | π_ref更新33回
+2026-07-25 23:36:40,579 [INFO] soft_ppo: [反復169] step1358329 | ターン12.2 vs相手勝率0.70 | pg-0.0117 vf0.0736 ent0.960 KL0.0198 klBC0.5737 β0.0100
+2026-07-25 23:37:13,397 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00645 mean(Δlogp)=0.0322 n=4933 | π_ref更新33回
+2026-07-25 23:37:13,403 [INFO] nashpg: [NashPG] π_ref更新 #34 (step=1363262)
+2026-07-25 23:37:28,712 [INFO] soft_ppo: [反復170] step1363262 | ターン12.6 vs相手勝率0.74 | pg-0.0168 vf0.0753 ent0.957 KL0.0202 klBC0.5961 β0.0100
+2026-07-25 23:38:17,241 [INFO] soft_ppo: [評価] step1363262 平均勝率0.644 μ806 | mega:0.72 iono:0.65 drag:0.28 mega:0.93
+2026-07-25 23:38:49,293 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00423 mean(Δlogp)=0.0211 n=4716 | π_ref更新34回
+2026-07-25 23:39:03,730 [INFO] soft_ppo: [反復171] step1367978 | ターン13.2 vs相手勝率0.46 | pg-0.0094 vf0.0631 ent0.982 KL0.0229 klBC0.5951 β0.0100
+2026-07-25 23:39:38,735 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00573 mean(Δlogp)=0.0286 n=5214 | π_ref更新34回
+2026-07-25 23:39:54,557 [INFO] soft_ppo: [反復172] step1373192 | ターン13.5 vs相手勝率0.58 | pg-0.0131 vf0.0556 ent0.967 KL0.0237 klBC0.5893 β0.0100
+2026-07-25 23:40:29,187 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00790 mean(Δlogp)=0.0395 n=5125 | π_ref更新34回
+2026-07-25 23:40:45,373 [INFO] soft_ppo: [反復173] step1378317 | ターン13.4 vs相手勝率0.39 | pg-0.0413 vf0.0751 ent0.995 KL0.0154 klBC0.5665 β0.0100
+2026-07-25 23:41:19,564 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00750 mean(Δlogp)=0.0375 n=5061 | π_ref更新34回
+2026-07-25 23:41:19,570 [INFO] nashpg: [NashPG] π_ref更新 #35 (step=1383378)
+2026-07-25 23:41:34,961 [INFO] soft_ppo: [反復174] step1383378 | ターン13.2 vs相手勝率0.70 | pg-0.0139 vf0.0672 ent0.965 KL0.0216 klBC0.5597 β0.0100
+2026-07-25 23:42:04,682 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00341 mean(Δlogp)=0.0171 n=4358 | π_ref更新35回
+2026-07-25 23:42:17,116 [INFO] soft_ppo: [反復175] step1387736 | ターン12.4 vs相手勝率0.72 | pg-0.0163 vf0.0705 ent0.975 KL0.0230 klBC0.5770 β0.0100
+2026-07-25 23:42:47,584 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00539 mean(Δlogp)=0.0269 n=4590 | π_ref更新35回
+2026-07-25 23:43:01,773 [INFO] soft_ppo: [反復176] step1392326 | ターン12.9 vs相手勝率0.66 | pg-0.0134 vf0.0676 ent0.947 KL0.0215 klBC0.5570 β0.0100
+2026-07-25 23:43:30,485 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00582 mean(Δlogp)=0.0291 n=4264 | π_ref更新35回
+2026-07-25 23:43:43,648 [INFO] soft_ppo: [反復177] step1396590 | ターン12.5 vs相手勝率0.57 | pg-0.0175 vf0.0625 ent0.957 KL0.0213 klBC0.5860 β0.0100
+2026-07-25 23:44:15,515 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00856 mean(Δlogp)=0.0428 n=4729 | π_ref更新35回
+2026-07-25 23:44:29,961 [INFO] soft_ppo: [反復178] step1401319 | ターン13.5 vs相手勝率0.36 | pg-0.0240 vf0.0665 ent0.957 KL0.0222 klBC0.5842 β0.0100
+2026-07-25 23:44:57,890 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00698 mean(Δlogp)=0.0349 n=4162 | π_ref更新35回
+2026-07-25 23:44:57,896 [INFO] nashpg: [NashPG] π_ref更新 #36 (step=1405481)
+2026-07-25 23:45:10,765 [INFO] soft_ppo: [反復179] step1405481 | ターン11.9 vs相手勝率0.72 | pg-0.0119 vf0.0767 ent0.936 KL0.0160 klBC0.5520 β0.0100
+2026-07-25 23:45:41,110 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00276 mean(Δlogp)=0.0138 n=4506 | π_ref更新36回
+2026-07-25 23:45:55,025 [INFO] soft_ppo: [反復180] step1409987 | ターン11.8 vs相手勝率0.56 | pg-0.0114 vf0.0548 ent0.945 KL0.0195 klBC0.5710 β0.0100
+2026-07-25 23:46:44,100 [INFO] soft_ppo: [評価] step1409987 平均勝率0.656 μ807 | mega:0.78 iono:0.60 drag:0.38 mega:0.88
+2026-07-25 23:47:11,080 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00349 mean(Δlogp)=0.0175 n=3987 | π_ref更新36回
+2026-07-25 23:47:23,518 [INFO] soft_ppo: [反復181] step1413974 | ターン10.8 vs相手勝率0.62 | pg-0.0112 vf0.0656 ent0.960 KL0.0192 klBC0.5471 β0.0100
+2026-07-25 23:47:56,889 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00631 mean(Δlogp)=0.0316 n=4979 | π_ref更新36回
+2026-07-25 23:48:12,314 [INFO] soft_ppo: [反復182] step1418953 | ターン12.5 vs相手勝率0.62 | pg-0.0141 vf0.0809 ent0.985 KL0.0232 klBC0.5610 β0.0100
+2026-07-25 23:48:44,210 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00574 mean(Δlogp)=0.0287 n=4681 | π_ref更新36回
+2026-07-25 23:48:58,666 [INFO] soft_ppo: [反復183] step1423634 | ターン12.0 vs相手勝率0.62 | pg-0.0069 vf0.0588 ent0.949 KL0.0162 klBC0.5433 β0.0100
+2026-07-25 23:49:28,580 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00708 mean(Δlogp)=0.0354 n=4445 | π_ref更新36回
+2026-07-25 23:49:28,585 [INFO] nashpg: [NashPG] π_ref更新 #37 (step=1428079)
+2026-07-25 23:49:42,175 [INFO] soft_ppo: [反復184] step1428079 | ターン11.3 vs相手勝率0.56 | pg-0.0130 vf0.0746 ent0.997 KL0.0160 klBC0.5590 β0.0100
+2026-07-25 23:50:08,841 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00273 mean(Δlogp)=0.0137 n=3926 | π_ref更新37回
+2026-07-25 23:50:20,380 [INFO] soft_ppo: [反復185] step1432005 | ターン10.8 vs相手勝率0.46 | pg-0.0130 vf0.0633 ent0.971 KL0.0172 klBC0.5272 β0.0100
+2026-07-25 23:50:50,818 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00332 mean(Δlogp)=0.0166 n=4532 | π_ref更新37回
+2026-07-25 23:51:04,449 [INFO] soft_ppo: [反復186] step1436537 | ターン12.4 vs相手勝率0.79 | pg-0.0144 vf0.0621 ent0.987 KL0.0124 klBC0.5557 β0.0100
+2026-07-25 23:51:33,235 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00706 mean(Δlogp)=0.0353 n=4272 | π_ref更新37回
+2026-07-25 23:51:45,838 [INFO] soft_ppo: [反復187] step1440809 | ターン11.8 vs相手勝率0.59 | pg-0.0099 vf0.0768 ent0.984 KL0.0254 klBC0.5711 β0.0100
+2026-07-25 23:52:08,611 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00429 mean(Δlogp)=0.0214 n=3401 | π_ref更新37回
+2026-07-25 23:52:19,040 [INFO] soft_ppo: [反復188] step1444210 | ターン11.4 vs相手勝率0.47 | pg-0.0081 vf0.0561 ent0.947 KL0.0180 klBC0.5619 β0.0100
+2026-07-25 23:52:52,127 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00670 mean(Δlogp)=0.0335 n=5007 | π_ref更新37回
+2026-07-25 23:52:52,133 [INFO] nashpg: [NashPG] π_ref更新 #38 (step=1449217)
+2026-07-25 23:53:07,547 [INFO] soft_ppo: [反復189] step1449217 | ターン12.8 vs相手勝率0.64 | pg-0.0142 vf0.0755 ent0.963 KL0.0201 klBC0.5588 β0.0100
+2026-07-25 23:53:30,038 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00342 mean(Δlogp)=0.0171 n=3360 | π_ref更新38回
+2026-07-25 23:53:40,412 [INFO] soft_ppo: [反復190] step1452577 | ターン10.1 vs相手勝率0.61 | pg-0.0157 vf0.0680 ent0.928 KL0.0167 klBC0.5522 β0.0100
+2026-07-25 23:54:29,626 [INFO] soft_ppo: [評価] step1452577 平均勝率0.587 μ808 | mega:0.72 iono:0.57 drag:0.25 mega:0.80
+2026-07-25 23:54:57,135 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00457 mean(Δlogp)=0.0229 n=4123 | π_ref更新38回
+2026-07-25 23:55:10,013 [INFO] soft_ppo: [反復191] step1456700 | ターン11.6 vs相手勝率0.60 | pg-0.0211 vf0.0629 ent0.959 KL0.0249 klBC0.5497 β0.0100
+2026-07-25 23:55:40,624 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00450 mean(Δlogp)=0.0225 n=4519 | π_ref更新38回
+2026-07-25 23:55:53,946 [INFO] soft_ppo: [反復192] step1461219 | ターン12.7 vs相手勝率0.59 | pg-0.0136 vf0.0691 ent1.004 KL0.0157 klBC0.5480 β0.0100
+2026-07-25 23:56:24,787 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00628 mean(Δlogp)=0.0314 n=4570 | π_ref更新38回
+2026-07-25 23:56:38,203 [INFO] soft_ppo: [反復193] step1465789 | ターン12.4 vs相手勝率0.45 | pg-0.0151 vf0.0664 ent0.944 KL0.0162 klBC0.5713 β0.0100
+2026-07-25 23:57:08,608 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00684 mean(Δlogp)=0.0342 n=4483 | π_ref更新38回
+2026-07-25 23:57:08,614 [INFO] nashpg: [NashPG] π_ref更新 #39 (step=1470272)
+2026-07-25 23:57:22,053 [INFO] soft_ppo: [反復194] step1470272 | ターン12.6 vs相手勝率0.62 | pg-0.0151 vf0.0634 ent0.961 KL0.0179 klBC0.5492 β0.0100
+2026-07-25 23:57:54,363 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00377 mean(Δlogp)=0.0189 n=4717 | π_ref更新39回
+2026-07-25 23:58:08,912 [INFO] soft_ppo: [反復195] step1474989 | ターン12.9 vs相手勝率0.70 | pg-0.0162 vf0.0561 ent0.988 KL0.0192 klBC0.5622 β0.0100
+2026-07-25 23:58:36,719 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00400 mean(Δlogp)=0.0200 n=4158 | π_ref更新39回
+2026-07-25 23:58:49,260 [INFO] soft_ppo: [反復196] step1479147 | ターン11.1 vs相手勝率0.55 | pg-0.0173 vf0.0473 ent0.955 KL0.0174 klBC0.5463 β0.0100
+2026-07-25 23:59:17,682 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00481 mean(Δlogp)=0.0240 n=4184 | π_ref更新39回
+2026-07-25 23:59:30,436 [INFO] soft_ppo: [反復197] step1483331 | ターン12.1 vs相手勝率0.64 | pg-0.0199 vf0.0701 ent0.990 KL0.0146 klBC0.5740 β0.0100
+2026-07-26 00:00:02,420 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00566 mean(Δlogp)=0.0283 n=4740 | π_ref更新39回
+2026-07-26 00:00:16,950 [INFO] soft_ppo: [反復198] step1488071 | ターン12.1 vs相手勝率0.62 | pg-0.0169 vf0.0523 ent0.973 KL0.0165 klBC0.5589 β0.0100
+2026-07-26 00:00:52,645 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00556 mean(Δlogp)=0.0278 n=5407 | π_ref更新39回
+2026-07-26 00:00:52,651 [INFO] nashpg: [NashPG] π_ref更新 #40 (step=1493478)
+2026-07-26 00:01:09,373 [INFO] soft_ppo: [反復199] step1493478 | ターン12.6 vs相手勝率0.71 | pg-0.0143 vf0.0613 ent0.990 KL0.0212 klBC0.5624 β0.0100
+2026-07-26 00:01:38,325 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00452 mean(Δlogp)=0.0226 n=4286 | π_ref更新40回
+2026-07-26 00:01:51,453 [INFO] soft_ppo: [反復200] step1497764 | ターン11.9 vs相手勝率0.66 | pg-0.0155 vf0.0598 ent0.980 KL0.0204 klBC0.5674 β0.0100
+2026-07-26 00:02:41,919 [INFO] soft_ppo: [評価] step1497764 平均勝率0.631 μ808 | mega:0.78 iono:0.50 drag:0.55 mega:0.70
+2026-07-26 00:03:12,350 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00405 mean(Δlogp)=0.0203 n=4563 | π_ref更新40回
+2026-07-26 00:03:26,325 [INFO] soft_ppo: [反復201] step1502327 | ターン11.5 vs相手勝率0.52 | pg-0.0118 vf0.0710 ent0.978 KL0.0197 klBC0.5415 β0.0100
+2026-07-26 00:03:55,935 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00572 mean(Δlogp)=0.0286 n=4420 | π_ref更新40回
+2026-07-26 00:04:09,746 [INFO] soft_ppo: [反復202] step1506747 | ターン12.0 vs相手勝率0.59 | pg-0.0126 vf0.0672 ent0.957 KL0.0215 klBC0.5521 β0.0100
+2026-07-26 00:04:41,657 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00545 mean(Δlogp)=0.0272 n=4750 | π_ref更新40回
+2026-07-26 00:04:56,612 [INFO] soft_ppo: [反復203] step1511497 | ターン12.5 vs相手勝率0.66 | pg-0.0114 vf0.0748 ent0.948 KL0.0257 klBC0.5295 β0.0100
+2026-07-26 00:05:33,237 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00558 mean(Δlogp)=0.0279 n=5452 | π_ref更新40回
+2026-07-26 00:05:33,243 [INFO] nashpg: [NashPG] π_ref更新 #41 (step=1516949)
+2026-07-26 00:05:50,096 [INFO] soft_ppo: [反復204] step1516949 | ターン12.9 vs相手勝率0.48 | pg-0.0157 vf0.0665 ent0.987 KL0.0211 klBC0.5413 β0.0100
+2026-07-26 00:06:20,943 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00441 mean(Δlogp)=0.0220 n=4578 | π_ref更新41回
+2026-07-26 00:06:34,726 [INFO] soft_ppo: [反復205] step1521527 | ターン12.5 vs相手勝率0.67 | pg-0.0135 vf0.0698 ent0.999 KL0.0201 klBC0.5422 β0.0100
+2026-07-26 00:07:08,285 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00465 mean(Δlogp)=0.0233 n=5010 | π_ref更新41回
+2026-07-26 00:07:23,747 [INFO] soft_ppo: [反復206] step1526537 | ターン12.9 vs相手勝率0.71 | pg-0.0117 vf0.0518 ent0.940 KL0.0202 klBC0.5575 β0.0100
+2026-07-26 00:07:53,374 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00470 mean(Δlogp)=0.0235 n=4443 | π_ref更新41回
+2026-07-26 00:08:06,763 [INFO] soft_ppo: [反復207] step1530980 | ターン12.3 vs相手勝率0.62 | pg-0.0130 vf0.0519 ent0.967 KL0.0127 klBC0.5400 β0.0100
+2026-07-26 00:08:35,578 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00536 mean(Δlogp)=0.0268 n=4249 | π_ref更新41回
+2026-07-26 00:08:48,504 [INFO] soft_ppo: [反復208] step1535229 | ターン12.0 vs相手勝率0.62 | pg-0.0050 vf0.0624 ent0.969 KL0.0167 klBC0.5177 β0.0100
+2026-07-26 00:09:22,071 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00713 mean(Δlogp)=0.0357 n=4993 | π_ref更新41回
+2026-07-26 00:09:22,077 [INFO] nashpg: [NashPG] π_ref更新 #42 (step=1540222)
+2026-07-26 00:09:36,804 [INFO] soft_ppo: [反復209] step1540222 | ターン12.1 vs相手勝率0.58 | pg-0.0132 vf0.0688 ent0.983 KL0.0161 klBC0.5603 β0.0100
+2026-07-26 00:10:08,708 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00331 mean(Δlogp)=0.0166 n=4775 | π_ref更新42回
+2026-07-26 00:10:23,582 [INFO] soft_ppo: [反復210] step1544997 | ターン12.6 vs相手勝率0.60 | pg-0.0107 vf0.0614 ent1.008 KL0.0206 klBC0.5506 β0.0100
+2026-07-26 00:11:12,653 [INFO] soft_ppo: [評価] step1544997 平均勝率0.663 μ809 | mega:0.78 iono:0.57 drag:0.42 mega:0.88
+2026-07-26 00:11:40,603 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00386 mean(Δlogp)=0.0193 n=4131 | π_ref更新42回
+2026-07-26 00:11:53,030 [INFO] soft_ppo: [反復211] step1549128 | ターン11.6 vs相手勝率0.67 | pg-0.0077 vf0.0596 ent0.985 KL0.0169 klBC0.5271 β0.0100
+2026-07-26 00:12:26,621 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00584 mean(Δlogp)=0.0292 n=5041 | π_ref更新42回
+2026-07-26 00:12:41,737 [INFO] soft_ppo: [反復212] step1554169 | ターン12.7 vs相手勝率0.50 | pg-0.0135 vf0.0746 ent1.009 KL0.0184 klBC0.5506 β0.0100
+2026-07-26 00:13:17,927 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00366 mean(Δlogp)=0.0183 n=5395 | π_ref更新42回
+2026-07-26 00:13:34,449 [INFO] soft_ppo: [反復213] step1559564 | ターン13.0 vs相手勝率0.67 | pg-0.0136 vf0.0569 ent0.995 KL0.0137 klBC0.5407 β0.0100
+2026-07-26 00:14:04,277 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00640 mean(Δlogp)=0.0320 n=4465 | π_ref更新42回
+2026-07-26 00:14:04,283 [INFO] nashpg: [NashPG] π_ref更新 #43 (step=1564029)
+2026-07-26 00:14:18,067 [INFO] soft_ppo: [反復214] step1564029 | ターン11.9 vs相手勝率0.62 | pg-0.0142 vf0.0732 ent0.982 KL0.0155 klBC0.5288 β0.0100
+2026-07-26 00:14:49,389 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00290 mean(Δlogp)=0.0145 n=4617 | π_ref更新43回
+2026-07-26 00:15:03,377 [INFO] soft_ppo: [反復215] step1568646 | ターン12.1 vs相手勝率0.50 | pg-0.0197 vf0.0549 ent1.034 KL0.0167 klBC0.5678 β0.0100
+2026-07-26 00:15:35,592 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00404 mean(Δlogp)=0.0202 n=4809 | π_ref更新43回
+2026-07-26 00:15:49,958 [INFO] soft_ppo: [反復216] step1573455 | ターン12.0 vs相手勝率0.69 | pg-0.0134 vf0.0396 ent0.959 KL0.0199 klBC0.5560 β0.0100
+2026-07-26 00:16:19,436 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00454 mean(Δlogp)=0.0227 n=4385 | π_ref更新43回
+2026-07-26 00:16:32,428 [INFO] soft_ppo: [反復217] step1577840 | ターン11.8 vs相手勝率0.71 | pg-0.0148 vf0.0644 ent1.021 KL0.0170 klBC0.5320 β0.0100
+2026-07-26 00:17:04,413 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00372 mean(Δlogp)=0.0186 n=4827 | π_ref更新43回
+2026-07-26 00:17:18,749 [INFO] soft_ppo: [反復218] step1582667 | ターン11.8 vs相手勝率0.52 | pg-0.0171 vf0.0625 ent0.976 KL0.0153 klBC0.5333 β0.0100
+2026-07-26 00:17:54,386 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00559 mean(Δlogp)=0.0279 n=5347 | π_ref更新43回
+2026-07-26 00:17:54,392 [INFO] nashpg: [NashPG] π_ref更新 #44 (step=1588014)
+2026-07-26 00:18:10,727 [INFO] soft_ppo: [反復219] step1588014 | ターン12.8 vs相手勝率0.44 | pg-0.0119 vf0.0629 ent1.014 KL0.0155 klBC0.5582 β0.0100
+2026-07-26 00:18:48,633 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00231 mean(Δlogp)=0.0115 n=5634 | π_ref更新44回
+2026-07-26 00:19:05,410 [INFO] soft_ppo: [反復220] step1593648 | ターン13.1 vs相手勝率0.52 | pg-0.0068 vf0.0631 ent1.111 KL0.0153 klBC0.5806 β0.0100
+2026-07-26 00:19:57,518 [INFO] soft_ppo: [評価] step1593648 平均勝率0.606 μ810 | mega:0.75 iono:0.42 drag:0.47 mega:0.78
+2026-07-26 00:20:32,625 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00518 mean(Δlogp)=0.0259 n=5216 | π_ref更新44回
+2026-07-26 00:20:48,664 [INFO] soft_ppo: [反復221] step1598864 | ターン12.9 vs相手勝率0.52 | pg-0.0146 vf0.0712 ent1.023 KL0.0269 klBC0.5557 β0.0100
+2026-07-26 00:21:24,689 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00405 mean(Δlogp)=0.0202 n=5340 | π_ref更新44回
+2026-07-26 00:21:40,691 [INFO] soft_ppo: [反復222] step1604204 | ターン13.4 vs相手勝率0.57 | pg-0.0148 vf0.0607 ent1.028 KL0.0167 klBC0.5541 β0.0100
+2026-07-26 00:22:08,912 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00428 mean(Δlogp)=0.0214 n=4179 | π_ref更新44回
+2026-07-26 00:22:08,918 [INFO] nashpg: [NashPG] π_ref更新 #45 (step=1608383)
+2026-07-26 00:22:21,858 [INFO] soft_ppo: [反復223] step1608383 | ターン11.1 vs相手勝率0.41 | pg-0.0169 vf0.0721 ent1.005 KL0.0117 klBC0.5216 β0.0100
+2026-07-26 00:22:55,103 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00266 mean(Δlogp)=0.0133 n=5004 | π_ref更新45回
+2026-07-26 00:23:10,168 [INFO] soft_ppo: [反復224] step1613387 | ターン12.4 vs相手勝率0.62 | pg-0.0154 vf0.0421 ent1.010 KL0.0173 klBC0.5655 β0.0100
+2026-07-26 00:23:41,927 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00342 mean(Δlogp)=0.0171 n=4750 | π_ref更新45回
+2026-07-26 00:23:56,039 [INFO] soft_ppo: [反復225] step1618137 | ターン12.5 vs相手勝率0.47 | pg-0.0102 vf0.0654 ent1.024 KL0.0197 klBC0.5620 β0.0100
+2026-07-26 00:24:26,545 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00511 mean(Δlogp)=0.0256 n=4492 | π_ref更新45回
+2026-07-26 00:24:40,644 [INFO] soft_ppo: [反復226] step1622629 | ターン12.2 vs相手勝率0.53 | pg-0.0118 vf0.0695 ent1.005 KL0.0149 klBC0.5273 β0.0100
+2026-07-26 00:25:10,443 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00523 mean(Δlogp)=0.0262 n=4369 | π_ref更新45回
+2026-07-26 00:25:23,651 [INFO] soft_ppo: [反復227] step1626998 | ターン12.1 vs相手勝率0.50 | pg-0.0181 vf0.0594 ent1.029 KL0.0192 klBC0.5520 β0.0100
+2026-07-26 00:25:55,977 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00594 mean(Δlogp)=0.0297 n=4819 | π_ref更新45回
+2026-07-26 00:25:55,982 [INFO] nashpg: [NashPG] π_ref更新 #46 (step=1631817)
+2026-07-26 00:26:10,806 [INFO] soft_ppo: [反復228] step1631817 | ターン12.6 vs相手勝率0.52 | pg-0.0167 vf0.0610 ent0.994 KL0.0171 klBC0.5687 β0.0100
+2026-07-26 00:26:38,776 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00339 mean(Δlogp)=0.0169 n=4140 | π_ref更新46回
+2026-07-26 00:26:51,558 [INFO] soft_ppo: [反復229] step1635957 | ターン11.9 vs相手勝率0.59 | pg-0.0188 vf0.0670 ent1.000 KL0.0116 klBC0.5697 β0.0100
+2026-07-26 00:27:25,125 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00371 mean(Δlogp)=0.0185 n=5020 | π_ref更新46回
+2026-07-26 00:27:40,686 [INFO] soft_ppo: [反復230] step1640977 | ターン12.8 vs相手勝率0.79 | pg-0.0123 vf0.0516 ent1.029 KL0.0149 klBC0.5484 β0.0100
+2026-07-26 00:28:27,781 [INFO] soft_ppo: [評価] step1640977 平均勝率0.619 μ810 | mega:0.80 iono:0.50 drag:0.42 mega:0.75
+2026-07-26 00:29:00,152 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00467 mean(Δlogp)=0.0233 n=4952 | π_ref更新46回
+2026-07-26 00:29:15,404 [INFO] soft_ppo: [反復231] step1645929 | ターン12.1 vs相手勝率0.58 | pg-0.0148 vf0.0671 ent0.999 KL0.0174 klBC0.5108 β0.0100
+2026-07-26 00:29:50,758 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00546 mean(Δlogp)=0.0273 n=5277 | π_ref更新46回
+2026-07-26 00:30:07,247 [INFO] soft_ppo: [反復232] step1651206 | ターン12.7 vs相手勝率0.65 | pg-0.0132 vf0.0700 ent1.023 KL0.0166 klBC0.5257 β0.0100
+2026-07-26 00:30:36,841 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00578 mean(Δlogp)=0.0289 n=4417 | π_ref更新46回
+2026-07-26 00:30:36,847 [INFO] nashpg: [NashPG] π_ref更新 #47 (step=1655623)
+2026-07-26 00:30:50,550 [INFO] soft_ppo: [反復233] step1655623 | ターン11.0 vs相手勝率0.68 | pg-0.0158 vf0.0549 ent1.037 KL0.0123 klBC0.5207 β0.0100
+2026-07-26 00:31:19,625 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00184 mean(Δlogp)=0.0092 n=4309 | π_ref更新47回
+2026-07-26 00:31:32,393 [INFO] soft_ppo: [反復234] step1659932 | ターン11.9 vs相手勝率0.45 | pg-0.0173 vf0.0559 ent1.003 KL0.0158 klBC0.5151 β0.0100
+2026-07-26 00:32:01,425 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00509 mean(Δlogp)=0.0255 n=4274 | π_ref更新47回
+2026-07-26 00:32:14,449 [INFO] soft_ppo: [反復235] step1664206 | ターン11.9 vs相手勝率0.50 | pg-0.0120 vf0.0621 ent1.009 KL0.0175 klBC0.5164 β0.0100
+2026-07-26 00:32:45,951 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00500 mean(Δlogp)=0.0250 n=4694 | π_ref更新47回
+2026-07-26 00:33:00,552 [INFO] soft_ppo: [反復236] step1668900 | ターン12.1 vs相手勝率0.42 | pg-0.0149 vf0.0662 ent1.029 KL0.0154 klBC0.5494 β0.0100
+2026-07-26 00:33:28,524 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00485 mean(Δlogp)=0.0242 n=4162 | π_ref更新47回
+2026-07-26 00:33:41,380 [INFO] soft_ppo: [反復237] step1673062 | ターン11.5 vs相手勝率0.35 | pg-0.0184 vf0.0632 ent0.999 KL0.0165 klBC0.5041 β0.0100
+2026-07-26 00:34:09,976 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00533 mean(Δlogp)=0.0266 n=4265 | π_ref更新47回
+2026-07-26 00:34:09,982 [INFO] nashpg: [NashPG] π_ref更新 #48 (step=1677327)
+2026-07-26 00:34:23,227 [INFO] soft_ppo: [反復238] step1677327 | ターン11.8 vs相手勝率0.60 | pg-0.0138 vf0.0640 ent1.016 KL0.0174 klBC0.5385 β0.0100
+2026-07-26 00:34:54,552 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00245 mean(Δlogp)=0.0122 n=4700 | π_ref更新48回
+2026-07-26 00:35:08,651 [INFO] soft_ppo: [反復239] step1682027 | ターン12.2 vs相手勝率0.60 | pg-0.0095 vf0.0689 ent1.041 KL0.0194 klBC0.5480 β0.0100
+2026-07-26 00:35:39,027 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00351 mean(Δlogp)=0.0175 n=4583 | π_ref更新48回
+2026-07-26 00:35:52,303 [INFO] soft_ppo: [反復240] step1686610 | ターン11.1 vs相手勝率0.52 | pg-0.0118 vf0.0605 ent0.994 KL0.0119 klBC0.4923 β0.0100
+2026-07-26 00:36:45,010 [INFO] soft_ppo: [評価] step1686610 平均勝率0.644 μ811 | mega:0.78 iono:0.47 drag:0.45 mega:0.88
+2026-07-26 00:37:17,305 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00457 mean(Δlogp)=0.0229 n=4854 | π_ref更新48回
+2026-07-26 00:37:31,466 [INFO] soft_ppo: [反復241] step1691464 | ターン13.1 vs相手勝率0.71 | pg-0.0159 vf0.0654 ent1.014 KL0.0169 klBC0.5533 β0.0100
+2026-07-26 00:38:00,593 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00537 mean(Δlogp)=0.0269 n=4355 | π_ref更新48回
+2026-07-26 00:38:13,567 [INFO] soft_ppo: [反復242] step1695819 | ターン11.9 vs相手勝率0.61 | pg-0.0188 vf0.0527 ent0.993 KL0.0179 klBC0.5219 β0.0100
+2026-07-26 00:38:45,323 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00648 mean(Δlogp)=0.0324 n=4709 | π_ref更新48回
+2026-07-26 00:38:45,329 [INFO] nashpg: [NashPG] π_ref更新 #49 (step=1700528)
+2026-07-26 00:38:59,202 [INFO] soft_ppo: [反復243] step1700528 | ターン12.6 vs相手勝率0.61 | pg-0.0204 vf0.0635 ent1.020 KL0.0162 klBC0.5616 β0.0100
+2026-07-26 00:39:26,578 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00346 mean(Δlogp)=0.0173 n=4023 | π_ref更新49回
+2026-07-26 00:39:38,471 [INFO] soft_ppo: [反復244] step1704551 | ターン12.2 vs相手勝率0.54 | pg-0.0140 vf0.0442 ent1.002 KL0.0180 klBC0.5870 β0.0100
+2026-07-26 00:40:10,475 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00371 mean(Δlogp)=0.0186 n=4753 | π_ref更新49回
+2026-07-26 00:40:24,562 [INFO] soft_ppo: [反復245] step1709304 | ターン12.5 vs相手勝率0.54 | pg-0.0103 vf0.0562 ent0.992 KL0.0165 klBC0.5700 β0.0100
+2026-07-26 00:40:51,498 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00564 mean(Δlogp)=0.0282 n=3953 | π_ref更新49回
+2026-07-26 00:41:03,345 [INFO] soft_ppo: [反復246] step1713257 | ターン12.0 vs相手勝率0.53 | pg-0.0159 vf0.0531 ent1.018 KL0.0178 klBC0.5626 β0.0100
+2026-07-26 00:41:30,715 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00497 mean(Δlogp)=0.0248 n=4042 | π_ref更新49回
+2026-07-26 00:41:42,560 [INFO] soft_ppo: [反復247] step1717299 | ターン11.9 vs相手勝率0.47 | pg-0.0135 vf0.0574 ent0.981 KL0.0151 klBC0.5375 β0.0100
+2026-07-26 00:42:13,093 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00489 mean(Δlogp)=0.0245 n=4560 | π_ref更新49回
+2026-07-26 00:42:13,099 [INFO] nashpg: [NashPG] π_ref更新 #50 (step=1721859)
+2026-07-26 00:42:26,672 [INFO] soft_ppo: [反復248] step1721859 | ターン11.4 vs相手勝率0.69 | pg-0.0149 vf0.0602 ent1.007 KL0.0143 klBC0.5315 β0.0100
+2026-07-26 00:43:00,998 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00316 mean(Δlogp)=0.0158 n=5065 | π_ref更新50回
+2026-07-26 00:43:15,956 [INFO] soft_ppo: [反復249] step1726924 | ターン12.9 vs相手勝率0.60 | pg-0.0136 vf0.0620 ent0.988 KL0.0169 klBC0.5633 β0.0100
+2026-07-26 00:43:48,485 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00516 mean(Δlogp)=0.0258 n=4791 | π_ref更新50回
+2026-07-26 00:44:02,685 [INFO] soft_ppo: [反復250] step1731715 | ターン12.4 vs相手勝率0.69 | pg-0.0180 vf0.0546 ent1.026 KL0.0207 klBC0.5216 β0.0100
+2026-07-26 00:44:53,275 [INFO] soft_ppo: [評価] step1731715 平均勝率0.681 μ811 | mega:0.70 iono:0.68 drag:0.45 mega:0.90
+2026-07-26 00:45:26,288 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00426 mean(Δlogp)=0.0213 n=4885 | π_ref更新50回
+2026-07-26 00:45:41,535 [INFO] soft_ppo: [反復251] step1736600 | ターン12.7 vs相手勝率0.61 | pg-0.0103 vf0.0646 ent1.001 KL0.0123 klBC0.5333 β0.0100
+2026-07-26 00:46:13,631 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00492 mean(Δlogp)=0.0246 n=4753 | π_ref更新50回
+2026-07-26 00:46:28,125 [INFO] soft_ppo: [反復252] step1741353 | ターン12.5 vs相手勝率0.62 | pg-0.0146 vf0.0428 ent1.015 KL0.0168 klBC0.5393 β0.0100
+2026-07-26 00:46:59,259 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00490 mean(Δlogp)=0.0245 n=4591 | π_ref更新50回
+2026-07-26 00:46:59,265 [INFO] nashpg: [NashPG] π_ref更新 #51 (step=1745944)
+2026-07-26 00:47:13,245 [INFO] soft_ppo: [反復253] step1745944 | ターン12.3 vs相手勝率0.58 | pg-0.0144 vf0.0619 ent1.020 KL0.0152 klBC0.5326 β0.0100
+2026-07-26 00:47:43,890 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00316 mean(Δlogp)=0.0158 n=4525 | π_ref更新51回
+2026-07-26 00:47:57,430 [INFO] soft_ppo: [反復254] step1750469 | ターン11.4 vs相手勝率0.55 | pg-0.0138 vf0.0613 ent0.992 KL0.0161 klBC0.5483 β0.0100
+2026-07-26 00:48:26,917 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00479 mean(Δlogp)=0.0239 n=4381 | π_ref更新51回
+2026-07-26 00:48:40,112 [INFO] soft_ppo: [反復255] step1754850 | ターン11.9 vs相手勝率0.55 | pg-0.0158 vf0.0672 ent0.965 KL0.0187 klBC0.5494 β0.0100
+2026-07-26 00:49:11,444 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00381 mean(Δlogp)=0.0190 n=4717 | π_ref更新51回
+2026-07-26 00:49:25,856 [INFO] soft_ppo: [反復256] step1759567 | ターン11.7 vs相手勝率0.40 | pg-0.0102 vf0.0647 ent0.992 KL0.0176 klBC0.5380 β0.0100
+2026-07-26 00:49:58,469 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00669 mean(Δlogp)=0.0335 n=4903 | π_ref更新51回
+2026-07-26 00:50:13,307 [INFO] soft_ppo: [反復257] step1764470 | ターン12.0 vs相手勝率0.65 | pg-0.0136 vf0.0511 ent0.989 KL0.0175 klBC0.5146 β0.0100
+2026-07-26 00:50:49,650 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00662 mean(Δlogp)=0.0331 n=5484 | π_ref更新51回
+2026-07-26 00:50:49,656 [INFO] nashpg: [NashPG] π_ref更新 #52 (step=1769954)
+2026-07-26 00:51:06,673 [INFO] soft_ppo: [反復258] step1769954 | ターン13.1 vs相手勝率0.61 | pg-0.0132 vf0.0779 ent0.998 KL0.0219 klBC0.5313 β0.0100
+2026-07-26 00:51:36,395 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00394 mean(Δlogp)=0.0197 n=4440 | π_ref更新52回
+2026-07-26 00:51:50,080 [INFO] soft_ppo: [反復259] step1774394 | ターン11.5 vs相手勝率0.53 | pg-0.0123 vf0.0562 ent0.986 KL0.0182 klBC0.5494 β0.0100
+2026-07-26 00:52:27,200 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00286 mean(Δlogp)=0.0143 n=4728 | π_ref更新52回
+2026-07-26 00:52:43,510 [INFO] soft_ppo: [反復260] step1779122 | ターン12.4 vs相手勝率0.60 | pg-0.0062 vf0.0699 ent1.005 KL0.0175 klBC0.5233 β0.0100
+2026-07-26 00:53:45,110 [INFO] soft_ppo: [評価] step1779122 平均勝率0.694 μ811 | mega:0.78 iono:0.60 drag:0.47 mega:0.93
+2026-07-26 00:53:45,131 [INFO] soft_ppo:   best更新 → soft_ppo_best.pt (0.694)
+2026-07-26 00:54:23,862 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00541 mean(Δlogp)=0.0270 n=4862 | π_ref更新52回
+2026-07-26 00:54:40,183 [INFO] soft_ppo: [反復261] step1783984 | ターン12.4 vs相手勝率0.68 | pg-0.0156 vf0.0488 ent1.008 KL0.0221 klBC0.5105 β0.0100
+2026-07-26 00:55:17,985 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00618 mean(Δlogp)=0.0309 n=4975 | π_ref更新52回
+2026-07-26 00:55:34,160 [INFO] soft_ppo: [反復262] step1788959 | ターン12.8 vs相手勝率0.59 | pg-0.0134 vf0.0662 ent1.022 KL0.0160 klBC0.5360 β0.0100
+2026-07-26 00:56:11,328 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00739 mean(Δlogp)=0.0369 n=4839 | π_ref更新52回
+2026-07-26 00:56:11,335 [INFO] nashpg: [NashPG] π_ref更新 #53 (step=1793798)
+2026-07-26 00:56:26,943 [INFO] soft_ppo: [反復263] step1793798 | ターン12.4 vs相手勝率0.70 | pg-0.0147 vf0.0523 ent1.005 KL0.0149 klBC0.5251 β0.0100
+2026-07-26 00:57:03,269 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00265 mean(Δlogp)=0.0132 n=5139 | π_ref更新53回
+2026-07-26 00:57:19,076 [INFO] soft_ppo: [反復264] step1798937 | ターン13.1 vs相手勝率0.52 | pg0.0083 vf0.0649 ent1.009 KL0.0153 klBC0.5263 β0.0100
+2026-07-26 00:57:49,833 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00363 mean(Δlogp)=0.0181 n=4499 | π_ref更新53回
+2026-07-26 00:58:03,307 [INFO] soft_ppo: [反復265] step1803436 | ターン12.9 vs相手勝率0.66 | pg-0.0160 vf0.0606 ent1.019 KL0.0187 klBC0.5554 β0.0100
+2026-07-26 00:58:32,387 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00441 mean(Δlogp)=0.0220 n=4277 | π_ref更新53回
+2026-07-26 00:58:45,472 [INFO] soft_ppo: [反復266] step1807713 | ターン11.6 vs相手勝率0.61 | pg-0.0181 vf0.0602 ent1.005 KL0.0166 klBC0.5329 β0.0100
+2026-07-26 00:59:13,613 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00572 mean(Δlogp)=0.0286 n=4099 | π_ref更新53回
+2026-07-26 00:59:26,320 [INFO] soft_ppo: [反復267] step1811812 | ターン11.3 vs相手勝率0.56 | pg-0.0117 vf0.0620 ent1.015 KL0.0166 klBC0.5497 β0.0100
+2026-07-26 00:59:55,489 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00406 mean(Δlogp)=0.0203 n=4117 | π_ref更新53回
+2026-07-26 00:59:55,496 [INFO] nashpg: [NashPG] π_ref更新 #54 (step=1815929)
+2026-07-26 01:00:09,654 [INFO] soft_ppo: [反復268] step1815929 | ターン11.5 vs相手勝率0.69 | pg-0.0059 vf0.0474 ent0.968 KL0.0139 klBC0.5306 β0.0100
+2026-07-26 01:00:47,923 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00404 mean(Δlogp)=0.0202 n=4790 | π_ref更新54回
+2026-07-26 01:01:04,202 [INFO] soft_ppo: [反復269] step1820719 | ターン11.7 vs相手勝率0.50 | pg-0.0097 vf0.0591 ent0.991 KL0.0187 klBC0.5344 β0.0100
+2026-07-26 01:01:40,726 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00328 mean(Δlogp)=0.0164 n=4688 | π_ref更新54回
+2026-07-26 01:01:56,907 [INFO] soft_ppo: [反復270] step1825407 | ターン12.2 vs相手勝率0.57 | pg-0.0173 vf0.0642 ent1.012 KL0.0173 klBC0.5227 β0.0100
+2026-07-26 01:02:55,632 [INFO] soft_ppo: [評価] step1825407 平均勝率0.700 μ812 | mega:0.72 iono:0.65 drag:0.55 mega:0.88
+2026-07-26 01:02:55,651 [INFO] soft_ppo:   best更新 → soft_ppo_best.pt (0.700)
+2026-07-26 01:03:35,498 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00687 mean(Δlogp)=0.0344 n=5143 | π_ref更新54回
+2026-07-26 01:03:53,372 [INFO] soft_ppo: [反復271] step1830550 | ターン12.6 vs相手勝率0.50 | pg-0.0042 vf0.0756 ent1.022 KL0.0188 klBC0.5331 β0.0100
+2026-07-26 01:04:28,525 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00419 mean(Δlogp)=0.0209 n=4420 | π_ref更新54回
+2026-07-26 01:04:43,764 [INFO] soft_ppo: [反復272] step1834970 | ターン12.1 vs相手勝率0.73 | pg-0.0167 vf0.0559 ent1.002 KL0.0138 klBC0.5412 β0.0100
+2026-07-26 01:05:16,775 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00516 mean(Δlogp)=0.0258 n=4048 | π_ref更新54回
+2026-07-26 01:05:16,783 [INFO] nashpg: [NashPG] π_ref更新 #55 (step=1839018)
+2026-07-26 01:05:30,810 [INFO] soft_ppo: [反復273] step1839018 | ターン11.8 vs相手勝率0.37 | pg-0.0140 vf0.0611 ent0.982 KL0.0155 klBC0.5394 β0.0100
+2026-07-26 01:06:16,363 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00352 mean(Δlogp)=0.0176 n=4733 | π_ref更新55回
+2026-07-26 01:06:37,334 [INFO] soft_ppo: [反復274] step1843751 | ターン12.7 vs相手勝率0.62 | pg-0.0031 vf0.0704 ent1.013 KL0.0176 klBC0.5788 β0.0100
+2026-07-26 01:07:21,542 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00454 mean(Δlogp)=0.0227 n=4770 | π_ref更新55回
+2026-07-26 01:07:41,588 [INFO] soft_ppo: [反復275] step1848521 | ターン12.1 vs相手勝率0.61 | pg-0.0096 vf0.0493 ent0.993 KL0.0171 klBC0.5157 β0.0100
+2026-07-26 01:08:26,592 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00382 mean(Δlogp)=0.0191 n=5638 | π_ref更新55回
+2026-07-26 01:08:46,062 [INFO] soft_ppo: [反復276] step1854159 | ターン12.7 vs相手勝率0.50 | pg-0.0116 vf0.0585 ent0.983 KL0.0126 klBC0.5473 β0.0100
+2026-07-26 01:09:19,475 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00576 mean(Δlogp)=0.0288 n=4093 | π_ref更新55回
+2026-07-26 01:09:33,909 [INFO] soft_ppo: [反復277] step1858252 | ターン11.2 vs相手勝率0.61 | pg-0.0160 vf0.0615 ent0.942 KL0.0176 klBC0.5663 β0.0100
+2026-07-26 01:10:05,630 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00568 mean(Δlogp)=0.0284 n=3864 | π_ref更新55回
+2026-07-26 01:10:05,637 [INFO] nashpg: [NashPG] π_ref更新 #56 (step=1862116)
+2026-07-26 01:10:19,616 [INFO] soft_ppo: [反復278] step1862116 | ターン11.7 vs相手勝率0.56 | pg-0.0140 vf0.0559 ent0.963 KL0.0133 klBC0.5755 β0.0100
+2026-07-26 01:10:57,496 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00250 mean(Δlogp)=0.0125 n=4583 | π_ref更新56回
+2026-07-26 01:11:13,648 [INFO] soft_ppo: [反復279] step1866699 | ターン11.9 vs相手勝率0.59 | pg-0.0121 vf0.0542 ent0.995 KL0.0132 klBC0.5305 β0.0100
+2026-07-26 01:11:52,865 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00437 mean(Δlogp)=0.0219 n=4813 | π_ref更新56回
+2026-07-26 01:12:10,200 [INFO] soft_ppo: [反復280] step1871512 | ターン12.5 vs相手勝率0.83 | pg-0.0113 vf0.0610 ent0.966 KL0.0196 klBC0.5476 β0.0100
+2026-07-26 01:13:06,755 [INFO] soft_ppo: [評価] step1871512 平均勝率0.619 μ812 | mega:0.80 iono:0.38 drag:0.42 mega:0.88
+2026-07-26 01:13:41,639 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00634 mean(Δlogp)=0.0317 n=4321 | π_ref更新56回
+2026-07-26 01:13:57,058 [INFO] soft_ppo: [反復281] step1875833 | ターン11.6 vs相手勝率0.57 | pg-0.0131 vf0.0686 ent0.955 KL0.0221 klBC0.5622 β0.0100
+2026-07-26 01:14:31,890 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00385 mean(Δlogp)=0.0193 n=4180 | π_ref更新56回
+2026-07-26 01:14:46,656 [INFO] soft_ppo: [反復282] step1880013 | ターン12.5 vs相手勝率0.68 | pg-0.0083 vf0.0578 ent0.985 KL0.0145 klBC0.5281 β0.0100
+2026-07-26 01:15:22,240 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00487 mean(Δlogp)=0.0244 n=4310 | π_ref更新56回
+2026-07-26 01:15:22,246 [INFO] nashpg: [NashPG] π_ref更新 #57 (step=1884323)
+2026-07-26 01:15:37,458 [INFO] soft_ppo: [反復283] step1884323 | ターン12.0 vs相手勝率0.77 | pg-0.0191 vf0.0457 ent0.972 KL0.0208 klBC0.5578 β0.0100
+2026-07-26 01:16:16,339 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00286 mean(Δlogp)=0.0143 n=4777 | π_ref更新57回
+2026-07-26 01:16:33,816 [INFO] soft_ppo: [反復284] step1889100 | ターン13.0 vs相手勝率0.69 | pg-0.0124 vf0.0664 ent0.986 KL0.0152 klBC0.5678 β0.0100
+2026-07-26 01:17:09,406 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00349 mean(Δlogp)=0.0175 n=4410 | π_ref更新57回
+2026-07-26 01:17:25,252 [INFO] soft_ppo: [反復285] step1893510 | ターン11.6 vs相手勝率0.60 | pg-0.0122 vf0.0498 ent1.032 KL0.0131 klBC0.5373 β0.0100
+2026-07-26 01:18:01,428 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00352 mean(Δlogp)=0.0176 n=4419 | π_ref更新57回
+2026-07-26 01:18:17,271 [INFO] soft_ppo: [反復286] step1897929 | ターン12.0 vs相手勝率0.57 | pg-0.0130 vf0.0605 ent1.011 KL0.0157 klBC0.5595 β0.0100
+2026-07-26 01:18:54,852 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00568 mean(Δlogp)=0.0284 n=4564 | π_ref更新57回
+2026-07-26 01:19:11,094 [INFO] soft_ppo: [反復287] step1902493 | ターン12.6 vs相手勝率0.59 | pg-0.0113 vf0.0694 ent0.999 KL0.0143 klBC0.5524 β0.0100
+2026-07-26 01:19:49,788 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00373 mean(Δlogp)=0.0187 n=4731 | π_ref更新57回
+2026-07-26 01:19:49,795 [INFO] nashpg: [NashPG] π_ref更新 #58 (step=1907224)
+2026-07-26 01:20:06,895 [INFO] soft_ppo: [反復288] step1907224 | ターン12.5 vs相手勝率0.52 | pg-0.0133 vf0.0566 ent0.988 KL0.0134 klBC0.5506 β0.0100
+2026-07-26 01:20:43,865 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00328 mean(Δlogp)=0.0164 n=4520 | π_ref更新58回
+2026-07-26 01:21:00,127 [INFO] soft_ppo: [反復289] step1911744 | ターン11.6 vs相手勝率0.66 | pg-0.0125 vf0.0605 ent0.970 KL0.0158 klBC0.5559 β0.0100
+2026-07-26 01:21:37,357 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00454 mean(Δlogp)=0.0227 n=4588 | π_ref更新58回
+2026-07-26 01:21:53,868 [INFO] soft_ppo: [反復290] step1916332 | ターン12.9 vs相手勝率0.58 | pg-0.0133 vf0.0710 ent0.967 KL0.0151 klBC0.5561 β0.0100
+2026-07-26 01:22:49,422 [INFO] soft_ppo: [評価] step1916332 平均勝率0.631 μ813 | mega:0.78 iono:0.55 drag:0.33 mega:0.88
+2026-07-26 01:23:26,094 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00480 mean(Δlogp)=0.0240 n=4429 | π_ref更新58回
+2026-07-26 01:23:42,401 [INFO] soft_ppo: [反復291] step1920761 | ターン11.2 vs相手勝率0.57 | pg-0.0115 vf0.0657 ent1.017 KL0.0150 klBC0.5337 β0.0100
+2026-07-26 01:24:23,786 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00720 mean(Δlogp)=0.0360 n=4995 | π_ref更新58回
+2026-07-26 01:24:41,993 [INFO] soft_ppo: [反復292] step1925756 | ターン13.5 vs相手勝率0.50 | pg-0.0113 vf0.0635 ent1.015 KL0.0166 klBC0.5808 β0.0100
+2026-07-26 01:25:13,542 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00582 mean(Δlogp)=0.0291 n=3799 | π_ref更新58回
+2026-07-26 01:25:13,549 [INFO] nashpg: [NashPG] π_ref更新 #59 (step=1929555)
+2026-07-26 01:25:27,342 [INFO] soft_ppo: [反復293] step1929555 | ターン10.8 vs相手勝率0.71 | pg-0.0145 vf0.0631 ent0.960 KL0.0142 klBC0.5626 β0.0100
+2026-07-26 01:26:00,829 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00303 mean(Δlogp)=0.0152 n=4068 | π_ref更新59回
+2026-07-26 01:26:15,166 [INFO] soft_ppo: [反復294] step1933623 | ターン11.5 vs相手勝率0.67 | pg-0.0121 vf0.0534 ent0.965 KL0.0145 klBC0.6203 β0.0100
+2026-07-26 01:26:52,169 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00288 mean(Δlogp)=0.0144 n=4359 | π_ref更新59回
+2026-07-26 01:27:07,953 [INFO] soft_ppo: [反復295] step1937982 | ターン12.7 vs相手勝率0.59 | pg-0.0149 vf0.0587 ent1.013 KL0.0167 klBC0.5586 β0.0100
+2026-07-26 01:27:45,657 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00386 mean(Δlogp)=0.0193 n=4610 | π_ref更新59回
+2026-07-26 01:28:01,772 [INFO] soft_ppo: [反復296] step1942592 | ターン12.8 vs相手勝率0.50 | pg0.0118 vf0.0627 ent0.954 KL0.0110 klBC0.5649 β0.0100
+2026-07-26 01:28:39,513 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00575 mean(Δlogp)=0.0287 n=4631 | π_ref更新59回
+2026-07-26 01:28:56,282 [INFO] soft_ppo: [反復297] step1947223 | ターン12.6 vs相手勝率0.59 | pg-0.0135 vf0.0537 ent1.009 KL0.0158 klBC0.5746 β0.0100
+2026-07-26 01:29:30,361 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00553 mean(Δlogp)=0.0277 n=4169 | π_ref更新59回
+2026-07-26 01:29:30,368 [INFO] nashpg: [NashPG] π_ref更新 #60 (step=1951392)
+2026-07-26 01:29:45,572 [INFO] soft_ppo: [反復298] step1951392 | ターン12.4 vs相手勝率0.50 | pg-0.0113 vf0.0474 ent0.975 KL0.0134 klBC0.5598 β0.0100
+2026-07-26 01:30:23,170 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00272 mean(Δlogp)=0.0136 n=4746 | π_ref更新60回
+2026-07-26 01:30:40,048 [INFO] soft_ppo: [反復299] step1956138 | ターン11.9 vs相手勝率0.44 | pg-0.0140 vf0.0532 ent0.986 KL0.0180 klBC0.5345 β0.0100
+2026-07-26 01:31:22,006 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00341 mean(Δlogp)=0.0171 n=5114 | π_ref更新60回
+2026-07-26 01:31:40,359 [INFO] soft_ppo: [反復300] step1961252 | ターン12.8 vs相手勝率0.64 | pg-0.0107 vf0.0621 ent0.994 KL0.0155 klBC0.5608 β0.0100
+2026-07-26 01:32:40,361 [INFO] soft_ppo: [評価] step1961252 平均勝率0.606 μ813 | mega:0.70 iono:0.57 drag:0.33 mega:0.82
+2026-07-26 01:33:16,906 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00501 mean(Δlogp)=0.0251 n=4388 | π_ref更新60回
+2026-07-26 01:33:32,790 [INFO] soft_ppo: [反復301] step1965640 | ターン11.5 vs相手勝率0.56 | pg-0.0117 vf0.0651 ent0.987 KL0.0144 klBC0.5637 β0.0100
+2026-07-26 01:34:13,770 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00485 mean(Δlogp)=0.0243 n=5021 | π_ref更新60回
+2026-07-26 01:34:31,476 [INFO] soft_ppo: [反復302] step1970661 | ターン11.7 vs相手勝率0.39 | pg-0.0116 vf0.0647 ent0.987 KL0.0127 klBC0.5427 β0.0100
+2026-07-26 01:35:12,298 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00606 mean(Δlogp)=0.0303 n=4964 | π_ref更新60回
+2026-07-26 01:35:12,305 [INFO] nashpg: [NashPG] π_ref更新 #61 (step=1975625)
+2026-07-26 01:35:29,613 [INFO] soft_ppo: [反復303] step1975625 | ターン12.4 vs相手勝率0.50 | pg-0.0138 vf0.0766 ent1.020 KL0.0144 klBC0.5726 β0.0100
+2026-07-26 01:36:06,047 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00378 mean(Δlogp)=0.0189 n=4440 | π_ref更新61回
+2026-07-26 01:36:22,626 [INFO] soft_ppo: [反復304] step1980065 | ターン11.6 vs相手勝率0.63 | pg-0.0125 vf0.0616 ent0.991 KL0.0116 klBC0.5644 β0.0100
+2026-07-26 01:37:00,829 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00338 mean(Δlogp)=0.0169 n=4719 | π_ref更新61回
+2026-07-26 01:37:17,688 [INFO] soft_ppo: [反復305] step1984784 | ターン12.6 vs相手勝率0.53 | pg-0.0133 vf0.0478 ent0.966 KL0.0203 klBC0.5721 β0.0100
+2026-07-26 01:37:55,364 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00430 mean(Δlogp)=0.0215 n=4651 | π_ref更新61回
+2026-07-26 01:38:11,806 [INFO] soft_ppo: [反復306] step1989435 | ターン12.7 vs相手勝率0.60 | pg-0.0122 vf0.0653 ent0.999 KL0.0188 klBC0.5585 β0.0100
+2026-07-26 01:38:46,742 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00554 mean(Δlogp)=0.0277 n=4234 | π_ref更新61回
+2026-07-26 01:39:01,983 [INFO] soft_ppo: [反復307] step1993669 | ターン11.6 vs相手勝率0.52 | pg-0.0171 vf0.0642 ent0.963 KL0.0236 klBC0.5854 β0.0100
+2026-07-26 01:39:42,460 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00458 mean(Δlogp)=0.0229 n=4919 | π_ref更新61回
+2026-07-26 01:39:42,467 [INFO] nashpg: [NashPG] π_ref更新 #62 (step=1998588)
+2026-07-26 01:39:59,789 [INFO] soft_ppo: [反復308] step1998588 | ターン12.8 vs相手勝率0.41 | pg-0.0149 vf0.0570 ent0.978 KL0.0153 klBC0.5892 β0.0100
+2026-07-26 01:40:36,908 [INFO] nashpg: [NashPG] 報酬正則化: mean(η·Δlogp)=0.00236 mean(Δlogp)=0.0118 n=4604 | π_ref更新62回
+2026-07-26 01:40:52,964 [INFO] soft_ppo: [反復309] step2003192 | ターン11.4 vs相手勝率0.50 | pg-0.0104 vf0.0668 ent0.955 KL0.0140 klBC0.5632 β0.0100
+2026-07-26 01:40:52,983 [INFO] soft_ppo: 学習完了。best平均勝率=0.700
+[nashpg] 完了 -> decks/Alakazam/models/nashpg_v2_2m/soft_ppo_best.pt

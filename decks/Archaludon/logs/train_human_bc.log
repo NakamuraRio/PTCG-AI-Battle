@@ -1,0 +1,47 @@
+[human-bc] samples=127134 勝者側=81955 (64.5%) 上位チーム=[('Moegi', 29611), ('CardPilotLab', 27917), ('wangyuou', 11848), ('MasaPokemon', 6788), ('Akshay Punjabi', 5823)]
+[soft-v3] samples=127134 train=114597 val=12537 games=2194 device=cuda
+[soft-v3] epoch=1/35 train_loss=0.8188 val_loss=0.6711 val_strict=0.748 val_equiv=0.808 val_count=0.993
+[soft-v3] best checkpoint (strict_acc=0.7481) -> decks/Archaludon/models/human_bc_v1.pt
+[soft-v3] epoch=2/35 train_loss=0.6084 val_loss=0.5728 val_strict=0.800 val_equiv=0.854 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.7997) -> decks/Archaludon/models/human_bc_v1.pt
+[soft-v3] epoch=3/35 train_loss=0.5176 val_loss=0.5169 val_strict=0.818 val_equiv=0.878 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.8176) -> decks/Archaludon/models/human_bc_v1.pt
+[soft-v3] epoch=4/35 train_loss=0.4654 val_loss=0.4654 val_strict=0.843 val_equiv=0.891 val_count=0.993
+[soft-v3] best checkpoint (strict_acc=0.8433) -> decks/Archaludon/models/human_bc_v1.pt
+[soft-v3] epoch=5/35 train_loss=0.4295 val_loss=0.4451 val_strict=0.843 val_equiv=0.895 val_count=0.994
+[soft-v3] epoch=6/35 train_loss=0.4034 val_loss=0.4286 val_strict=0.856 val_equiv=0.901 val_count=0.995
+[soft-v3] best checkpoint (strict_acc=0.8556) -> decks/Archaludon/models/human_bc_v1.pt
+[soft-v3] epoch=7/35 train_loss=0.3751 val_loss=0.4227 val_strict=0.862 val_equiv=0.908 val_count=0.995
+[soft-v3] best checkpoint (strict_acc=0.8621) -> decks/Archaludon/models/human_bc_v1.pt
+[soft-v3] epoch=8/35 train_loss=0.3513 val_loss=0.4442 val_strict=0.868 val_equiv=0.908 val_count=0.994
+[soft-v3] best checkpoint (strict_acc=0.8682) -> decks/Archaludon/models/human_bc_v1.pt
+[soft-v3] epoch=9/35 train_loss=0.3263 val_loss=0.4049 val_strict=0.854 val_equiv=0.913 val_count=0.993
+[soft-v3] epoch=10/35 train_loss=0.3044 val_loss=0.4035 val_strict=0.870 val_equiv=0.919 val_count=0.995
+[soft-v3] best checkpoint (strict_acc=0.8696) -> decks/Archaludon/models/human_bc_v1.pt
+[soft-v3] epoch=11/35 train_loss=0.2808 val_loss=0.4145 val_strict=0.859 val_equiv=0.914 val_count=0.995
+[soft-v3] epoch=12/35 train_loss=0.2593 val_loss=0.4125 val_strict=0.867 val_equiv=0.919 val_count=0.994
+[soft-v3] epoch=13/35 train_loss=0.2416 val_loss=0.4224 val_strict=0.865 val_equiv=0.916 val_count=0.994
+[soft-v3] epoch=14/35 train_loss=0.2215 val_loss=0.4135 val_strict=0.880 val_equiv=0.926 val_count=0.995
+[soft-v3] best checkpoint (strict_acc=0.8804) -> decks/Archaludon/models/human_bc_v1.pt
+[soft-v3] epoch=15/35 train_loss=0.2044 val_loss=0.4213 val_strict=0.869 val_equiv=0.919 val_count=0.994
+[soft-v3] epoch=16/35 train_loss=0.1918 val_loss=0.4225 val_strict=0.870 val_equiv=0.925 val_count=0.994
+[soft-v3] epoch=17/35 train_loss=0.1766 val_loss=0.4290 val_strict=0.867 val_equiv=0.928 val_count=0.994
+[soft-v3] epoch=18/35 train_loss=0.1662 val_loss=0.4434 val_strict=0.873 val_equiv=0.923 val_count=0.994
+[soft-v3] epoch=19/35 train_loss=0.1544 val_loss=0.4450 val_strict=0.870 val_equiv=0.924 val_count=0.994
+[soft-v3] epoch=20/35 train_loss=0.1464 val_loss=0.4465 val_strict=0.862 val_equiv=0.919 val_count=0.993
+[soft-v3] epoch=21/35 train_loss=0.1373 val_loss=0.4669 val_strict=0.856 val_equiv=0.923 val_count=0.994
+[soft-v3] epoch=22/35 train_loss=0.1291 val_loss=0.4697 val_strict=0.868 val_equiv=0.923 val_count=0.994
+[soft-v3] epoch=23/35 train_loss=0.1235 val_loss=0.4759 val_strict=0.863 val_equiv=0.923 val_count=0.993
+[soft-v3] epoch=24/35 train_loss=0.1184 val_loss=0.4780 val_strict=0.866 val_equiv=0.924 val_count=0.994
+[soft-v3] epoch=25/35 train_loss=0.1145 val_loss=0.4797 val_strict=0.864 val_equiv=0.926 val_count=0.994
+[soft-v3] epoch=26/35 train_loss=0.1110 val_loss=0.4834 val_strict=0.864 val_equiv=0.927 val_count=0.994
+[soft-v3] epoch=27/35 train_loss=0.1085 val_loss=0.4888 val_strict=0.862 val_equiv=0.927 val_count=0.993
+[soft-v3] epoch=28/35 train_loss=0.1056 val_loss=0.4961 val_strict=0.861 val_equiv=0.925 val_count=0.994
+[soft-v3] epoch=29/35 train_loss=0.1039 val_loss=0.4945 val_strict=0.859 val_equiv=0.926 val_count=0.994
+[soft-v3] epoch=30/35 train_loss=0.1019 val_loss=0.5000 val_strict=0.863 val_equiv=0.928 val_count=0.994
+[soft-v3] epoch=31/35 train_loss=0.1012 val_loss=0.5009 val_strict=0.865 val_equiv=0.928 val_count=0.994
+[soft-v3] epoch=32/35 train_loss=0.1003 val_loss=0.5022 val_strict=0.863 val_equiv=0.927 val_count=0.994
+[soft-v3] epoch=33/35 train_loss=0.0999 val_loss=0.5022 val_strict=0.864 val_equiv=0.928 val_count=0.993
+[soft-v3] epoch=34/35 train_loss=0.0996 val_loss=0.5029 val_strict=0.864 val_equiv=0.928 val_count=0.994
+[soft-v3] epoch=35/35 train_loss=0.0999 val_loss=0.5027 val_strict=0.864 val_equiv=0.928 val_count=0.994
+[human-bc] 学習完了 -> decks/Archaludon/models/human_bc_v1.pt

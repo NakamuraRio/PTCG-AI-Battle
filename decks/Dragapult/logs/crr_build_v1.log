@@ -1,0 +1,53 @@
+[crr] 入力 35 shard
+[crr] shard 1/35 済 fork=173 決定=11946
+[crr] shard 2/35 済 fork=354 決定=24100
+[crr] shard 3/35 済 fork=550 決定=37187
+[crr] shard 4/35 済 fork=733 決定=48976
+[crr] shard 5/35 済 fork=924 決定=61836
+[crr] shard 6/35 済 fork=1117 決定=74769
+[crr] shard 7/35 済 fork=1304 決定=87445
+[crr] shard 8/35 済 fork=1509 決定=102060
+[crr] shard 9/35 済 fork=1713 決定=115438
+[crr] shard 10/35 済 fork=1921 決定=127847
+[crr] shard 11/35 済 fork=2097 決定=137714
+[crr] shard 12/35 済 fork=2314 決定=149937
+[crr] shard 13/35 済 fork=2513 決定=162066
+[crr] shard 14/35 済 fork=2706 決定=176354
+[crr] shard 15/35 済 fork=2887 決定=188634
+[crr] shard 16/35 済 fork=3076 決定=202468
+[crr] shard 17/35 済 fork=3278 決定=216208
+[crr] shard 18/35 済 fork=3451 決定=227422
+[crr] shard 19/35 済 fork=3633 決定=239206
+[crr] shard 20/35 済 fork=3844 決定=252468
+[crr] shard 21/35 済 fork=4047 決定=265101
+[crr] shard 22/35 済 fork=4224 決定=277862
+[crr] shard 23/35 済 fork=4426 決定=291243
+[crr] shard 24/35 済 fork=4601 決定=302225
+[crr] shard 25/35 済 fork=4801 決定=314236
+[crr] shard 26/35 済 fork=4977 決定=326029
+[crr] shard 27/35 済 fork=5166 決定=339009
+[crr] shard 28/35 済 fork=5354 決定=351075
+[crr] shard 29/35 済 fork=5560 決定=364167
+[crr] shard 30/35 済 fork=5749 決定=377839
+[crr] shard 31/35 済 fork=5944 決定=390932
+[crr] shard 32/35 済 fork=6146 決定=403135
+[crr] shard 33/35 済 fork=6330 決定=414945
+[crr] shard 34/35 済 fork=6504 決定=427496
+[crr] shard 35/35 済 fork=6684 決定=440035
+{
+  "label_dir": "data/rollout_labels/Dragapult/mc_v1",
+  "input_shards": 35,
+  "baseline": "mean",
+  "plans_seen": 36014,
+  "forks_used": 6684,
+  "forks_dropped": 209,
+  "plans": 33816,
+  "decisions": 440035,
+  "games": 875,
+  "shards": 23,
+  "adv_mean": -5.042681502499413e-19,
+  "adv_std": 0.18171227727110817,
+  "adv_frac_pos": 0.36325999526851194,
+  "adv_abs_mean": 0.11075732764569039
+}
+[crr] 出力 data/human_replay/dragapult_mc_v1 (23 shard / 0 決定)

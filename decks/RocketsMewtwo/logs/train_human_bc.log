@@ -1,0 +1,62 @@
+[human-bc] samples=161161 勝者側=102188 (63.4%) 上位チーム=[('kashiwashira', 119660), ('THIRD PTCG Club', 41501)]
+[soft-v3] samples=161161 train=144589 val=16572 games=2200 device=cuda
+[soft-v3] epoch=1/35 train_loss=0.9400 val_loss=0.8377 val_strict=0.538 val_equiv=0.738 val_count=0.986
+[soft-v3] best checkpoint (strict_acc=0.5381) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=2/35 train_loss=0.7518 val_loss=0.7469 val_strict=0.568 val_equiv=0.767 val_count=0.988
+[soft-v3] best checkpoint (strict_acc=0.5676) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=3/35 train_loss=0.6743 val_loss=0.6777 val_strict=0.600 val_equiv=0.800 val_count=0.988
+[soft-v3] best checkpoint (strict_acc=0.6002) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=4/35 train_loss=0.6151 val_loss=0.6727 val_strict=0.610 val_equiv=0.803 val_count=0.987
+[soft-v3] best checkpoint (strict_acc=0.6099) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=5/35 train_loss=0.5731 val_loss=0.6684 val_strict=0.624 val_equiv=0.812 val_count=0.990
+[soft-v3] best checkpoint (strict_acc=0.6238) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=6/35 train_loss=0.5375 val_loss=0.6486 val_strict=0.635 val_equiv=0.818 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6353) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=7/35 train_loss=0.5060 val_loss=0.6407 val_strict=0.645 val_equiv=0.823 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6448) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=8/35 train_loss=0.4754 val_loss=0.6371 val_strict=0.655 val_equiv=0.828 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6550) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=9/35 train_loss=0.4445 val_loss=0.6536 val_strict=0.657 val_equiv=0.826 val_count=0.990
+[soft-v3] best checkpoint (strict_acc=0.6566) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=10/35 train_loss=0.4174 val_loss=0.6314 val_strict=0.667 val_equiv=0.827 val_count=0.990
+[soft-v3] best checkpoint (strict_acc=0.6668) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=11/35 train_loss=0.3911 val_loss=0.6531 val_strict=0.676 val_equiv=0.831 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6764) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=12/35 train_loss=0.3667 val_loss=0.6459 val_strict=0.682 val_equiv=0.829 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6820) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=13/35 train_loss=0.3404 val_loss=0.6618 val_strict=0.689 val_equiv=0.828 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6893) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=14/35 train_loss=0.3162 val_loss=0.6847 val_strict=0.693 val_equiv=0.829 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.6929) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=15/35 train_loss=0.2955 val_loss=0.6884 val_strict=0.703 val_equiv=0.827 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.7026) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=16/35 train_loss=0.2753 val_loss=0.7331 val_strict=0.698 val_equiv=0.825 val_count=0.989
+[soft-v3] epoch=17/35 train_loss=0.2548 val_loss=0.7268 val_strict=0.702 val_equiv=0.828 val_count=0.989
+[soft-v3] epoch=18/35 train_loss=0.2357 val_loss=0.7486 val_strict=0.706 val_equiv=0.826 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.7057) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=19/35 train_loss=0.2198 val_loss=0.7610 val_strict=0.710 val_equiv=0.831 val_count=0.988
+[soft-v3] best checkpoint (strict_acc=0.7100) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=20/35 train_loss=0.2038 val_loss=0.7882 val_strict=0.712 val_equiv=0.828 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.7118) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=21/35 train_loss=0.1885 val_loss=0.8193 val_strict=0.706 val_equiv=0.826 val_count=0.989
+[soft-v3] epoch=22/35 train_loss=0.1775 val_loss=0.8215 val_strict=0.710 val_equiv=0.827 val_count=0.989
+[soft-v3] epoch=23/35 train_loss=0.1655 val_loss=0.8436 val_strict=0.711 val_equiv=0.828 val_count=0.989
+[soft-v3] epoch=24/35 train_loss=0.1567 val_loss=0.8591 val_strict=0.714 val_equiv=0.829 val_count=0.988
+[soft-v3] best checkpoint (strict_acc=0.7142) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=25/35 train_loss=0.1489 val_loss=0.8698 val_strict=0.712 val_equiv=0.828 val_count=0.988
+[soft-v3] epoch=26/35 train_loss=0.1402 val_loss=0.8964 val_strict=0.715 val_equiv=0.828 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.7153) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=27/35 train_loss=0.1340 val_loss=0.8995 val_strict=0.717 val_equiv=0.827 val_count=0.988
+[soft-v3] best checkpoint (strict_acc=0.7168) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=28/35 train_loss=0.1296 val_loss=0.9080 val_strict=0.718 val_equiv=0.830 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.7183) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=29/35 train_loss=0.1246 val_loss=0.9168 val_strict=0.718 val_equiv=0.829 val_count=0.989
+[soft-v3] epoch=30/35 train_loss=0.1213 val_loss=0.9173 val_strict=0.715 val_equiv=0.828 val_count=0.988
+[soft-v3] epoch=31/35 train_loss=0.1186 val_loss=0.9253 val_strict=0.718 val_equiv=0.828 val_count=0.989
+[soft-v3] epoch=32/35 train_loss=0.1169 val_loss=0.9247 val_strict=0.718 val_equiv=0.829 val_count=0.989
+[soft-v3] epoch=33/35 train_loss=0.1150 val_loss=0.9276 val_strict=0.718 val_equiv=0.829 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.7184) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=34/35 train_loss=0.1149 val_loss=0.9288 val_strict=0.719 val_equiv=0.830 val_count=0.989
+[soft-v3] best checkpoint (strict_acc=0.7186) -> decks/RocketsMewtwo/models/human_bc_v1.pt
+[soft-v3] epoch=35/35 train_loss=0.1142 val_loss=0.9285 val_strict=0.719 val_equiv=0.829 val_count=0.989
+[human-bc] 学習完了 -> decks/RocketsMewtwo/models/human_bc_v1.pt

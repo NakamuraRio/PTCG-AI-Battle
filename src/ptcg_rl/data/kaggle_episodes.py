@@ -230,11 +230,13 @@ class EpisodeDownloader:
         timeout_sec: float = 60.0,
         max_retries: int = 3,
         fetch: Callable[[int], bytes] | None = None,
+        rate_limit_wait: float = 30.0,
     ) -> None:
         self.out_dir = Path(out_dir)
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.manifest_path = self.out_dir / "manifest.jsonl"
         self.sleep_sec = sleep_sec
+        self.rate_limit_wait = rate_limit_wait
         self.timeout_sec = timeout_sec
         self.max_retries = max_retries
         self._fetch = fetch or self._fetch_http
@@ -261,9 +263,26 @@ class EpisodeDownloader:
         for attempt in range(self.max_retries):
             try:
                 resp = self._session.get(url, timeout=self.timeout_sec)
+                if resp.status_code == 429:
+                    # レート制限。通常の指数バックオフ(1,2,4秒)では全く足りず、
+                    # 一度踏むと以降の全リクエストが連鎖失敗する（実測: 並列6本で
+                    # 8,138件が429で落ちた）。Retry-After を尊重し、無ければ
+                    # 分オーダーで待つ。
+                    wait = self.rate_limit_wait * (2 ** attempt)
+                    try:
+                        wait = max(wait, float(resp.headers.get("Retry-After", 0)))
+                    except (TypeError, ValueError):
+                        pass
+                    print(
+                        f"[episodes] 429 rate limit: {wait:.0f}秒待機 "
+                        f"(episode {episode_id}, attempt {attempt + 1})",
+                        flush=True,
+                    )
+                    time.sleep(wait)
+                    continue
                 resp.raise_for_status()
                 return resp.content
-            except requests.RequestException as e:  # リトライは指数バックオフ
+            except requests.RequestException as e:  # 通信断は指数バックオフ
                 last_error = e
                 time.sleep(self.sleep_sec * (2 ** attempt))
         raise RuntimeError(f"episode {episode_id} の取得に失敗: {last_error}")

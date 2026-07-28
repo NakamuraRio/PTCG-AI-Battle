@@ -1,0 +1,53 @@
+デッキフィルタ: 『ジュラルドン』 -> card IDs [169, 839, 992]
+承認agent数: 3633（承認submission限定）
+[convert] episodes=50 samples=2852
+[convert] episodes=100 samples=5581
+[convert] episodes=150 samples=8415
+[convert] episodes=200 samples=11338
+[convert] episodes=250 samples=14244
+[convert] episodes=300 samples=17283
+[convert] shard data/human_replay/archaludon/shard_0000.pt samples=20018
+[convert] episodes=350 samples=20231
+[convert] episodes=400 samples=23032
+[convert] episodes=450 samples=26079
+[convert] episodes=500 samples=28988
+[convert] episodes=550 samples=31967
+[convert] episodes=600 samples=34768
+[convert] episodes=650 samples=37632
+[convert] shard data/human_replay/archaludon/shard_0001.pt samples=20027
+[convert] episodes=700 samples=40721
+[convert] episodes=750 samples=43725
+[convert] episodes=800 samples=46778
+[convert] episodes=850 samples=49993
+[convert] episodes=900 samples=52821
+[convert] episodes=950 samples=55577
+[convert] episodes=1000 samples=58401
+[convert] shard data/human_replay/archaludon/shard_0002.pt samples=20004
+[convert] episodes=1050 samples=61267
+[convert] episodes=1100 samples=64601
+[convert] episodes=1150 samples=67602
+[convert] episodes=1200 samples=70710
+[convert] episodes=1250 samples=73487
+[convert] episodes=1300 samples=76486
+[convert] episodes=1350 samples=79379
+[convert] shard data/human_replay/archaludon/shard_0003.pt samples=20022
+[convert] episodes=1400 samples=82370
+[convert] episodes=1450 samples=85231
+[convert] episodes=1500 samples=88276
+[convert] episodes=1550 samples=91270
+[convert] episodes=1600 samples=94356
+[convert] episodes=1650 samples=96951
+[convert] episodes=1700 samples=99963
+[convert] shard data/human_replay/archaludon/shard_0004.pt samples=20011
+[convert] episodes=1750 samples=103106
+[convert] episodes=1800 samples=105894
+[convert] episodes=1850 samples=108557
+[convert] episodes=1900 samples=111399
+[convert] episodes=1950 samples=113940
+[convert] episodes=2000 samples=116660
+[convert] episodes=2050 samples=119486
+[convert] shard data/human_replay/archaludon/shard_0005.pt samples=20046
+[convert] episodes=2100 samples=122169
+[convert] episodes=2150 samples=124743
+[convert] shard data/human_replay/archaludon/shard_0006.pt samples=7006
+完了: episodes 2194変換 / 0フィルタ除外 / 0失敗, samples=127134, shards=7 -> data/human_replay/archaludon

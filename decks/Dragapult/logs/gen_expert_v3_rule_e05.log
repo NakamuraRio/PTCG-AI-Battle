@@ -1,0 +1,84 @@
+=== gen ε0.05 start 2026-07-25T05:39:00Z ===
+=== Dragapult rule-base → human_replay_v1(v3) 教師データ生成 ===
+  games=3000 ε=0.05 seed=43 shard_size=20000 相手=['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow', 'mirror']
+  出力: data/human_replay/dragapult_rule_e05
+[gen-v3] 進捗 50/3000 ゲーム 累計 4113 サンプル (7s)
+[gen-v3] 進捗 100/3000 ゲーム 累計 8128 サンプル (13s)
+[gen-v3] 進捗 150/3000 ゲーム 累計 11976 サンプル (19s)
+[gen-v3] 進捗 200/3000 ゲーム 累計 15783 サンプル (25s)
+[gen-v3] 進捗 250/3000 ゲーム 累計 19704 サンプル (32s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0000.pt samples=20031
+[gen-v3] 進捗 300/3000 ゲーム 累計 24118 サンプル (44s)
+[gen-v3] 進捗 350/3000 ゲーム 累計 28216 サンプル (50s)
+[gen-v3] 進捗 400/3000 ゲーム 累計 31990 サンプル (57s)
+[gen-v3] 進捗 450/3000 ゲーム 累計 35888 サンプル (63s)
+[gen-v3] 進捗 500/3000 ゲーム 累計 39815 サンプル (69s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0001.pt samples=20104
+[gen-v3] 進捗 550/3000 ゲーム 累計 43810 サンプル (81s)
+[gen-v3] 進捗 600/3000 ゲーム 累計 47928 サンプル (87s)
+[gen-v3] 進捗 650/3000 ゲーム 累計 51772 サンプル (93s)
+[gen-v3] 進捗 700/3000 ゲーム 累計 56118 サンプル (100s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0002.pt samples=20014
+[gen-v3] 進捗 750/3000 ゲーム 累計 60298 サンプル (112s)
+[gen-v3] 進捗 800/3000 ゲーム 累計 64110 サンプル (118s)
+[gen-v3] 進捗 850/3000 ゲーム 累計 68419 サンプル (125s)
+[gen-v3] 進捗 900/3000 ゲーム 累計 72051 サンプル (131s)
+[gen-v3] 進捗 950/3000 ゲーム 累計 76176 サンプル (137s)
+[gen-v3] 進捗 1000/3000 ゲーム 累計 80028 サンプル (143s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0003.pt samples=20108
+[gen-v3] 進捗 1050/3000 ゲーム 累計 84097 サンプル (154s)
+[gen-v3] 進捗 1100/3000 ゲーム 累計 88211 サンプル (161s)
+[gen-v3] 進捗 1150/3000 ゲーム 累計 92146 サンプル (167s)
+[gen-v3] 進捗 1200/3000 ゲーム 累計 96284 サンプル (173s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0004.pt samples=20029
+[gen-v3] 進捗 1250/3000 ゲーム 累計 100286 サンプル (185s)
+[gen-v3] 進捗 1300/3000 ゲーム 累計 103925 サンプル (191s)
+[gen-v3] 進捗 1350/3000 ゲーム 累計 107905 サンプル (197s)
+[gen-v3] 進捗 1400/3000 ゲーム 累計 112188 サンプル (203s)
+[gen-v3] 進捗 1450/3000 ゲーム 累計 116224 サンプル (210s)
+[gen-v3] 進捗 1500/3000 ゲーム 累計 120237 サンプル (218s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0005.pt samples=20084
+[gen-v3] 進捗 1550/3000 ゲーム 累計 124291 サンプル (232s)
+[gen-v3] 進捗 1600/3000 ゲーム 累計 128333 サンプル (239s)
+[gen-v3] 進捗 1650/3000 ゲーム 累計 132023 サンプル (246s)
+[gen-v3] 進捗 1700/3000 ゲーム 累計 135903 サンプル (253s)
+[gen-v3] 進捗 1750/3000 ゲーム 累計 139972 サンプル (261s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0006.pt samples=20056
+[gen-v3] 進捗 1800/3000 ゲーム 累計 143542 サンプル (274s)
+[gen-v3] 進捗 1850/3000 ゲーム 累計 147514 サンプル (281s)
+[gen-v3] 進捗 1900/3000 ゲーム 累計 151243 サンプル (288s)
+[gen-v3] 進捗 1950/3000 ゲーム 累計 155437 サンプル (296s)
+[gen-v3] 進捗 2000/3000 ゲーム 累計 159556 サンプル (304s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0007.pt samples=20044
+[gen-v3] 進捗 2050/3000 ゲーム 累計 163492 サンプル (317s)
+[gen-v3] 進捗 2100/3000 ゲーム 累計 167774 サンプル (324s)
+[gen-v3] 進捗 2150/3000 ゲーム 累計 171799 サンプル (332s)
+[gen-v3] 進捗 2200/3000 ゲーム 累計 175948 サンプル (340s)
+[gen-v3] 進捗 2250/3000 ゲーム 累計 180023 サンプル (349s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0008.pt samples=20011
+[gen-v3] 進捗 2300/3000 ゲーム 累計 184198 サンプル (363s)
+[gen-v3] 進捗 2350/3000 ゲーム 累計 187963 サンプル (370s)
+[gen-v3] 進捗 2400/3000 ゲーム 累計 191650 サンプル (378s)
+[gen-v3] 進捗 2450/3000 ゲーム 累計 195336 サンプル (386s)
+[gen-v3] 進捗 2500/3000 ゲーム 累計 199160 サンプル (392s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0009.pt samples=20075
+[gen-v3] 進捗 2550/3000 ゲーム 累計 203412 サンプル (404s)
+[gen-v3] 進捗 2600/3000 ゲーム 累計 207506 サンプル (411s)
+[gen-v3] 進捗 2650/3000 ゲーム 累計 211958 サンプル (417s)
+[gen-v3] 進捗 2700/3000 ゲーム 累計 216053 サンプル (424s)
+[gen-v3] 進捗 2750/3000 ゲーム 累計 219997 サンプル (430s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0010.pt samples=20062
+[gen-v3] 進捗 2800/3000 ゲーム 累計 223639 サンプル (441s)
+[gen-v3] 進捗 2850/3000 ゲーム 累計 227695 サンプル (447s)
+[gen-v3] 進捗 2900/3000 ゲーム 累計 231596 サンプル (454s)
+[gen-v3] 進捗 2950/3000 ゲーム 累計 235784 サンプル (460s)
+[gen-v3] 進捗 3000/3000 ゲーム 累計 239594 サンプル (466s)
+[gen-v3] shard data/human_replay/dragapult_rule_e05/shard_0011.pt samples=18976
+------------------------------------------------------------
+  vs mega_lucario     勝率  38.8% (233W 367L 0D) samples=47859
+  vs ionos            勝率  47.3% (284W 316L 0D) samples=53792
+  vs dragapult        勝率  35.2% (211W 389L 0D) samples=44708
+  vs mega_abomasnow   勝率  37.3% (224W 376L 0D) samples=48158
+  vs mirror           勝率  37.8% (227W 373L 0D) samples=45077
+  総合勝率 39.3% / 総サンプル 239594 / 勝者側サンプル比 46.0% / 所要 470s
+  manifest: data/human_replay/dragapult_rule_e05/manifest.json

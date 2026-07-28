@@ -1,0 +1,13 @@
+=== Dragapult ルールベース(rulebase_v2) vs サンプルルールベース ===
+  試合数/相手 : 2000（先攻/後攻を1戦ごとに交互）
+  対戦相手    : dragapult, ionos, mega_lucario, mega_abomasnow
+
+  vs dragapult        勝率  36.5%  (731W 1269L 0D / 2000)
+  vs ionos            勝率  61.5%  (1229W 771L 0D / 2000)
+  vs mega_lucario     勝率  42.9%  (857W 1143L 0D / 2000)
+  vs mega_abomasnow   勝率  35.0%  (701W 1299L 0D / 2000)
+----------------------------------------------------
+  総合勝率(全試合合算) :  44.0%  (3518/8000)
+  平均勝率(相手ごと平均):  44.0%
+
+結果を保存: results/dragapult_rulebase_v2_8k.json

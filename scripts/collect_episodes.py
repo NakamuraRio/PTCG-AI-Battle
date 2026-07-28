@@ -118,7 +118,11 @@ def cmd_download(args: argparse.Namespace) -> None:
             f"上位{args.top_n}提出 × 最新{args.per_submission}試合 = "
             f"{len(targets)} エピソードを取得します -> {raw_dir}"
         )
-    downloader = EpisodeDownloader(raw_dir, sleep_sec=args.sleep)
+    downloader = EpisodeDownloader(
+        raw_dir, sleep_sec=args.sleep,
+        rate_limit_wait=args.rate_limit_wait,
+        max_retries=args.max_retries,
+    )
     report = downloader.download_many(targets)
     print(
         f"完了: new={report.downloaded} skip={report.skipped} "
@@ -204,6 +208,12 @@ def main() -> None:
     p_dl.add_argument("--per-submission", type=int, default=30)
     p_dl.add_argument("--min-episodes", type=int, default=5)
     p_dl.add_argument("--sleep", type=float, default=1.0)
+    p_dl.add_argument(
+        "--rate-limit-wait", type=float, default=30.0,
+        help="HTTP 429 を踏んだ時の基準待機秒（試行毎に倍化・Retry-After優先）。"
+             "並列DLで一度踏むと連鎖失敗するため、復旧運転では 300〜600 を推奨",
+    )
+    p_dl.add_argument("--max-retries", type=int, default=3)
     p_dl.add_argument(
         "--submissions-file", default=None,
         help="指定submission集合の全エピソードを取得（top100_alakazam.json等）",

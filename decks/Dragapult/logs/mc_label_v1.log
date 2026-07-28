@@ -1,0 +1,110 @@
+=== ロールアウト・ラベル生成 (§8.8.13) ===
+  games=1200 blocks=48(x25) workers=16 device=cpu
+  fork: turn>=2 K=6 N=32 T=1.2 seed=42
+  out : data/rollout_labels/Dragapult/mc_v1 (config=8c08312e4847259a)
+[block 1/48] games=25 forks=181 samples=952 | headroom(preview)=+15.9pt (n=181) | trunc=0.0% opp_fb=0.0% dup=134 | 1.6games/分 経過16分
+[resume] blocks_done=1 samples=952
+=== ロールアウト・ラベル生成 (§8.8.13) ===
+  games=1200 blocks=48(x25) workers=24 device=cpu
+  fork: turn>=2 K=6 N=32 T=1.2 seed=42
+  out : data/rollout_labels/Dragapult/mc_v1 (config=8c08312e4847259a)
+[resume] blocks_done=1 samples=952
+=== ロールアウト・ラベル生成 (§8.8.13) ===
+  games=1200 blocks=48(x25) workers=16 device=cpu
+  fork: turn>=2 K=6 N=32 T=1.2 seed=42
+  out : data/rollout_labels/Dragapult/mc_v1 (config=8c08312e4847259a)
+[block 2/48] games=50 forks=374 samples=1967 | headroom(preview)=+14.7pt (n=372) | trunc=0.0% opp_fb=0.0% dup=277 | 2.5games/分 経過20分
+[block 3/48] games=75 forks=577 samples=3008 | headroom(preview)=+13.4pt (n=574) | trunc=0.0% opp_fb=0.0% dup=454 | 2.9games/分 経過26分
+[block 4/48] games=100 forks=769 samples=3989 | headroom(preview)=+12.6pt (n=765) | trunc=0.0% opp_fb=0.0% dup=625 | 3.8games/分 経過26分
+[block 5/48] games=125 forks=971 samples=5033 | headroom(preview)=+11.9pt (n=966) | trunc=0.0% opp_fb=0.0% dup=793 | 3.5games/分 経過36分
+[block 6/48] games=150 forks=1172 samples=6070 | headroom(preview)=+12.1pt (n=1164) | trunc=0.0% opp_fb=0.0% dup=962 | 4.1games/分 経過36分
+[block 7/48] games=175 forks=1367 samples=7077 | headroom(preview)=+12.0pt (n=1359) | trunc=0.0% opp_fb=0.0% dup=1125 | 4.0games/分 経過44分
+[block 8/48] games=200 forks=1578 samples=8178 | headroom(preview)=+12.1pt (n=1569) | trunc=0.0% opp_fb=0.0% dup=1290 | 4.3games/分 経過47分
+[block 9/48] games=225 forks=1789 samples=9260 | headroom(preview)=+12.0pt (n=1780) | trunc=0.0% opp_fb=0.0% dup=1474 | 3.7games/分 経過60分
+[block 10/48] games=250 forks=2004 samples=10336 | headroom(preview)=+12.1pt (n=1994) | trunc=0.0% opp_fb=0.0% dup=1688 | 3.9games/分 経過65分
+[block 11/48] games=275 forks=2187 samples=11222 | headroom(preview)=+12.0pt (n=2176) | trunc=0.0% opp_fb=0.0% dup=1900 | 4.3games/分 経過65分
+[block 12/48] games=300 forks=2413 samples=12313 | headroom(preview)=+12.0pt (n=2402) | trunc=0.0% opp_fb=0.0% dup=2165 | 3.9games/分 経過77分
+[block 13/48] games=325 forks=2627 samples=13402 | headroom(preview)=+11.9pt (n=2616) | trunc=0.0% opp_fb=0.0% dup=2360 | 4.2games/分 経過77分
+[block 14/48] games=350 forks=2829 samples=14482 | headroom(preview)=+12.0pt (n=2818) | trunc=0.0% opp_fb=0.0% dup=2492 | 4.4games/分 経過79分
+[block 15/48] games=375 forks=3018 samples=15452 | headroom(preview)=+11.8pt (n=3007) | trunc=0.0% opp_fb=0.0% dup=2656 | 4.4games/分 経過85分
+[block 16/48] games=400 forks=3215 samples=16521 | headroom(preview)=+12.0pt (n=3203) | trunc=0.0% opp_fb=0.0% dup=2769 | 4.4games/分 経過91分
+[block 17/48] games=425 forks=3427 samples=17650 | headroom(preview)=+12.1pt (n=3415) | trunc=0.0% opp_fb=0.0% dup=2912 | 4.5games/分 経過94分
+[block 18/48] games=450 forks=3612 samples=18578 | headroom(preview)=+12.2pt (n=3597) | trunc=0.0% opp_fb=0.0% dup=3094 | 4.4games/分 経過102分
+[block 19/48] games=475 forks=3802 samples=19551 | headroom(preview)=+12.2pt (n=3786) | trunc=0.0% opp_fb=0.0% dup=3261 | 4.4games/分 経過108分
+[block 20/48] games=500 forks=4019 samples=20636 | headroom(preview)=+12.1pt (n=4002) | trunc=0.0% opp_fb=0.0% dup=3478 | 4.5games/分 経過111分
+[block 21/48] games=525 forks=4227 samples=21684 | headroom(preview)=+12.1pt (n=4209) | trunc=0.0% opp_fb=0.0% dup=3678 | 4.4games/分 経過120分
+[block 22/48] games=550 forks=4419 samples=22708 | headroom(preview)=+11.9pt (n=4401) | trunc=0.0% opp_fb=0.0% dup=3806 | 4.5games/分 経過122分
+[block 23/48] games=575 forks=4630 samples=23797 | headroom(preview)=+11.8pt (n=4611) | trunc=0.0% opp_fb=0.0% dup=3983 | 4.5games/分 経過127分
+[block 24/48] games=600 forks=4819 samples=24747 | headroom(preview)=+11.7pt (n=4798) | trunc=0.0% opp_fb=0.0% dup=4167 | 4.5games/分 経過134分
+[block 25/48] games=625 forks=5031 samples=25791 | headroom(preview)=+11.7pt (n=5009) | trunc=0.0% opp_fb=0.0% dup=4395 | 4.7games/分 経過134分
+[block 26/48] games=650 forks=5215 samples=26753 | headroom(preview)=+11.7pt (n=5192) | trunc=0.0% opp_fb=0.0% dup=4537 | 4.5games/分 経過146分
+[block 27/48] games=675 forks=5413 samples=27783 | headroom(preview)=+11.7pt (n=5389) | trunc=0.0% opp_fb=0.0% dup=4695 | 4.6games/分 経過146分
+[block 28/48] games=700 forks=5612 samples=28801 | headroom(preview)=+11.7pt (n=5588) | trunc=0.0% opp_fb=0.0% dup=4871 | 4.6games/分 経過152分
+[block 29/48] games=725 forks=5827 samples=29903 | headroom(preview)=+11.7pt (n=5801) | trunc=0.0% opp_fb=0.0% dup=5059 | 4.7games/分 経過156分
+[block 30/48] games=750 forks=6028 samples=30949 | headroom(preview)=+11.7pt (n=6001) | trunc=0.0% opp_fb=0.0% dup=5219 | 4.4games/分 経過169分
+[block 31/48] games=775 forks=6231 samples=31982 | headroom(preview)=+11.8pt (n=6204) | trunc=0.0% opp_fb=0.0% dup=5404 | 4.6games/分 経過169分
+[block 32/48] games=800 forks=6442 samples=33032 | headroom(preview)=+11.8pt (n=6415) | trunc=0.0% opp_fb=0.0% dup=5620 | 4.6games/分 経過175分
+[block 33/48] games=825 forks=6634 samples=34035 | headroom(preview)=+11.8pt (n=6607) | trunc=0.0% opp_fb=0.0% dup=5769 | 4.5games/分 経過182分
+[block 34/48] games=850 forks=6816 samples=35019 | headroom(preview)=+12.0pt (n=6789) | trunc=0.0% opp_fb=0.0% dup=5877 | 4.7games/分 経過182分
+[block 35/48] games=875 forks=7004 samples=36014 | headroom(preview)=+11.9pt (n=6977) | trunc=0.0% opp_fb=0.0% dup=6010 | 4.6games/分 経過192分
+[block 36/48] games=900 forks=7187 samples=36951 | headroom(preview)=+11.9pt (n=7159) | trunc=0.0% opp_fb=0.0% dup=6171 | 4.6games/分 経過196分
+[block 37/48] games=925 forks=7397 samples=37969 | headroom(preview)=+11.9pt (n=7368) | trunc=0.0% opp_fb=0.0% dup=6413 | 4.1games/分 経過228分
+[block 38/48] games=950 forks=7591 samples=39007 | headroom(preview)=+11.9pt (n=7562) | trunc=0.0% opp_fb=0.0% dup=6539 | 4.2games/分 経過228分
+[block 39/48] games=975 forks=7802 samples=40066 | headroom(preview)=+11.9pt (n=7772) | trunc=0.0% opp_fb=0.0% dup=6746 | 4.3games/分 経過229分
+[block 40/48] games=1000 forks=8030 samples=41206 | headroom(preview)=+11.8pt (n=7998) | trunc=0.0% opp_fb=0.0% dup=6974 | 4.4games/分 経過229分
+[block 41/48] games=1025 forks=8220 samples=42190 | headroom(preview)=+11.8pt (n=8187) | trunc=0.0% opp_fb=0.0% dup=7130 | 4.5games/分 経過229分
+[block 42/48] games=1050 forks=8430 samples=43261 | headroom(preview)=+11.8pt (n=8395) | trunc=0.0% opp_fb=0.0% dup=7319 | 4.6games/分 経過229分
+[block 43/48] games=1075 forks=8632 samples=44314 | headroom(preview)=+11.8pt (n=8596) | trunc=0.0% opp_fb=0.0% dup=7478 | 4.5games/分 経過241分
+[block 44/48] games=1100 forks=8828 samples=45292 | headroom(preview)=+11.9pt (n=8790) | trunc=0.0% opp_fb=0.0% dup=7676 | 4.6games/分 経過241分
+[block 45/48] games=1125 forks=9040 samples=46414 | headroom(preview)=+11.9pt (n=9001) | trunc=0.0% opp_fb=0.0% dup=7826 | 4.5games/分 経過250分
+[block 46/48] games=1150 forks=9232 samples=47373 | headroom(preview)=+11.9pt (n=9191) | trunc=0.0% opp_fb=0.0% dup=8019 | 4.5games/分 経過257分
+[block 47/48] games=1175 forks=9429 samples=48423 | headroom(preview)=+11.8pt (n=9388) | trunc=0.0% opp_fb=0.0% dup=8151 | 4.6games/分 経過258分
+[block 48/48] games=1200 forks=9643 samples=49513 | headroom(preview)=+11.9pt (n=9600) | trunc=0.0% opp_fb=0.0% dup=8345 | 4.5games/分 経過269分
+
+=== 完了 ===
+{
+  "totals": {
+    "forks": 9643,
+    "fork_failures": 0,
+    "plans_rolled": 57858,
+    "plan_failures": 0,
+    "plans_terminal": 2770,
+    "duplicates": 8345,
+    "samples": 49513,
+    "rollouts": 1495776,
+    "rollout_truncated": 12,
+    "opp_fallbacks": 0,
+    "opp_calls": 67791418,
+    "headroom_sum": 1137.75,
+    "headroom_n": 9600,
+    "games": 1200
+  },
+  "per_opponent": {
+    "mega_lucario": {
+      "games": 240,
+      "samples": 10299,
+      "we_won": 70
+    },
+    "ionos": {
+      "games": 240,
+      "samples": 10960,
+      "we_won": 103
+    },
+    "dragapult": {
+      "games": 240,
+      "samples": 8352,
+      "we_won": 59
+    },
+    "mega_abomasnow": {
+      "games": 240,
+      "samples": 10466,
+      "we_won": 71
+    },
+    "mirror": {
+      "games": 240,
+      "samples": 9436,
+      "we_won": 121
+    }
+  }
+}
+Gate-D本判定は scripts/analyze_rollout_labels.py --dir data/rollout_labels/Dragapult/mc_v1 で実行

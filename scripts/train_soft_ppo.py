@@ -31,6 +31,12 @@ def main() -> None:
     ap.add_argument("--run-name", default=None,
                     help="TB run名（版管理・フィルタ用）。既定 soft_ppo_v3。"
                          "版ごとに soft_ppo_v3_2 等を指定するとTBで比較・絞り込みできる")
+    ap.add_argument("--opponent-pool", default=None,
+                    help="相手プール宣言YAML（既定=config.opponent_pool、"
+                         "無指定ならルールベース4種）。例 configs/opponent_pool.yaml")
+    ap.add_argument("--require-all-opponents", action="store_true",
+                    help="プール内のBC checkpointが1つでも欠けていたら失敗させる"
+                         "（既定は警告してスキップ）")
     ap.add_argument("--save-dir", default=None,
                     help="checkpoint保存先。既定 decks/<DECK>/models。"
                          "別系統run（例: 人間アンカー版）は既存soft_ppo_best.ptを"
@@ -73,6 +79,21 @@ def main() -> None:
     if args.resume:
         trainer.resume_from(payload)
 
+    # 相手プール（既定=ルールベース4種）。config か CLI で宣言ファイルを渡すと
+    # BC checkpoint を混成できる（docs/相手プール多デッキBC要件.md §0 の
+    # 「学習中の相手が実メタの3.4%」問題への対処）。
+    pool_cfg = args.opponent_pool or cfg_all.get("opponent_pool")
+    opponents = None
+    if pool_cfg:
+        from ptcg_rl.eval.bc_opponents import load_opponent_pool
+        opponents = load_opponent_pool(
+            pool_cfg,
+            device="cpu",  # 相手推論はCPU（学習GPUを食わない）
+            history_events=int(cfg_all.get("history_events", 96)),
+            skip_missing=not args.require_all_opponents,
+        )
+        print(f"[soft-ppo] 相手プール({pool_cfg}): {list(opponents)}")
+
     # run名（版）ごとに runs/<run> を分ける → TBでデッキ/版フィルタが効く
     run_name = args.run_name or "soft_ppo_v3"
     save_dir = args.save_dir or out.get("save_dir") or f"decks/{args.deck}/models"
@@ -94,6 +115,7 @@ def main() -> None:
         pbrs_coef=float(pbrs.get("lambda_coef", 0.0)),
         pbrs_coef_end=float(pbrs.get("lambda_coef_end", 0.0)),
         pbrs_decay_steps=int(pbrs.get("lambda_decay_steps", 0)),
+        opponents=opponents,
     )
     print(f"[soft-ppo] 完了 -> {save_dir}/soft_ppo_best.pt")
 

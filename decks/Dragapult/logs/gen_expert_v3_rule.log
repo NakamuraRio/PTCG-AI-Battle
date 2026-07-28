@@ -1,0 +1,82 @@
+=== Dragapult rule-base → human_replay_v1(v3) 教師データ生成 ===
+  games=3000 ε=0.15 seed=42 shard_size=20000 相手=['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow', 'mirror']
+  出力: /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule
+[gen-v3] 進捗 50/3000 ゲーム 累計 3661 サンプル (6s)
+[gen-v3] 進捗 100/3000 ゲーム 累計 7296 サンプル (12s)
+[gen-v3] 進捗 150/3000 ゲーム 累計 11104 サンプル (18s)
+[gen-v3] 進捗 200/3000 ゲーム 累計 14534 サンプル (24s)
+[gen-v3] 進捗 250/3000 ゲーム 累計 17661 サンプル (29s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0000.pt samples=20032
+[gen-v3] 進捗 300/3000 ゲーム 累計 21171 サンプル (40s)
+[gen-v3] 進捗 350/3000 ゲーム 累計 24638 サンプル (45s)
+[gen-v3] 進捗 400/3000 ゲーム 累計 28124 サンプル (51s)
+[gen-v3] 進捗 450/3000 ゲーム 累計 31456 サンプル (56s)
+[gen-v3] 進捗 500/3000 ゲーム 累計 35143 サンプル (62s)
+[gen-v3] 進捗 550/3000 ゲーム 累計 38918 サンプル (68s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0001.pt samples=20046
+[gen-v3] 進捗 600/3000 ゲーム 累計 42592 サンプル (78s)
+[gen-v3] 進捗 650/3000 ゲーム 累計 46190 サンプル (84s)
+[gen-v3] 進捗 700/3000 ゲーム 累計 49535 サンプル (89s)
+[gen-v3] 進捗 750/3000 ゲーム 累計 53138 サンプル (95s)
+[gen-v3] 進捗 800/3000 ゲーム 累計 56816 サンプル (101s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0002.pt samples=20057
+[gen-v3] 進捗 850/3000 ゲーム 累計 60553 サンプル (112s)
+[gen-v3] 進捗 900/3000 ゲーム 累計 64048 サンプル (117s)
+[gen-v3] 進捗 950/3000 ゲーム 累計 67229 サンプル (122s)
+[gen-v3] 進捗 1000/3000 ゲーム 累計 70484 サンプル (127s)
+[gen-v3] 進捗 1050/3000 ゲーム 累計 74061 サンプル (133s)
+[gen-v3] 進捗 1100/3000 ゲーム 累計 77479 サンプル (138s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0003.pt samples=20042
+[gen-v3] 進捗 1150/3000 ゲーム 累計 80646 サンプル (148s)
+[gen-v3] 進捗 1200/3000 ゲーム 累計 84149 サンプル (154s)
+[gen-v3] 進捗 1250/3000 ゲーム 累計 87660 サンプル (159s)
+[gen-v3] 進捗 1300/3000 ゲーム 累計 91302 サンプル (165s)
+[gen-v3] 進捗 1350/3000 ゲーム 累計 94894 サンプル (171s)
+[gen-v3] 進捗 1400/3000 ゲーム 累計 98535 サンプル (176s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0004.pt samples=20066
+[gen-v3] 進捗 1450/3000 ゲーム 累計 102288 サンプル (188s)
+[gen-v3] 進捗 1500/3000 ゲーム 累計 105542 サンプル (193s)
+[gen-v3] 進捗 1550/3000 ゲーム 累計 108692 サンプル (198s)
+[gen-v3] 進捗 1600/3000 ゲーム 累計 112145 サンプル (203s)
+[gen-v3] 進捗 1650/3000 ゲーム 累計 115367 サンプル (208s)
+[gen-v3] 進捗 1700/3000 ゲーム 累計 118876 サンプル (214s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0005.pt samples=20004
+[gen-v3] 進捗 1750/3000 ゲーム 累計 121962 サンプル (224s)
+[gen-v3] 進捗 1800/3000 ゲーム 累計 125341 サンプル (229s)
+[gen-v3] 進捗 1850/3000 ゲーム 累計 128726 サンプル (234s)
+[gen-v3] 進捗 1900/3000 ゲーム 累計 132434 サンプル (240s)
+[gen-v3] 進捗 1950/3000 ゲーム 累計 136013 サンプル (246s)
+[gen-v3] 進捗 2000/3000 ゲーム 累計 139444 サンプル (251s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0006.pt samples=20048
+[gen-v3] 進捗 2050/3000 ゲーム 累計 143202 サンプル (263s)
+[gen-v3] 進捗 2100/3000 ゲーム 累計 146372 サンプル (268s)
+[gen-v3] 進捗 2150/3000 ゲーム 累計 149896 サンプル (274s)
+[gen-v3] 進捗 2200/3000 ゲーム 累計 153493 サンプル (279s)
+[gen-v3] 進捗 2250/3000 ゲーム 累計 157174 サンプル (285s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0007.pt samples=20091
+[gen-v3] 進捗 2300/3000 ゲーム 累計 160795 サンプル (296s)
+[gen-v3] 進捗 2350/3000 ゲーム 累計 164295 サンプル (302s)
+[gen-v3] 進捗 2400/3000 ゲーム 累計 167434 サンプル (306s)
+[gen-v3] 進捗 2450/3000 ゲーム 累計 171075 サンプル (312s)
+[gen-v3] 進捗 2500/3000 ゲーム 累計 174450 サンプル (317s)
+[gen-v3] 進捗 2550/3000 ゲーム 累計 178108 サンプル (323s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0008.pt samples=20010
+[gen-v3] 進捗 2600/3000 ゲーム 累計 181381 サンプル (333s)
+[gen-v3] 進捗 2650/3000 ゲーム 累計 185170 サンプル (339s)
+[gen-v3] 進捗 2700/3000 ゲーム 累計 188629 サンプル (345s)
+[gen-v3] 進捗 2750/3000 ゲーム 累計 192346 サンプル (351s)
+[gen-v3] 進捗 2800/3000 ゲーム 累計 196071 サンプル (356s)
+[gen-v3] 進捗 2850/3000 ゲーム 累計 199748 サンプル (362s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0009.pt samples=20074
+[gen-v3] 進捗 2900/3000 ゲーム 累計 203492 サンプル (373s)
+[gen-v3] 進捗 2950/3000 ゲーム 累計 207225 サンプル (379s)
+[gen-v3] 進捗 3000/3000 ゲーム 累計 210522 サンプル (384s)
+[gen-v3] shard /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/shard_0010.pt samples=10052
+------------------------------------------------------------
+  vs mega_lucario     勝率  26.3% (158W 441L 1D) samples=40024
+  vs ionos            勝率  16.5% (99W 501L 0D) samples=47353
+  vs dragapult        勝率  17.7% (106W 494L 0D) samples=40084
+  vs mega_abomasnow   勝率  22.3% (134W 466L 0D) samples=43635
+  vs mirror           勝率  16.2% (97W 503L 0D) samples=39426
+  総合勝率 19.8% / 総サンプル 210522 / 勝者側サンプル比 25.1% / 所要 387s
+  manifest: /home/nakamura/PTCG-AI-Battle/data/human_replay/dragapult_rule/manifest.json

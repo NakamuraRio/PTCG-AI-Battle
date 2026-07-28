@@ -1,0 +1,60 @@
+{
+ "top100_marnies_grimmsnarl": [
+  {
+   "submission": "54858671",
+   "team": "Luca",
+   "mu": 1283.6,
+   "episodes": 104,
+   "win_rate": 0.798,
+   "fingerprint": "c20a8a46f5c6"
+  },
+  {
+   "submission": "54134392",
+   "team": "kazuki0123",
+   "mu": 1238.57,
+   "episodes": 86,
+   "win_rate": 0.674,
+   "fingerprint": "bd32b8f78253"
+  },
+  {
+   "submission": "54769280",
+   "team": "Luca",
+   "mu": 1231.09,
+   "episodes": 1296,
+   "win_rate": 0.63,
+   "fingerprint": "c20a8a46f5c6"
+  },
+  {
+   "submission": "54861775",
+   "team": "Oshbocker",
+   "mu": 1230.51,
+   "episodes": 352,
+   "win_rate": 0.679,
+   "fingerprint": "c20a8a46f5c6"
+  },
+  {
+   "submission": "54174735",
+   "team": "tonakaiiii",
+   "mu": 1228.08,
+   "episodes": 74,
+   "win_rate": 0.743,
+   "fingerprint": "4dbed9a0888f"
+  },
+  {
+   "submission": "54239010",
+   "team": "S4nkurero",
+   "mu": 1201.25,
+   "episodes": 507,
+   "win_rate": 0.621,
+   "fingerprint": "e2e03fe8ef95"
+  },
+  {
+   "submission": "54240301",
+   "team": "S4nkurero",
+   "mu": 1195.41,
+   "episodes": 356,
+   "win_rate": 0.643,
+   "fingerprint": "e2e03fe8ef95"
+  }
+ ]
+}

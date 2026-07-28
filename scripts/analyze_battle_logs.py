@@ -579,14 +579,15 @@ class GameAnalyzer:
 
 def run_opponent(opponent: str, games: int, checkpoint: str, deck_path: str,
                  history_events: int, shard_path: str,
-                 max_steps: int = 20000, use_guards: bool = False) -> list[dict]:
+                 max_steps: int = 20000, use_guards: bool = False,
+                 opponent_pool: str | None = None) -> list[dict]:
     """指定相手と games 戦して per-game 指標リストを返す。JSONLはシャードへ書く。"""
     import torch
 
     torch.set_num_threads(1)
     from ptcg_rl.envs import load_deck
     from ptcg_rl.envs.ptcg_env import PTCGGame
-    from ptcg_rl.eval.rule_based_opponents import load_opponent
+    from ptcg_rl.eval.opponent_pool import load_any_opponent
     from ptcg_rl.llm_agent.serialize import (
         CONTEXT_NAME, describe_option, render_board,
     )
@@ -601,7 +602,10 @@ def run_opponent(opponent: str, games: int, checkpoint: str, deck_path: str,
         learner = GuardedPolicy(net, device="cpu", history_events=history_events)
     else:
         learner = SoftDistillPolicy(net, device="cpu", history_events=history_events)
-    opp_deck, opp_policy = load_opponent(opponent)
+    # BC相手（他デッキ）もルールベースと同じ契約で解決する。訓練プールと評価
+    # プールが一致していないと「BC相手だけ強くなった」場合に効果なしと誤判定する。
+    opp_deck, opp_policy = load_any_opponent(
+        opponent, pool_path=opponent_pool, history_events=history_events)
 
     per_game: list[dict] = []
     with open(shard_path, "w", encoding="utf-8") as fh:
@@ -830,6 +834,9 @@ def main() -> None:
                         default=["mega_lucario", "ionos", "dragapult", "mega_abomasnow"])
     parser.add_argument("--guards", choices=["on", "off"], default="off",
                         help="on で知識ガード付き方策(GuardedPolicy)を測る")
+    parser.add_argument("--opponent-pool", default=None,
+                        help="BC相手プールの宣言yaml。--opponents にBC相手名を"
+                             "書く場合に必須（例 configs/opponent_pool.yaml）")
     args = parser.parse_args()
 
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")  # 分析はCPUで（GPUは学習中）
@@ -849,7 +856,7 @@ def main() -> None:
         futs = {
             ex.submit(run_opponent, name, args.games, args.checkpoint, args.deck,
                       args.history_events, shard_paths[name], args.max_steps,
-                      args.guards == "on"): name
+                      args.guards == "on", args.opponent_pool): name
             for name in args.opponents
         }
         for fut in cf.as_completed(futs):

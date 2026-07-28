@@ -1,0 +1,37 @@
+[human-bc] samples=542535 勝者側=213772 (39.4%) 上位チーム=[('mc_rollout', 542535)]
+[soft-v3] samples=542535 train=489656 val=52879 games=1200 device=cuda
+[soft-v3] epoch=1/22 train_loss=0.6759 val_loss=0.5357 val_strict=0.752 val_equiv=0.846 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.7519) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=2/22 train_loss=0.4620 val_loss=0.4699 val_strict=0.803 val_equiv=0.871 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8031) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=3/22 train_loss=0.3985 val_loss=0.4611 val_strict=0.819 val_equiv=0.878 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8188) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=4/22 train_loss=0.3598 val_loss=0.4466 val_strict=0.824 val_equiv=0.882 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8237) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=5/22 train_loss=0.3327 val_loss=0.4291 val_strict=0.834 val_equiv=0.888 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8344) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=6/22 train_loss=0.3110 val_loss=0.4221 val_strict=0.841 val_equiv=0.892 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8409) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=7/22 train_loss=0.2913 val_loss=0.4277 val_strict=0.842 val_equiv=0.893 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8416) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=8/22 train_loss=0.2742 val_loss=0.4200 val_strict=0.844 val_equiv=0.895 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8442) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=9/22 train_loss=0.2583 val_loss=0.4270 val_strict=0.846 val_equiv=0.896 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.8456) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=10/22 train_loss=0.2434 val_loss=0.4263 val_strict=0.850 val_equiv=0.898 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8498) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=11/22 train_loss=0.2305 val_loss=0.4250 val_strict=0.850 val_equiv=0.899 val_count=1.000
+[soft-v3] epoch=12/22 train_loss=0.2173 val_loss=0.4274 val_strict=0.849 val_equiv=0.898 val_count=1.000
+[soft-v3] epoch=13/22 train_loss=0.2055 val_loss=0.4339 val_strict=0.850 val_equiv=0.899 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8503) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=14/22 train_loss=0.1948 val_loss=0.4301 val_strict=0.852 val_equiv=0.901 val_count=1.000
+[soft-v3] best checkpoint (strict_acc=0.8522) -> decks/Dragapult/models/crr_mc_v2.pt
+[soft-v3] epoch=15/22 train_loss=0.1851 val_loss=0.4347 val_strict=0.852 val_equiv=0.901 val_count=1.000
+[soft-v3] epoch=16/22 train_loss=0.1764 val_loss=0.4414 val_strict=0.852 val_equiv=0.901 val_count=1.000
+[soft-v3] epoch=17/22 train_loss=0.1684 val_loss=0.4487 val_strict=0.851 val_equiv=0.900 val_count=1.000
+[soft-v3] epoch=18/22 train_loss=0.1619 val_loss=0.4493 val_strict=0.852 val_equiv=0.901 val_count=1.000
+[soft-v3] epoch=19/22 train_loss=0.1568 val_loss=0.4567 val_strict=0.851 val_equiv=0.900 val_count=1.000
+[soft-v3] epoch=20/22 train_loss=0.1534 val_loss=0.4568 val_strict=0.852 val_equiv=0.901 val_count=1.000
+[soft-v3] epoch=21/22 train_loss=0.1507 val_loss=0.4581 val_strict=0.852 val_equiv=0.901 val_count=1.000
+[soft-v3] epoch=22/22 train_loss=0.1496 val_loss=0.4580 val_strict=0.852 val_equiv=0.901 val_count=1.000
+[human-bc] 学習完了 -> decks/Dragapult/models/crr_mc_v2.pt

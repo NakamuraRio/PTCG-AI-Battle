@@ -1,0 +1,36 @@
+{
+ "chunk2": [
+  {
+   "submission": "54554421",
+   "team": "Budew",
+   "mu": 1170.66,
+   "episodes": 1614,
+   "win_rate": 0.594,
+   "fingerprint": "747769779b60"
+  },
+  {
+   "submission": "54796375",
+   "team": "懒惰的金枪鱼",
+   "mu": 1141.75,
+   "episodes": 464,
+   "win_rate": 0.588,
+   "fingerprint": "67cf83ea7e09"
+  },
+  {
+   "submission": "54553615",
+   "team": "MPGaming",
+   "mu": 1178.31,
+   "episodes": 368,
+   "win_rate": 0.655,
+   "fingerprint": "67cf83ea7e09"
+  },
+  {
+   "submission": "54711342",
+   "team": "Luca",
+   "mu": 1179.07,
+   "episodes": 222,
+   "win_rate": 0.658,
+   "fingerprint": "03822cc73f78"
+  }
+ ]
+}

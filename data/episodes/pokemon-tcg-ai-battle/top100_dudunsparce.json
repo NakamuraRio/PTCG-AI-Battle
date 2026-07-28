@@ -1,0 +1,228 @@
+{
+ "top100_dudunsparce": [
+  {
+   "submission": "53861223",
+   "team": "charmq",
+   "mu": 1265.32,
+   "episodes": 51,
+   "win_rate": 0.686,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53861276",
+   "team": "charmq",
+   "mu": 1245.22,
+   "episodes": 56,
+   "win_rate": 0.732,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53876944",
+   "team": "foo_foo",
+   "mu": 1217.79,
+   "episodes": 170,
+   "win_rate": 0.541,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53871141",
+   "team": "好吃拉麵",
+   "mu": 1215.13,
+   "episodes": 50,
+   "win_rate": 0.7,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53872084",
+   "team": "foo_foo",
+   "mu": 1190.44,
+   "episodes": 161,
+   "win_rate": 0.578,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53868191",
+   "team": "tk",
+   "mu": 1183.15,
+   "episodes": 68,
+   "win_rate": 0.632,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53918889",
+   "team": "Ketchum Alt",
+   "mu": 1183.09,
+   "episodes": 106,
+   "win_rate": 0.547,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53928485",
+   "team": "Mogja J",
+   "mu": 1180.24,
+   "episodes": 62,
+   "win_rate": 0.645,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "54026293",
+   "team": "Kyohei",
+   "mu": 1176.63,
+   "episodes": 59,
+   "win_rate": 0.627,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53894638",
+   "team": "blue0620",
+   "mu": 1172.98,
+   "episodes": 158,
+   "win_rate": 0.576,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53878693",
+   "team": "Naoki Maeda",
+   "mu": 1171.85,
+   "episodes": 159,
+   "win_rate": 0.516,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53932299",
+   "team": "suwat513",
+   "mu": 1170.31,
+   "episodes": 60,
+   "win_rate": 0.6,
+   "fingerprint": "71fd18010ecc"
+  },
+  {
+   "submission": "53898638",
+   "team": "nyanlinnmya",
+   "mu": 1168.91,
+   "episodes": 57,
+   "win_rate": 0.649,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53885865",
+   "team": "yuki",
+   "mu": 1164.47,
+   "episodes": 74,
+   "win_rate": 0.716,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53987110",
+   "team": "Mogja J",
+   "mu": 1162.41,
+   "episodes": 53,
+   "win_rate": 0.755,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53867279",
+   "team": "graybackcat",
+   "mu": 1157.59,
+   "episodes": 70,
+   "win_rate": 0.629,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53988201",
+   "team": "カントー地方マスター",
+   "mu": 1157.14,
+   "episodes": 46,
+   "win_rate": 0.652,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53878378",
+   "team": "viss",
+   "mu": 1156.19,
+   "episodes": 75,
+   "win_rate": 0.64,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53867811",
+   "team": "graybackcat",
+   "mu": 1156.16,
+   "episodes": 167,
+   "win_rate": 0.533,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53928472",
+   "team": "Mogja J",
+   "mu": 1150.07,
+   "episodes": 62,
+   "win_rate": 0.694,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53930494",
+   "team": "nyanlinnmya",
+   "mu": 1145.92,
+   "episodes": 52,
+   "win_rate": 0.731,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53867979",
+   "team": "persn",
+   "mu": 1144.42,
+   "episodes": 170,
+   "win_rate": 0.541,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "54049523",
+   "team": "pompom555",
+   "mu": 1143.04,
+   "episodes": 103,
+   "win_rate": 0.534,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53908453",
+   "team": "nyanlinnmya",
+   "mu": 1142.75,
+   "episodes": 105,
+   "win_rate": 0.533,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53985383",
+   "team": "Eamonn Kashyap",
+   "mu": 1138.26,
+   "episodes": 33,
+   "win_rate": 0.606,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "53927607",
+   "team": "Shun",
+   "mu": 1135.94,
+   "episodes": 64,
+   "win_rate": 0.734,
+   "fingerprint": "fd9b18f45d49"
+  },
+  {
+   "submission": "53900174",
+   "team": "yuki",
+   "mu": 1134.75,
+   "episodes": 59,
+   "win_rate": 0.695,
+   "fingerprint": "04dbbd93391d"
+  },
+  {
+   "submission": "54072037",
+   "team": "Kyohei",
+   "mu": 1132.38,
+   "episodes": 57,
+   "win_rate": 0.754,
+   "fingerprint": "04dbbd93391d"
+  }
+ ]
+}

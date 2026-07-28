@@ -75,6 +75,21 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--shard-games", type=int, default=25)
     ap.add_argument("--out-dir", default="data/rollout_labels/Alakazam/v1")
+    # --- ライン②(MC実測+CRR)向け。既定は従来挙動と完全一致 ---
+    ap.add_argument("--rollout-actor", choices=["bc", "teacher"], default="bc",
+                    help="葉から先を読む自分側の方策。teacher=教師rule-base"
+                         "（ロールアウト方策改善の基底を強い方に置く）")
+    ap.add_argument("--rulebase-dir", default=None,
+                    help="--rollout-actor teacher / --teacher-plan 用の教師ディレクトリ")
+    ap.add_argument("--teacher-plan", action="store_true",
+                    help="教師の打ち回しを候補プランに必ず1本入れる")
+    ap.add_argument("--record-decisions", action="store_true",
+                    help="各プランの決定列をBC形式で保存（方策学習=CRRに必須）")
+    ap.add_argument("--opponent-pool", default=None,
+                    help="BC相手プールの宣言 yaml（例 configs/opponent_pool.yaml）")
+    ap.add_argument("--opponents", default=None,
+                    help="対戦相手のカンマ区切り（省略時=ルールベース4種+mirror）。"
+                         "BC相手名は --opponent-pool の bc: 節で解決される")
     ap.add_argument("--overwrite", action="store_true",
                     help="既存出力があっても新規作成し直す（既定はresume）")
     args = ap.parse_args()
@@ -91,6 +106,13 @@ def main() -> None:
         rollouts_per_plan=args.rollouts,
         temperature=args.temperature,
         seed=args.seed,
+        rollout_actor=args.rollout_actor,
+        rulebase_dir=args.rulebase_dir,
+        include_teacher_plan=bool(args.teacher_plan),
+        record_decisions=bool(args.record_decisions),
+        opponent_pool=args.opponent_pool,
+        **({"opponents": tuple(x.strip() for x in args.opponents.split(",") if x.strip())}
+           if args.opponents else {}),
     )
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

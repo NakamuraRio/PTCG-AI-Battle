@@ -23,6 +23,8 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--marwil-beta", type=float, default=None)
+    parser.add_argument("--crr-beta", type=float, default=None,
+                        help="CRR重み exp(beta*A) の温度。config を上書きする")
     parser.add_argument("--init", default=None)
     parser.add_argument("--run-name", default=None)
     parser.add_argument("--out", default=None)
@@ -46,6 +48,8 @@ def main() -> None:
         train_values["batch_size"] = args.batch_size
     if args.marwil_beta is not None:
         train_values["marwil_beta"] = args.marwil_beta
+    if args.crr_beta is not None:
+        train_values["crr_beta"] = args.crr_beta
 
     pattern = args.expert_glob or data_cfg.get(
         "expert_glob",

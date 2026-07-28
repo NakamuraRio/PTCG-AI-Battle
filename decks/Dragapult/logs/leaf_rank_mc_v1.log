@@ -1,0 +1,28 @@
+[leaf_rank] labels=data/rollout_labels/Dragapult/mc_v1 学習可能サンプル=46743
+[leaf_rank] エンコーダ初期化 <- decks/Dragapult/models/rbv2_bc_v1.pt (epoch=32)
+[leaf_rank] encode開始 samples=46743
+  encode 5000/46743
+  encode 10000/46743
+  encode 15000/46743
+  encode 20000/46743
+  encode 25000/46743
+  encode 30000/46743
+  encode 35000/46743
+  encode 40000/46743
+  encode 45000/46743
+[leaf_rank] encoded=46743 forks=9485 (train 8533fork/42006 val 952fork/4737) device=cuda
+[leaf_rank] epoch=1/12 loss=0.3244 | val acc@25=0.682 acc@10=0.649(4295) acc@5=0.623 auc=0.854 | 捕獲=+4.0pt/oracle+16.4pt
+[leaf_rank] epoch=2/12 loss=0.2931 | val acc@25=0.694 acc@10=0.654(4295) acc@5=0.626 auc=0.876 | 捕獲=+5.1pt/oracle+16.4pt
+[leaf_rank] epoch=3/12 loss=0.2771 | val acc@25=0.699 acc@10=0.663(4295) acc@5=0.633 auc=0.895 | 捕獲=+5.1pt/oracle+16.4pt
+[leaf_rank] epoch=4/12 loss=0.2665 | val acc@25=0.710 acc@10=0.667(4295) acc@5=0.638 auc=0.904 | 捕獲=+5.3pt/oracle+16.4pt
+[leaf_rank] epoch=5/12 loss=0.2590 | val acc@25=0.718 acc@10=0.675(4295) acc@5=0.645 auc=0.910 | 捕獲=+5.3pt/oracle+16.4pt
+[leaf_rank] epoch=6/12 loss=0.2520 | val acc@25=0.715 acc@10=0.673(4295) acc@5=0.645 auc=0.916 | 捕獲=+5.2pt/oracle+16.4pt
+[leaf_rank] epoch=7/12 loss=0.2480 | val acc@25=0.714 acc@10=0.671(4295) acc@5=0.641 auc=0.920 | 捕獲=+5.1pt/oracle+16.4pt
+[leaf_rank] epoch=8/12 loss=0.2435 | val acc@25=0.712 acc@10=0.670(4295) acc@5=0.641 auc=0.922 | 捕獲=+5.2pt/oracle+16.4pt
+[leaf_rank] epoch=9/12 loss=0.2409 | val acc@25=0.712 acc@10=0.669(4295) acc@5=0.640 auc=0.924 | 捕獲=+4.8pt/oracle+16.4pt
+[leaf_rank] epoch=10/12 loss=0.2391 | val acc@25=0.710 acc@10=0.667(4295) acc@5=0.638 auc=0.925 | 捕獲=+5.0pt/oracle+16.4pt
+[leaf_rank] epoch=11/12 loss=0.2365 | val acc@25=0.711 acc@10=0.669(4295) acc@5=0.638 auc=0.925 | 捕獲=+4.9pt/oracle+16.4pt
+[leaf_rank] epoch=12/12 loss=0.2368 | val acc@25=0.710 acc@10=0.669(4295) acc@5=0.639 auc=0.925 | 捕獲=+4.9pt/oracle+16.4pt
+[leaf_rank] best: {'epoch': 5, 'auc': 0.9101351616003489, 'pair_acc@5': 0.6452351594151841, 'pairs@5': 5677, 'pair_acc@10': 0.6752037252619325, 'pairs@10': 4295, 'pair_acc@25': 0.7179104477611941, 'pairs@25': 2680, 'captured_pt': 5.3354075492341355, 'oracle_pt': 16.418216630196937, 'capture_forks': 914} -> decks/Dragapult/models/leaf_rank_mc_v1.pt
+
+Gate-M（pair_acc@10 >= 70%）: 0.675 (n=4295) → **FAIL**

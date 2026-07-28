@@ -1,0 +1,64 @@
+Traceback (most recent call last):
+  File "/home/nakamura/PTCG-AI-Battle/scripts/train_human_bc.py", line 103, in <module>
+    main()
+    ~~~~^^
+  File "/home/nakamura/PTCG-AI-Battle/scripts/train_human_bc.py", line 54, in main
+    samples = load_human_samples(pattern)
+  File "/home/nakamura/PTCG-AI-Battle/src/ptcg_rl/data/episode_convert.py", line 319, in load_human_samples
+    raise ValueError(f"非互換データ: {path}")
+ValueError: 非互換データ: data/expert/Dragapult/shard_0000.pt
+[human-bc] samples=210522 勝者側=52833 (25.1%) 上位チーム=[('rulebase', 210522)]
+[soft-v3] samples=210522 train=189372 val=21150 games=3000 device=cuda
+[soft-v3] epoch=1/35 train_loss=0.6870 val_loss=0.5013 val_strict=0.757 val_equiv=0.848 val_count=0.997
+[soft-v3] best checkpoint (strict_acc=0.7570) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=2/35 train_loss=0.4395 val_loss=0.4034 val_strict=0.842 val_equiv=0.886 val_count=0.997
+[soft-v3] best checkpoint (strict_acc=0.8419) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=3/35 train_loss=0.3671 val_loss=0.3638 val_strict=0.850 val_equiv=0.898 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8501) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=4/35 train_loss=0.3276 val_loss=0.3234 val_strict=0.862 val_equiv=0.913 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8617) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=5/35 train_loss=0.2978 val_loss=0.3182 val_strict=0.866 val_equiv=0.915 val_count=0.997
+[soft-v3] best checkpoint (strict_acc=0.8657) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=6/35 train_loss=0.2695 val_loss=0.3134 val_strict=0.867 val_equiv=0.917 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8674) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=7/35 train_loss=0.2482 val_loss=0.2930 val_strict=0.878 val_equiv=0.926 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8784) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=8/35 train_loss=0.2316 val_loss=0.2920 val_strict=0.879 val_equiv=0.926 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8793) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=9/35 train_loss=0.2116 val_loss=0.2871 val_strict=0.882 val_equiv=0.929 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8817) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=10/35 train_loss=0.1942 val_loss=0.2931 val_strict=0.883 val_equiv=0.929 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8828) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=11/35 train_loss=0.1795 val_loss=0.2898 val_strict=0.882 val_equiv=0.932 val_count=0.998
+[soft-v3] epoch=12/35 train_loss=0.1657 val_loss=0.3024 val_strict=0.884 val_equiv=0.932 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8836) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=13/35 train_loss=0.1509 val_loss=0.2993 val_strict=0.886 val_equiv=0.934 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8858) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=14/35 train_loss=0.1374 val_loss=0.3190 val_strict=0.886 val_equiv=0.934 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8862) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=15/35 train_loss=0.1264 val_loss=0.3157 val_strict=0.889 val_equiv=0.936 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8891) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=16/35 train_loss=0.1154 val_loss=0.3285 val_strict=0.884 val_equiv=0.934 val_count=0.998
+[soft-v3] epoch=17/35 train_loss=0.1074 val_loss=0.3281 val_strict=0.889 val_equiv=0.937 val_count=0.998
+[soft-v3] epoch=18/35 train_loss=0.0963 val_loss=0.3380 val_strict=0.886 val_equiv=0.934 val_count=0.998
+[soft-v3] epoch=19/35 train_loss=0.0883 val_loss=0.3479 val_strict=0.888 val_equiv=0.935 val_count=0.998
+[soft-v3] epoch=20/35 train_loss=0.0816 val_loss=0.3479 val_strict=0.887 val_equiv=0.936 val_count=0.998
+[soft-v3] epoch=21/35 train_loss=0.0750 val_loss=0.3610 val_strict=0.890 val_equiv=0.939 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8899) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=22/35 train_loss=0.0685 val_loss=0.3529 val_strict=0.892 val_equiv=0.940 val_count=0.997
+[soft-v3] best checkpoint (strict_acc=0.8919) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=23/35 train_loss=0.0640 val_loss=0.3709 val_strict=0.893 val_equiv=0.941 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.8931) -> decks/Dragapult/models/rule_bc_v1.pt
+[soft-v3] epoch=24/35 train_loss=0.0598 val_loss=0.3793 val_strict=0.890 val_equiv=0.938 val_count=0.998
+[soft-v3] epoch=25/35 train_loss=0.0564 val_loss=0.3804 val_strict=0.892 val_equiv=0.940 val_count=0.998
+[soft-v3] epoch=26/35 train_loss=0.0535 val_loss=0.3836 val_strict=0.893 val_equiv=0.941 val_count=0.998
+[soft-v3] epoch=27/35 train_loss=0.0507 val_loss=0.3928 val_strict=0.893 val_equiv=0.940 val_count=0.998
+[soft-v3] epoch=28/35 train_loss=0.0493 val_loss=0.3929 val_strict=0.892 val_equiv=0.940 val_count=0.998
+[soft-v3] epoch=29/35 train_loss=0.0475 val_loss=0.3929 val_strict=0.891 val_equiv=0.940 val_count=0.998
+[soft-v3] epoch=30/35 train_loss=0.0463 val_loss=0.3909 val_strict=0.892 val_equiv=0.941 val_count=0.998
+[soft-v3] epoch=31/35 train_loss=0.0453 val_loss=0.3961 val_strict=0.892 val_equiv=0.941 val_count=0.998
+[soft-v3] epoch=32/35 train_loss=0.0445 val_loss=0.3969 val_strict=0.892 val_equiv=0.941 val_count=0.998
+[soft-v3] epoch=33/35 train_loss=0.0440 val_loss=0.3972 val_strict=0.892 val_equiv=0.941 val_count=0.998
+[soft-v3] epoch=34/35 train_loss=0.0440 val_loss=0.3967 val_strict=0.892 val_equiv=0.941 val_count=0.998
+[soft-v3] epoch=35/35 train_loss=0.0438 val_loss=0.3966 val_strict=0.892 val_equiv=0.941 val_count=0.998
+[human-bc] 学習完了 -> decks/Dragapult/models/rule_bc_v1.pt

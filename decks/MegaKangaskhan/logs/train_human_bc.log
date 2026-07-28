@@ -1,0 +1,57 @@
+[human-bc] samples=191891 勝者側=122188 (63.7%) 上位チーム=[('__Taichicchi__', 53516), ('MPGaming', 48900), ('Budew', 47912), ('懒惰的金枪鱼', 27439), ('Luca', 12872)]
+[soft-v3] samples=191891 train=172786 val=19105 games=3461 device=cuda
+[soft-v3] epoch=1/35 train_loss=1.0673 val_loss=0.9562 val_strict=0.539 val_equiv=0.690 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.5390) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=2/35 train_loss=0.9176 val_loss=0.8926 val_strict=0.555 val_equiv=0.709 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.5555) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=3/35 train_loss=0.8452 val_loss=0.8595 val_strict=0.562 val_equiv=0.719 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.5619) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=4/35 train_loss=0.7977 val_loss=0.8110 val_strict=0.584 val_equiv=0.741 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.5837) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=5/35 train_loss=0.7619 val_loss=0.7938 val_strict=0.586 val_equiv=0.744 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.5858) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=6/35 train_loss=0.7253 val_loss=0.7736 val_strict=0.595 val_equiv=0.751 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.5952) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=7/35 train_loss=0.6944 val_loss=0.7845 val_strict=0.593 val_equiv=0.747 val_count=0.999
+[soft-v3] epoch=8/35 train_loss=0.6654 val_loss=0.7814 val_strict=0.604 val_equiv=0.753 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6041) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=9/35 train_loss=0.6337 val_loss=0.7776 val_strict=0.613 val_equiv=0.759 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.6135) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=10/35 train_loss=0.6056 val_loss=0.7934 val_strict=0.639 val_equiv=0.755 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6389) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=11/35 train_loss=0.5763 val_loss=0.7982 val_strict=0.643 val_equiv=0.756 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6427) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=12/35 train_loss=0.5464 val_loss=0.7985 val_strict=0.652 val_equiv=0.754 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6525) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=13/35 train_loss=0.5144 val_loss=0.8225 val_strict=0.673 val_equiv=0.755 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6731) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=14/35 train_loss=0.4853 val_loss=0.8347 val_strict=0.680 val_equiv=0.757 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6803) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=15/35 train_loss=0.4555 val_loss=0.8390 val_strict=0.681 val_equiv=0.756 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.6811) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=16/35 train_loss=0.4278 val_loss=0.8678 val_strict=0.681 val_equiv=0.755 val_count=0.998
+[soft-v3] epoch=17/35 train_loss=0.4021 val_loss=0.8998 val_strict=0.685 val_equiv=0.754 val_count=0.998
+[soft-v3] best checkpoint (strict_acc=0.6855) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=18/35 train_loss=0.3760 val_loss=0.9122 val_strict=0.685 val_equiv=0.756 val_count=0.999
+[soft-v3] epoch=19/35 train_loss=0.3520 val_loss=0.9542 val_strict=0.685 val_equiv=0.751 val_count=0.999
+[soft-v3] epoch=20/35 train_loss=0.3301 val_loss=0.9662 val_strict=0.686 val_equiv=0.753 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6863) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=21/35 train_loss=0.3085 val_loss=0.9931 val_strict=0.685 val_equiv=0.751 val_count=0.998
+[soft-v3] epoch=22/35 train_loss=0.2898 val_loss=1.0189 val_strict=0.687 val_equiv=0.750 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6871) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=23/35 train_loss=0.2742 val_loss=1.0456 val_strict=0.690 val_equiv=0.751 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6903) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=24/35 train_loss=0.2584 val_loss=1.0578 val_strict=0.690 val_equiv=0.753 val_count=0.998
+[soft-v3] epoch=25/35 train_loss=0.2434 val_loss=1.0898 val_strict=0.688 val_equiv=0.751 val_count=0.998
+[soft-v3] epoch=26/35 train_loss=0.2322 val_loss=1.1038 val_strict=0.689 val_equiv=0.750 val_count=0.999
+[soft-v3] epoch=27/35 train_loss=0.2219 val_loss=1.1111 val_strict=0.691 val_equiv=0.751 val_count=0.999
+[soft-v3] best checkpoint (strict_acc=0.6908) -> decks/MegaKangaskhan/models/human_bc_v1.pt
+[soft-v3] epoch=28/35 train_loss=0.2113 val_loss=1.1256 val_strict=0.690 val_equiv=0.751 val_count=0.999
+[soft-v3] epoch=29/35 train_loss=0.2054 val_loss=1.1433 val_strict=0.690 val_equiv=0.751 val_count=0.999
+[soft-v3] epoch=30/35 train_loss=0.1987 val_loss=1.1530 val_strict=0.689 val_equiv=0.750 val_count=0.999
+[soft-v3] epoch=31/35 train_loss=0.1942 val_loss=1.1614 val_strict=0.690 val_equiv=0.750 val_count=0.999
+[soft-v3] epoch=32/35 train_loss=0.1909 val_loss=1.1662 val_strict=0.690 val_equiv=0.750 val_count=0.999
+[soft-v3] epoch=33/35 train_loss=0.1872 val_loss=1.1681 val_strict=0.690 val_equiv=0.751 val_count=0.999
+[soft-v3] epoch=34/35 train_loss=0.1862 val_loss=1.1691 val_strict=0.690 val_equiv=0.750 val_count=0.999
+[soft-v3] epoch=35/35 train_loss=0.1857 val_loss=1.1697 val_strict=0.690 val_equiv=0.750 val_count=0.999
+[human-bc] 学習完了 -> decks/MegaKangaskhan/models/human_bc_v1.pt

@@ -1,0 +1,70 @@
+[crr] 入力 48 shard
+[crr] shard 1/48 済 fork=173 決定=10816
+[crr] shard 2/48 済 fork=354 決定=21871
+[crr] shard 3/48 済 fork=550 決定=33623
+[crr] shard 4/48 済 fork=733 決定=44242
+[crr] shard 5/48 済 fork=924 決定=55788
+[crr] shard 6/48 済 fork=1117 決定=67450
+[crr] shard 7/48 済 fork=1304 決定=78835
+[crr] shard 8/48 済 fork=1509 決定=91946
+[crr] shard 9/48 済 fork=1713 決定=103924
+[crr] shard 10/48 済 fork=1921 決定=114981
+[crr] shard 11/48 済 fork=2097 決定=123706
+[crr] shard 12/48 済 fork=2314 決定=134597
+[crr] shard 13/48 済 fork=2513 決定=145453
+[crr] shard 14/48 済 fork=2706 決定=158337
+[crr] shard 15/48 済 fork=2887 決定=169446
+[crr] shard 16/48 済 fork=3076 決定=181890
+[crr] shard 17/48 済 fork=3278 決定=194311
+[crr] shard 18/48 済 fork=3451 決定=204427
+[crr] shard 19/48 済 fork=3633 決定=215018
+[crr] shard 20/48 済 fork=3844 決定=226991
+[crr] shard 21/48 済 fork=4047 決定=238240
+[crr] shard 22/48 済 fork=4224 決定=249803
+[crr] shard 23/48 済 fork=4426 決定=261766
+[crr] shard 24/48 済 fork=4601 決定=271520
+[crr] shard 25/48 済 fork=4801 決定=282181
+[crr] shard 26/48 済 fork=4977 決定=292762
+[crr] shard 27/48 済 fork=5166 決定=304497
+[crr] shard 28/48 済 fork=5354 決定=315235
+[crr] shard 29/48 済 fork=5560 決定=327031
+[crr] shard 30/48 済 fork=5749 決定=339375
+[crr] shard 31/48 済 fork=5944 決定=351231
+[crr] shard 32/48 済 fork=6146 決定=362234
+[crr] shard 33/48 済 fork=6330 決定=372856
+[crr] shard 34/48 済 fork=6504 決定=384188
+[crr] shard 35/48 済 fork=6684 決定=395507
+[crr] shard 36/48 済 fork=6862 決定=405632
+[crr] shard 37/48 済 fork=7065 決定=416155
+[crr] shard 38/48 済 fork=7250 決定=428894
+[crr] shard 39/48 済 fork=7456 決定=440049
+[crr] shard 40/48 済 fork=7670 決定=452017
+[crr] shard 41/48 済 fork=7846 決定=462712
+[crr] shard 42/48 済 fork=8044 決定=474024
+[crr] shard 43/48 済 fork=8236 決定=485730
+[crr] shard 44/48 済 fork=8422 決定=496085
+[crr] shard 45/48 済 fork=8629 決定=509492
+[crr] shard 46/48 済 fork=8811 決定=519494
+[crr] shard 47/48 済 fork=8997 決定=531103
+[crr] shard 48/48 済 fork=9198 決定=542535
+{
+  "label_dir": "data/rollout_labels/Dragapult/mc_v1",
+  "input_shards": 48,
+  "baseline": "mean",
+  "plans_seen": 49513,
+  "excluded_kinds": [
+    "random"
+  ],
+  "plans_excluded": 9115,
+  "forks_used": 9198,
+  "forks_dropped": 287,
+  "plans": 37341,
+  "decisions": 542535,
+  "games": 1200,
+  "shards": 28,
+  "adv_mean": 0.02348338203984896,
+  "adv_std": 0.1652791707242966,
+  "adv_frac_pos": 0.4138078787391875,
+  "adv_abs_mean": 0.10297807844148077
+}
+[crr] 出力 data/human_replay/dragapult_mc_v2 (28 shard / 0 決定)
