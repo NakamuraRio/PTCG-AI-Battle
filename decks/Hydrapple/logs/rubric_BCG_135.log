@@ -1,0 +1,20 @@
+[ablation] 新要素ON: B,C,G
+{
+ "R1_teal_dance_rate": 0.9746835443037974,
+ "R2_ripening_rate": 0.6472491909385113,
+ "R3_meganium_turn_med": 4,
+ "R3_meganium_fail_rate": 0.21481481481481482,
+ "R4_hydrapple_turn_med": 4,
+ "R4_hydrapple_fail_rate": 0.17037037037037037,
+ "R5_syrup_dmg_with_meg_avg": 550.8823529411765,
+ "R5_syrup_count": 255,
+ "R6_attack_rate_turn3plus": 0.9958762886597938,
+ "R7_hand_grass_at_turn_end_avg": 0.3148148148148148,
+ "R8_chain_evo_turns": 178,
+ "R8_per_game": 1.3185185185185184,
+ "R9_fez_early_rate": 0.9583333333333334,
+ "R10_attach_per_turn_avg": 1.2563903950426025,
+ "games": 135,
+ "winrate": 0.5111111111111111,
+ "ablation": ""
+}

@@ -134,9 +134,17 @@ _DEBUG_PATH = os.environ.get("PTCG_RULE_DEBUG")
 #   G: ハイパーボール積極化。現行ゲート negative_hand_count>=2 は発火が稀で、
 #      サーチ不足→ライン不成立（対dragapult敗戦の半数でメガニウム不成立）に寄与。
 #      山に高価値ターゲット（不足ラインパーツ等 hand_score>=20000）が居れば使う。
+#   H: 回復優先。ルーブリックR2実測58%: 手札の草エネが少ない番は みどりのまい
+#      (47000)が先に弾を使い切り、じゅくせいチャージ(43000)が不発になる。
+#      自分の場に被弾個体がいる番は じゅくせいチャージを48000に引き上げ、
+#      「毎ターン30回復でワンパン合算ラインを外し続ける」（対ボム系の定石）を実装。
 # ---------------------------------------------------------------------------
-_NEW_ELEMS: tuple = ("A", "B", "C", "E", "S", "F", "G")
-_ADOPTED: tuple = ()
+_NEW_ELEMS: tuple = ("A", "B", "C", "E", "S", "F", "G", "H")
+# 採用確定（判定台帳: docs/Hydrappleルールベース要件.md §6）:
+#   B: 主砲昇格       2026-07-30 単発+3.69pt p<1e-4 / 複製+2.07pt p=0.0074
+#   C: エネ分散(B前提) 2026-07-31 単発+3.02pt p<1e-4 / 複製+2.92pt p<1e-4
+#   G: ボール積極化    2026-07-31 単発+2.01pt p=0.003 / 複製+1.69pt p=0.013
+_ADOPTED: tuple = ("B", "C", "G")
 
 # exポケモンのワザダメージを受けない壁（v4の no_damage_dex と同源）
 # 345=イワパレス(Crustle, 診断で0ダメ実測) / 158=Drednaw / 207=Milotic ex / 330=Sylveon
@@ -799,7 +807,11 @@ def agent(obs_dict: dict) -> list[int]:
             return 47000 if hand_grass >= 1 else -1
         if card_id == Hydrapple_ex:
             # じゅくせいチャージ: 毎ターン使う（エネ加速+回復30・ドロー無し=LO無関係）
-            return 43000 if hand_grass >= 1 else -1
+            if hand_grass < 1:
+                return -1
+            if _o("H") and any(dmg_counters(p) >= 1 for p, _ in own_mons):
+                return 48000  # 被弾個体がいる番は みどりのまい(47000)より先に回復
+            return 43000
         if card_id == Fezandipiti_ex:
             if my_state.deckCount <= 3:
                 return -1

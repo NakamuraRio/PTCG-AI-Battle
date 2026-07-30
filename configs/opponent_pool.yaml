@@ -14,6 +14,16 @@ rule_based:
   - dragapult         # ドラパルト     シェア 1.9% / T100=5提出
   - mega_abomasnow    # メガユキノオー top300に0件（互換のため残置）
 
+# ルールベース製の追加相手（loaderは opponent_pool.load_rulebase_specs / 2026-07-30実装）。
+# 注意: この節を変えると評価プールの母集団が変わる。進行中の比較測定が無いことを
+# 確認してから編集すること（Hydrapple検証履歴 2026-07-30 の規律メモ参照）。
+# rb_hydrapple は 2026-07-31 有効化（9体プール47.04%・B+C+G構成・検証履歴参照）。
+# 有効化前の測定結果(results/hydrapple_rb_*)は9体プール基準なので直接比較不可。
+rulebase:
+  - name: rb_hydrapple            # カミツオロチex/メガニウム（草・青天井=みつあめストーム）
+    deck: decks/Hydrapple/deck.csv
+    dir: decks/Hydrapple/rulebase
+
 bc:
   - name: bc_marnies_grimmsnarl   # シェア 20.6% / 長期盤面操作（マシマシラ+ユキメノコ）
     deck: decks/MarniesGrimmsnarl/deck.csv

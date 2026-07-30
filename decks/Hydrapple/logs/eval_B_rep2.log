@@ -205,3 +205,34 @@
 [ablation] 新要素ON: B
   [95/108] bc_mega_kangaskhan shard@825 (75戦) -> 12W63L0D
 [ablation] 新要素ON: B
+  [96/108] bc_mega_kangaskhan shard@750 (75戦) -> 10W65L0D
+[ablation] 新要素ON: B
+  [97/108] bc_rockets_mewtwo shard@75 (75戦) -> 59W16L0D
+  [98/108] bc_rockets_mewtwo shard@0 (75戦) -> 50W25L0D
+  [99/108] bc_rockets_mewtwo shard@375 (75戦) -> 53W22L0D
+  [100/108] bc_rockets_mewtwo shard@150 (75戦) -> 55W20L0D
+  [101/108] bc_rockets_mewtwo shard@450 (75戦) -> 56W19L0D
+  [102/108] bc_rockets_mewtwo shard@750 (75戦) -> 52W23L0D
+  [103/108] bc_rockets_mewtwo shard@300 (75戦) -> 50W25L0D
+  [104/108] bc_rockets_mewtwo shard@225 (75戦) -> 52W23L0D
+  [105/108] bc_rockets_mewtwo shard@525 (75戦) -> 49W26L0D
+  [106/108] bc_rockets_mewtwo shard@600 (75戦) -> 51W24L0D
+  [107/108] bc_rockets_mewtwo shard@825 (75戦) -> 55W20L0D
+  [108/108] bc_rockets_mewtwo shard@675 (75戦) -> 60W15L0D
+
+  vs mega_lucario             勝率 30.33%  [27.4%, 33.4%]  (273W 627L 0D / 900)
+  vs ionos                    勝率 26.78%  [24.0%, 29.8%]  (241W 659L 0D / 900)
+  vs dragapult                勝率 35.89%  [32.8%, 39.1%]  (323W 577L 0D / 900)
+  vs mega_abomasnow           勝率 47.00%  [43.8%, 50.3%]  (423W 477L 0D / 900)
+  vs bc_archaludon            勝率 39.00%  [35.9%, 42.2%]  (351W 549L 0D / 900)
+  vs bc_dudunsparce           勝率 57.22%  [54.0%, 60.4%]  (515W 384L 1D / 900)
+  vs bc_marnies_grimmsnarl    勝率 59.44%  [56.2%, 62.6%]  (535W 364L 1D / 900)
+  vs bc_mega_kangaskhan       勝率 15.89%  [13.6%, 18.4%]  (143W 755L 2D / 900)
+  vs bc_rockets_mewtwo        勝率 71.33%  [68.3%, 74.2%]  (642W 258L 0D / 900)
+--------------------------------------------------------------------
+  総合勝率(全試合合算) : 42.54%  [41.47%, 43.62%]  (3446/8100)
+  平均勝率(相手ごと平均): 42.54%
+  この規模での「2構成の差」の95%帯: ±1.52pt
+  所要 328.5秒 (24.7戦/秒)
+
+結果を保存: results/hydrapple_rb_B_rep2_8100.json
