@@ -1,0 +1,130 @@
+=== Hydrapple / rulebase — 10体プール並列評価 ===
+  相手     : 9体 ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow', 'bc_archaludon', 'bc_dudunsparce', 'bc_marnies_grimmsnarl', 'bc_mega_kangaskhan', 'bc_rockets_mewtwo']
+  試合数   : 900/相手 = 計 8100戦
+  並列     : 12ワーカ / 108シャード
+
+  [1/108] mega_lucario shard@450 (75戦) -> 18W57L0D
+  [2/108] mega_lucario shard@750 (75戦) -> 23W52L0D
+  [3/108] mega_lucario shard@525 (75戦) -> 25W50L0D
+  [4/108] mega_lucario shard@375 (75戦) -> 21W54L0D
+  [5/108] mega_lucario shard@150 (75戦) -> 20W55L0D
+  [6/108] mega_lucario shard@75 (75戦) -> 23W52L0D
+  [7/108] mega_lucario shard@825 (75戦) -> 23W52L0D
+  [8/108] mega_lucario shard@300 (75戦) -> 22W53L0D
+  [9/108] mega_lucario shard@225 (75戦) -> 21W54L0D
+  [10/108] mega_lucario shard@0 (75戦) -> 16W59L0D
+  [11/108] mega_lucario shard@600 (75戦) -> 26W49L0D
+  [12/108] mega_lucario shard@675 (75戦) -> 22W53L0D
+  [13/108] ionos shard@0 (75戦) -> 21W54L0D
+  [14/108] ionos shard@150 (75戦) -> 22W53L0D
+  [15/108] ionos shard@225 (75戦) -> 17W58L0D
+  [16/108] ionos shard@450 (75戦) -> 21W54L0D
+  [17/108] ionos shard@300 (75戦) -> 22W53L0D
+  [18/108] ionos shard@525 (75戦) -> 24W51L0D
+  [19/108] ionos shard@750 (75戦) -> 19W56L0D
+  [20/108] ionos shard@75 (75戦) -> 17W58L0D
+  [21/108] ionos shard@375 (75戦) -> 19W56L0D
+  [22/108] ionos shard@600 (75戦) -> 21W54L0D
+  [23/108] ionos shard@825 (75戦) -> 19W56L0D
+  [24/108] ionos shard@675 (75戦) -> 11W64L0D
+  [25/108] dragapult shard@0 (75戦) -> 21W54L0D
+  [26/108] dragapult shard@150 (75戦) -> 27W48L0D
+  [27/108] dragapult shard@375 (75戦) -> 22W53L0D
+  [28/108] dragapult shard@75 (75戦) -> 24W51L0D
+  [29/108] dragapult shard@600 (75戦) -> 25W50L0D
+  [30/108] dragapult shard@225 (75戦) -> 24W51L0D
+  [31/108] dragapult shard@450 (75戦) -> 25W50L0D
+  [32/108] dragapult shard@300 (75戦) -> 21W54L0D
+  [33/108] dragapult shard@750 (75戦) -> 27W48L0D
+  [34/108] dragapult shard@675 (75戦) -> 18W57L0D
+  [35/108] dragapult shard@525 (75戦) -> 21W54L0D
+  [36/108] dragapult shard@825 (75戦) -> 22W53L0D
+  [37/108] mega_abomasnow shard@0 (75戦) -> 35W40L0D
+  [38/108] mega_abomasnow shard@75 (75戦) -> 33W42L0D
+  [39/108] mega_abomasnow shard@300 (75戦) -> 34W41L0D
+  [40/108] mega_abomasnow shard@225 (75戦) -> 32W43L0D
+  [41/108] mega_abomasnow shard@375 (75戦) -> 42W33L0D
+  [42/108] mega_abomasnow shard@150 (75戦) -> 32W43L0D
+  [43/108] mega_abomasnow shard@525 (75戦) -> 33W42L0D
+  [44/108] mega_abomasnow shard@450 (75戦) -> 41W34L0D
+  [45/108] mega_abomasnow shard@600 (75戦) -> 29W46L0D
+  [46/108] mega_abomasnow shard@750 (75戦) -> 38W37L0D
+  [47/108] mega_abomasnow shard@675 (75戦) -> 43W32L0D
+  [48/108] mega_abomasnow shard@825 (75戦) -> 33W42L0D
+  [49/108] bc_archaludon shard@225 (75戦) -> 27W48L0D
+  [50/108] bc_archaludon shard@525 (75戦) -> 33W42L0D
+  [51/108] bc_archaludon shard@300 (75戦) -> 36W39L0D
+  [52/108] bc_archaludon shard@750 (75戦) -> 30W45L0D
+  [53/108] bc_archaludon shard@150 (75戦) -> 30W45L0D
+  [54/108] bc_archaludon shard@75 (75戦) -> 28W47L0D
+  [55/108] bc_archaludon shard@450 (75戦) -> 28W47L0D
+  [56/108] bc_archaludon shard@0 (75戦) -> 28W47L0D
+  [57/108] bc_archaludon shard@375 (75戦) -> 23W52L0D
+  [58/108] bc_archaludon shard@600 (75戦) -> 26W49L0D
+  [59/108] bc_archaludon shard@825 (75戦) -> 32W43L0D
+  [60/108] bc_archaludon shard@675 (75戦) -> 22W53L0D
+  [61/108] bc_dudunsparce shard@150 (75戦) -> 40W35L0D
+  [62/108] bc_dudunsparce shard@225 (75戦) -> 40W35L0D
+  [63/108] bc_dudunsparce shard@0 (75戦) -> 36W39L0D
+  [64/108] bc_dudunsparce shard@600 (75戦) -> 33W42L0D
+  [65/108] bc_dudunsparce shard@75 (75戦) -> 38W37L0D
+  [66/108] bc_dudunsparce shard@675 (75戦) -> 32W43L0D
+  [67/108] bc_dudunsparce shard@525 (75戦) -> 39W36L0D
+  [68/108] bc_dudunsparce shard@300 (75戦) -> 34W41L0D
+  [69/108] bc_dudunsparce shard@375 (75戦) -> 36W39L0D
+  [70/108] bc_dudunsparce shard@450 (75戦) -> 31W44L0D
+  [71/108] bc_dudunsparce shard@750 (75戦) -> 41W34L0D
+  [72/108] bc_dudunsparce shard@825 (75戦) -> 37W38L0D
+  [73/108] bc_marnies_grimmsnarl shard@0 (75戦) -> 54W21L0D
+  [74/108] bc_marnies_grimmsnarl shard@150 (75戦) -> 51W24L0D
+  [75/108] bc_marnies_grimmsnarl shard@225 (75戦) -> 47W28L0D
+  [76/108] bc_marnies_grimmsnarl shard@300 (75戦) -> 45W30L0D
+  [77/108] bc_marnies_grimmsnarl shard@375 (75戦) -> 47W28L0D
+  [78/108] bc_marnies_grimmsnarl shard@75 (75戦) -> 51W24L0D
+  [79/108] bc_marnies_grimmsnarl shard@450 (75戦) -> 54W21L0D
+  [80/108] bc_marnies_grimmsnarl shard@525 (75戦) -> 40W35L0D
+  [81/108] bc_marnies_grimmsnarl shard@675 (75戦) -> 46W29L0D
+  [82/108] bc_marnies_grimmsnarl shard@750 (75戦) -> 46W29L0D
+  [83/108] bc_marnies_grimmsnarl shard@600 (75戦) -> 43W32L0D
+  [84/108] bc_marnies_grimmsnarl shard@825 (75戦) -> 47W28L0D
+  [85/108] bc_mega_kangaskhan shard@0 (75戦) -> 10W65L0D
+  [86/108] bc_mega_kangaskhan shard@150 (75戦) -> 14W61L0D
+  [87/108] bc_mega_kangaskhan shard@75 (75戦) -> 16W59L0D
+  [88/108] bc_mega_kangaskhan shard@225 (75戦) -> 8W67L0D
+  [89/108] bc_mega_kangaskhan shard@300 (75戦) -> 14W61L0D
+  [90/108] bc_mega_kangaskhan shard@375 (75戦) -> 9W66L0D
+  [91/108] bc_mega_kangaskhan shard@450 (75戦) -> 11W64L0D
+  [92/108] bc_mega_kangaskhan shard@525 (75戦) -> 14W61L0D
+  [93/108] bc_mega_kangaskhan shard@600 (75戦) -> 16W59L0D
+  [94/108] bc_mega_kangaskhan shard@750 (75戦) -> 4W71L0D
+  [95/108] bc_mega_kangaskhan shard@675 (75戦) -> 7W68L0D
+  [96/108] bc_mega_kangaskhan shard@825 (75戦) -> 8W67L0D
+  [97/108] bc_rockets_mewtwo shard@0 (75戦) -> 54W21L0D
+  [98/108] bc_rockets_mewtwo shard@150 (75戦) -> 54W21L0D
+  [99/108] bc_rockets_mewtwo shard@75 (75戦) -> 54W21L0D
+  [100/108] bc_rockets_mewtwo shard@450 (75戦) -> 51W24L0D
+  [101/108] bc_rockets_mewtwo shard@225 (75戦) -> 55W20L0D
+  [102/108] bc_rockets_mewtwo shard@300 (75戦) -> 43W32L0D
+  [103/108] bc_rockets_mewtwo shard@525 (75戦) -> 49W26L0D
+  [104/108] bc_rockets_mewtwo shard@375 (75戦) -> 51W24L0D
+  [105/108] bc_rockets_mewtwo shard@675 (75戦) -> 45W30L0D
+  [106/108] bc_rockets_mewtwo shard@750 (75戦) -> 51W24L0D
+  [107/108] bc_rockets_mewtwo shard@600 (75戦) -> 47W28L0D
+  [108/108] bc_rockets_mewtwo shard@825 (75戦) -> 47W28L0D
+
+  vs mega_lucario             勝率 28.89%  [26.0%, 31.9%]  (260W 640L 0D / 900)
+  vs ionos                    勝率 25.89%  [23.1%, 28.8%]  (233W 667L 0D / 900)
+  vs dragapult                勝率 30.78%  [27.8%, 33.9%]  (277W 623L 0D / 900)
+  vs mega_abomasnow           勝率 47.22%  [44.0%, 50.5%]  (425W 475L 0D / 900)
+  vs bc_archaludon            勝率 38.11%  [35.0%, 41.3%]  (343W 557L 0D / 900)
+  vs bc_dudunsparce           勝率 48.56%  [45.3%, 51.8%]  (437W 463L 0D / 900)
+  vs bc_marnies_grimmsnarl    勝率 63.44%  [60.2%, 66.5%]  (571W 329L 0D / 900)
+  vs bc_mega_kangaskhan       勝率 14.56%  [12.4%, 17.0%]  (131W 769L 0D / 900)
+  vs bc_rockets_mewtwo        勝率 66.78%  [63.6%, 69.8%]  (601W 299L 0D / 900)
+--------------------------------------------------------------------
+  総合勝率(全試合合算) : 40.47%  [39.40%, 41.54%]  (3278/8100)
+  平均勝率(相手ごと平均): 40.47%
+  この規模での「2構成の差」の95%帯: ±1.51pt
+  所要 237.2秒 (34.2戦/秒)
+
+結果を保存: results/hydrapple_rb_v1_8100.json

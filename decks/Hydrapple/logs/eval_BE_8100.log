@@ -1,0 +1,113 @@
+=== Hydrapple / rulebase — 10体プール並列評価 ===
+  相手     : 9体 ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow', 'bc_archaludon', 'bc_dudunsparce', 'bc_marnies_grimmsnarl', 'bc_mega_kangaskhan', 'bc_rockets_mewtwo']
+  試合数   : 900/相手 = 計 8100戦
+  並列     : 12ワーカ / 108シャード
+
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+  [1/108] mega_lucario shard@525 (75戦) -> 16W59L0D
+[ablation] 新要素ON: B,E
+  [2/108] mega_lucario shard@225 (75戦) -> 23W52L0D
+[ablation] 新要素ON: B,E
+  [3/108] mega_lucario shard@450 (75戦) -> 18W57L0D
+[ablation] 新要素ON: B,E
+  [4/108] mega_lucario shard@825 (75戦) -> 20W55L0D
+[ablation] 新要素ON: B,E
+  [5/108] mega_lucario shard@600 (75戦) -> 22W53L0D
+[ablation] 新要素ON: B,E
+  [6/108] mega_lucario shard@300 (75戦) -> 28W47L0D
+[ablation] 新要素ON: B,E
+  [7/108] mega_lucario shard@675 (75戦) -> 25W50L0D
+[ablation] 新要素ON: B,E
+  [8/108] mega_lucario shard@750 (75戦) -> 22W53L0D
+[ablation] 新要素ON: B,E
+  [9/108] mega_lucario shard@375 (75戦) -> 26W49L0D
+[ablation] 新要素ON: B,E
+  [10/108] mega_lucario shard@75 (75戦) -> 25W50L0D
+[ablation] 新要素ON: B,E
+  [11/108] mega_lucario shard@150 (75戦) -> 24W51L0D
+[ablation] 新要素ON: B,E
+  [12/108] mega_lucario shard@0 (75戦) -> 28W47L0D
+[ablation] 新要素ON: B,E
+  [13/108] ionos shard@0 (75戦) -> 18W57L0D
+[ablation] 新要素ON: B,E
+  [14/108] ionos shard@150 (75戦) -> 22W53L0D
+[ablation] 新要素ON: B,E
+  [15/108] dragapult shard@0 (75戦) -> 30W45L0D
+[ablation] 新要素ON: B,E
+  [16/108] ionos shard@75 (75戦) -> 19W56L0D
+  [17/108] ionos shard@225 (75戦) -> 21W54L0D
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+  [18/108] dragapult shard@75 (75戦) -> 25W50L0D
+[ablation] 新要素ON: B,E
+  [19/108] ionos shard@300 (75戦) -> 25W50L0D
+[ablation] 新要素ON: B,E
+  [20/108] ionos shard@675 (75戦) -> 19W56L0D
+[ablation] 新要素ON: B,E
+  [21/108] ionos shard@375 (75戦) -> 27W48L0D
+[ablation] 新要素ON: B,E
+  [22/108] ionos shard@600 (75戦) -> 21W54L0D
+[ablation] 新要素ON: B,E
+  [23/108] ionos shard@450 (75戦) -> 20W55L0D
+[ablation] 新要素ON: B,E
+  [24/108] ionos shard@825 (75戦) -> 19W56L0D
+[ablation] 新要素ON: B,E
+  [25/108] ionos shard@525 (75戦) -> 17W58L0D
+[ablation] 新要素ON: B,E
+  [26/108] ionos shard@750 (75戦) -> 20W55L0D
+[ablation] 新要素ON: B,E
+  [27/108] dragapult shard@150 (75戦) -> 27W48L0D
+[ablation] 新要素ON: B,E
+  [28/108] dragapult shard@375 (75戦) -> 26W49L0D
+[ablation] 新要素ON: B,E
+  [29/108] mega_abomasnow shard@150 (75戦) -> 42W33L0D
+[ablation] 新要素ON: B,E
+  [30/108] mega_abomasnow shard@225 (75戦) -> 32W43L0D
+  [31/108] mega_abomasnow shard@0 (75戦) -> 31W44L0D
+[ablation] 新要素ON: B,E
+  [32/108] dragapult shard@300 (75戦) -> 31W44L0D
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+  [33/108] mega_abomasnow shard@75 (75戦) -> 26W49L0D
+[ablation] 新要素ON: B,E
+  [34/108] dragapult shard@450 (75戦) -> 29W46L0D
+[ablation] 新要素ON: B,E
+  [35/108] dragapult shard@225 (75戦) -> 22W53L0D
+[ablation] 新要素ON: B,E
+  [36/108] dragapult shard@600 (75戦) -> 28W47L0D
+[ablation] 新要素ON: B,E
+  [37/108] dragapult shard@675 (75戦) -> 28W47L0D
+[ablation] 新要素ON: B,E
+  [38/108] dragapult shard@750 (75戦) -> 30W45L0D
+[ablation] 新要素ON: B,E
+  [39/108] dragapult shard@525 (75戦) -> 23W52L0D
+[ablation] 新要素ON: B,E
+  [40/108] mega_abomasnow shard@300 (75戦) -> 40W35L0D
+[ablation] 新要素ON: B,E
+  [41/108] mega_abomasnow shard@375 (75戦) -> 43W32L0D
+[ablation] 新要素ON: B,E
+  [42/108] dragapult shard@825 (75戦) -> 18W57L0D
+[ablation] 新要素ON: B,E
+  [43/108] mega_abomasnow shard@525 (75戦) -> 34W41L0D
+[ablation] 新要素ON: B,E
+  [44/108] mega_abomasnow shard@450 (75戦) -> 39W36L0D
+[ablation] 新要素ON: B,E
+  [45/108] mega_abomasnow shard@600 (75戦) -> 32W43L0D
+[ablation] 新要素ON: B,E
+  [46/108] mega_abomasnow shard@675 (75戦) -> 36W39L0D
+  [47/108] mega_abomasnow shard@825 (75戦) -> 34W41L0D
+[ablation] 新要素ON: B,E
+[ablation] 新要素ON: B,E
+  [48/108] mega_abomasnow shard@750 (75戦) -> 45W30L0D
+[ablation] 新要素ON: B,E

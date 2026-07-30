@@ -1,0 +1,238 @@
+=== Hydrapple / rulebase — 10体プール並列評価 ===
+  相手     : 9体 ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow', 'bc_archaludon', 'bc_dudunsparce', 'bc_marnies_grimmsnarl', 'bc_mega_kangaskhan', 'bc_rockets_mewtwo']
+  試合数   : 900/相手 = 計 8100戦
+  並列     : 12ワーカ / 108シャード
+
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [1/108] mega_lucario shard@375 (75戦) -> 17W58L0D
+  [2/108] mega_lucario shard@600 (75戦) -> 15W60L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [3/108] mega_lucario shard@150 (75戦) -> 13W62L0D
+  [4/108] mega_lucario shard@0 (75戦) -> 19W56L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [5/108] mega_lucario shard@750 (75戦) -> 21W54L0D
+  [6/108] mega_lucario shard@525 (75戦) -> 26W49L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [7/108] mega_lucario shard@825 (75戦) -> 22W53L0D
+  [8/108] mega_lucario shard@675 (75戦) -> 20W55L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [9/108] mega_lucario shard@75 (75戦) -> 19W56L0D
+  [10/108] mega_lucario shard@225 (75戦) -> 22W53L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [11/108] mega_lucario shard@300 (75戦) -> 19W56L0D
+[ablation] 新要素ON: A
+  [12/108] mega_lucario shard@450 (75戦) -> 26W49L0D
+[ablation] 新要素ON: A
+  [13/108] ionos shard@300 (75戦) -> 21W54L0D
+[ablation] 新要素ON: A
+  [14/108] ionos shard@675 (75戦) -> 26W49L0D
+[ablation] 新要素ON: A
+  [15/108] ionos shard@0 (75戦) -> 18W57L0D
+[ablation] 新要素ON: A
+  [16/108] ionos shard@600 (75戦) -> 14W61L0D
+[ablation] 新要素ON: A
+  [17/108] ionos shard@75 (75戦) -> 19W56L0D
+  [18/108] ionos shard@525 (75戦) -> 22W53L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [19/108] ionos shard@150 (75戦) -> 18W57L0D
+[ablation] 新要素ON: A
+  [20/108] ionos shard@375 (75戦) -> 13W62L0D
+[ablation] 新要素ON: A
+  [21/108] ionos shard@225 (75戦) -> 16W59L0D
+[ablation] 新要素ON: A
+  [22/108] ionos shard@450 (75戦) -> 19W56L0D
+[ablation] 新要素ON: A
+  [23/108] ionos shard@825 (75戦) -> 19W56L0D
+[ablation] 新要素ON: A
+  [24/108] ionos shard@750 (75戦) -> 15W60L0D
+[ablation] 新要素ON: A
+  [25/108] dragapult shard@75 (75戦) -> 24W51L0D
+[ablation] 新要素ON: A
+  [26/108] dragapult shard@150 (75戦) -> 18W57L0D
+[ablation] 新要素ON: A
+  [27/108] dragapult shard@0 (75戦) -> 22W53L0D
+[ablation] 新要素ON: A
+  [28/108] dragapult shard@225 (75戦) -> 26W49L0D
+[ablation] 新要素ON: A
+  [29/108] dragapult shard@300 (75戦) -> 23W52L0D
+[ablation] 新要素ON: A
+  [30/108] dragapult shard@375 (75戦) -> 28W47L0D
+[ablation] 新要素ON: A
+  [31/108] dragapult shard@450 (75戦) -> 15W60L0D
+[ablation] 新要素ON: A
+  [32/108] dragapult shard@525 (75戦) -> 26W49L0D
+[ablation] 新要素ON: A
+  [33/108] dragapult shard@600 (75戦) -> 21W54L0D
+[ablation] 新要素ON: A
+  [34/108] dragapult shard@675 (75戦) -> 23W52L0D
+[ablation] 新要素ON: A
+  [35/108] dragapult shard@825 (75戦) -> 19W56L0D
+  [36/108] dragapult shard@750 (75戦) -> 25W50L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [37/108] mega_abomasnow shard@375 (75戦) -> 40W35L0D
+[ablation] 新要素ON: A
+  [38/108] mega_abomasnow shard@0 (75戦) -> 31W44L0D
+[ablation] 新要素ON: A
+  [39/108] mega_abomasnow shard@75 (75戦) -> 40W35L0D
+[ablation] 新要素ON: A
+  [40/108] mega_abomasnow shard@300 (75戦) -> 42W33L0D
+[ablation] 新要素ON: A
+  [41/108] mega_abomasnow shard@150 (75戦) -> 35W40L0D
+[ablation] 新要素ON: A
+  [42/108] mega_abomasnow shard@225 (75戦) -> 35W40L0D
+[ablation] 新要素ON: A
+  [43/108] mega_abomasnow shard@525 (75戦) -> 35W40L0D
+  [44/108] mega_abomasnow shard@450 (75戦) -> 34W41L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [45/108] mega_abomasnow shard@600 (75戦) -> 36W39L0D
+  [46/108] mega_abomasnow shard@675 (75戦) -> 38W37L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [47/108] mega_abomasnow shard@825 (75戦) -> 30W45L0D
+[ablation] 新要素ON: A
+  [48/108] mega_abomasnow shard@750 (75戦) -> 28W47L0D
+[ablation] 新要素ON: A
+  [49/108] bc_archaludon shard@225 (75戦) -> 25W50L0D
+[ablation] 新要素ON: A
+  [50/108] bc_archaludon shard@0 (75戦) -> 32W43L0D
+[ablation] 新要素ON: A
+  [51/108] bc_archaludon shard@150 (75戦) -> 27W48L0D
+[ablation] 新要素ON: A
+  [52/108] bc_archaludon shard@375 (75戦) -> 23W52L0D
+[ablation] 新要素ON: A
+  [53/108] bc_archaludon shard@525 (75戦) -> 32W43L0D
+[ablation] 新要素ON: A
+  [54/108] bc_archaludon shard@300 (75戦) -> 30W45L0D
+[ablation] 新要素ON: A
+  [55/108] bc_archaludon shard@600 (75戦) -> 23W52L0D
+[ablation] 新要素ON: A
+  [56/108] bc_archaludon shard@450 (75戦) -> 31W44L0D
+[ablation] 新要素ON: A
+  [57/108] bc_archaludon shard@750 (75戦) -> 22W53L0D
+[ablation] 新要素ON: A
+  [58/108] bc_archaludon shard@75 (75戦) -> 28W47L0D
+[ablation] 新要素ON: A
+  [59/108] bc_archaludon shard@825 (75戦) -> 26W49L0D
+[ablation] 新要素ON: A
+  [60/108] bc_archaludon shard@675 (75戦) -> 31W44L0D
+[ablation] 新要素ON: A
+  [61/108] bc_dudunsparce shard@150 (75戦) -> 38W37L0D
+[ablation] 新要素ON: A
+  [62/108] bc_dudunsparce shard@525 (75戦) -> 44W31L0D
+[ablation] 新要素ON: A
+  [63/108] bc_dudunsparce shard@375 (75戦) -> 32W42L1D
+[ablation] 新要素ON: A
+  [64/108] bc_dudunsparce shard@450 (75戦) -> 33W42L0D
+[ablation] 新要素ON: A
+  [65/108] bc_dudunsparce shard@0 (75戦) -> 41W34L0D
+[ablation] 新要素ON: A
+  [66/108] bc_dudunsparce shard@75 (75戦) -> 36W39L0D
+[ablation] 新要素ON: A
+  [67/108] bc_dudunsparce shard@600 (75戦) -> 44W31L0D
+[ablation] 新要素ON: A
+  [68/108] bc_dudunsparce shard@225 (75戦) -> 45W30L0D
+[ablation] 新要素ON: A
+  [69/108] bc_dudunsparce shard@675 (75戦) -> 30W45L0D
+[ablation] 新要素ON: A
+  [70/108] bc_dudunsparce shard@825 (75戦) -> 35W40L0D
+[ablation] 新要素ON: A
+  [71/108] bc_dudunsparce shard@750 (75戦) -> 33W42L0D
+[ablation] 新要素ON: A
+  [72/108] bc_dudunsparce shard@300 (75戦) -> 43W31L1D
+[ablation] 新要素ON: A
+  [73/108] bc_marnies_grimmsnarl shard@0 (75戦) -> 51W24L0D
+[ablation] 新要素ON: A
+  [74/108] bc_marnies_grimmsnarl shard@75 (75戦) -> 44W31L0D
+[ablation] 新要素ON: A
+  [75/108] bc_marnies_grimmsnarl shard@450 (75戦) -> 46W29L0D
+[ablation] 新要素ON: A
+  [76/108] bc_marnies_grimmsnarl shard@300 (75戦) -> 49W26L0D
+[ablation] 新要素ON: A
+  [77/108] bc_marnies_grimmsnarl shard@150 (75戦) -> 47W28L0D
+[ablation] 新要素ON: A
+  [78/108] bc_marnies_grimmsnarl shard@375 (75戦) -> 52W23L0D
+[ablation] 新要素ON: A
+  [79/108] bc_marnies_grimmsnarl shard@525 (75戦) -> 50W25L0D
+[ablation] 新要素ON: A
+  [80/108] bc_marnies_grimmsnarl shard@600 (75戦) -> 39W36L0D
+  [81/108] bc_marnies_grimmsnarl shard@750 (75戦) -> 50W25L0D
+[ablation] 新要素ON: A
+[ablation] 新要素ON: A
+  [82/108] bc_marnies_grimmsnarl shard@825 (75戦) -> 46W29L0D
+[ablation] 新要素ON: A
+  [83/108] bc_marnies_grimmsnarl shard@225 (75戦) -> 44W31L0D
+[ablation] 新要素ON: A
+  [84/108] bc_marnies_grimmsnarl shard@675 (75戦) -> 43W32L0D
+[ablation] 新要素ON: A
+  [85/108] bc_mega_kangaskhan shard@75 (75戦) -> 8W67L0D
+[ablation] 新要素ON: A
+  [86/108] bc_mega_kangaskhan shard@0 (75戦) -> 12W63L0D
+[ablation] 新要素ON: A
+  [87/108] bc_mega_kangaskhan shard@150 (75戦) -> 8W67L0D
+[ablation] 新要素ON: A
+  [88/108] bc_mega_kangaskhan shard@225 (75戦) -> 2W73L0D
+[ablation] 新要素ON: A
+  [89/108] bc_mega_kangaskhan shard@300 (75戦) -> 9W66L0D
+[ablation] 新要素ON: A
+  [90/108] bc_mega_kangaskhan shard@375 (75戦) -> 10W65L0D
+[ablation] 新要素ON: A
+  [91/108] bc_mega_kangaskhan shard@450 (75戦) -> 8W67L0D
+[ablation] 新要素ON: A
+  [92/108] bc_mega_kangaskhan shard@600 (75戦) -> 14W61L0D
+[ablation] 新要素ON: A
+  [93/108] bc_mega_kangaskhan shard@525 (75戦) -> 10W65L0D
+[ablation] 新要素ON: A
+  [94/108] bc_mega_kangaskhan shard@750 (75戦) -> 10W65L0D
+[ablation] 新要素ON: A
+  [95/108] bc_mega_kangaskhan shard@675 (75戦) -> 7W68L0D
+[ablation] 新要素ON: A
+  [96/108] bc_mega_kangaskhan shard@825 (75戦) -> 9W66L0D
+[ablation] 新要素ON: A
+  [97/108] bc_rockets_mewtwo shard@75 (75戦) -> 61W14L0D
+  [98/108] bc_rockets_mewtwo shard@0 (75戦) -> 57W18L0D
+  [99/108] bc_rockets_mewtwo shard@375 (75戦) -> 54W21L0D
+  [100/108] bc_rockets_mewtwo shard@525 (75戦) -> 59W16L0D
+  [101/108] bc_rockets_mewtwo shard@300 (75戦) -> 47W28L0D
+  [102/108] bc_rockets_mewtwo shard@150 (75戦) -> 54W21L0D
+  [103/108] bc_rockets_mewtwo shard@450 (75戦) -> 55W20L0D
+  [104/108] bc_rockets_mewtwo shard@225 (75戦) -> 51W24L0D
+  [105/108] bc_rockets_mewtwo shard@675 (75戦) -> 52W23L0D
+  [106/108] bc_rockets_mewtwo shard@600 (75戦) -> 53W22L0D
+  [107/108] bc_rockets_mewtwo shard@750 (75戦) -> 50W25L0D
+  [108/108] bc_rockets_mewtwo shard@825 (75戦) -> 53W22L0D
+
+  vs mega_lucario             勝率 26.56%  [23.8%, 29.5%]  (239W 661L 0D / 900)
+  vs ionos                    勝率 24.44%  [21.7%, 27.4%]  (220W 680L 0D / 900)
+  vs dragapult                勝率 30.00%  [27.1%, 33.1%]  (270W 630L 0D / 900)
+  vs mega_abomasnow           勝率 47.11%  [43.9%, 50.4%]  (424W 476L 0D / 900)
+  vs bc_archaludon            勝率 36.67%  [33.6%, 39.9%]  (330W 570L 0D / 900)
+  vs bc_dudunsparce           勝率 50.44%  [47.2%, 53.7%]  (454W 444L 2D / 900)
+  vs bc_marnies_grimmsnarl    勝率 62.33%  [59.1%, 65.4%]  (561W 339L 0D / 900)
+  vs bc_mega_kangaskhan       勝率 11.89%  [9.9%, 14.2%]  (107W 793L 0D / 900)
+  vs bc_rockets_mewtwo        勝率 71.78%  [68.7%, 74.6%]  (646W 254L 0D / 900)
+--------------------------------------------------------------------
+  総合勝率(全試合合算) : 40.14%  [39.07%, 41.21%]  (3251/8100)
+  平均勝率(相手ごと平均): 40.14%
+  この規模での「2構成の差」の95%帯: ±1.51pt
+  所要 233.6秒 (34.7戦/秒)
+
+結果を保存: results/hydrapple_rb_A_8100.json

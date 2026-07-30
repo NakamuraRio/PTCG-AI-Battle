@@ -109,10 +109,39 @@ _DEBUG_PATH = os.environ.get("PTCG_RULE_DEBUG")
 #   PTCG_ABL_ENABLE="X"  … 候補Xを有効化（未実装キーは SystemExit）
 #   PTCG_ABL_DISABLE="X" … 採用済みXを無効化（LOO測定用）
 # 要素の定義（実装され次第追記）:
-#   （まだ無し。初版=ベースライン）
+#   A: ex完封壁（イワパレス345等）対応。診断実測: 対bc_mega_kangaskhanで
+#      イワパレスにまんようしぐれが hp290→290 のダメージ0のまま毎ターン空振り
+#      して敗北。exアタッカーの攻撃が通らない相手には打点0として評価し、
+#      非exルート（ソーラービーム/つきとばす）と呼び出し迂回を優先する。
+#   B: 主砲昇格。診断実測: 場に草エネ26個（みつあめ810点圏）でもオーガポンが
+#      バトル場に居座り、まんようしぐれ（打点半分以下）を連打していた。
+#      ベンチの準備済みカミツオロチexのみつあめ期待打点が現アタッカーの
+#      期待打点+60を超えるなら、active_ready でも交代して主砲を前に出す。
+#   C: エネ分散。敗戦統計（対ionos/lucario 30戦）: 敗戦時の終局自エネ2〜4個
+#      vs 勝利時12〜18個。積んだアタッカーごと毎ターン刈られてエネが枯れる。
+#      みつあめストームは場全体参照なので、付け先を「コスト充足優先＋
+#      過積載回避（積むほど減点）」に変え、1体併殺あたりのエネ損失を最小化する。
+#   E: 進化元の温存出し。敗戦統計（対dragapult 30戦）: 敗戦の半数でメガニウムが
+#      一度も成立しない（進化前HP40-70がベンチ狙撃で消える）。2ターン目以降の
+#      ライン進化元は「その番に進化まで持っていける（森＋進化先あり）」か
+#      「場の頭数が枯れている」ときだけベンチに出し、滞留時間を最小化する。
+#   S: 後攻選択。現行は先攻固定（ドラパルト要素G+1.40ptに倣った初期値）。
+#      このデッキは後攻T1に セレビィ「ときをめぐる」（森+パーツ3枚サーチ）が
+#      撃てるため、後攻の価値が上回る可能性を測る。
+#   F: キチキギス温存。ルーブリックR9実測: 早出し率67%（目標≤10%）。
+#      PLAYゲートが card_score>0 のため pre_ko でない番の常時40点でも展開されていた。
+#      pre_ko の番（さかてにとる即発動）以外はベンチに出さない。
+#   G: ハイパーボール積極化。現行ゲート negative_hand_count>=2 は発火が稀で、
+#      サーチ不足→ライン不成立（対dragapult敗戦の半数でメガニウム不成立）に寄与。
+#      山に高価値ターゲット（不足ラインパーツ等 hand_score>=20000）が居れば使う。
 # ---------------------------------------------------------------------------
-_NEW_ELEMS: tuple = ()
+_NEW_ELEMS: tuple = ("A", "B", "C", "E", "S", "F", "G")
 _ADOPTED: tuple = ()
+
+# exポケモンのワザダメージを受けない壁（v4の no_damage_dex と同源）
+# 345=イワパレス(Crustle, 診断で0ダメ実測) / 158=Drednaw / 207=Milotic ex / 330=Sylveon
+EX_IMMUNE_IDS = (345, 158, 207, 330)
+EX_ATTACKERS = (150, 96, 140, 1071)  # うちのexアタッカー
 
 
 def _new_resolve() -> set:
@@ -456,14 +485,20 @@ def agent(obs_dict: dict) -> list[int]:
 
     my_turn_no = (state.turn + 1) // 2
 
-    # 相手の弱点（草弱点なら実効打点2倍）
-    def effective_damage(base: int, target: Pokemon) -> int:
+    # 相手の弱点（草弱点なら実効打点2倍）・ex完封壁（要素A）
+    def effective_damage(base: int, target: Pokemon, attacker_is_ex: bool = True) -> int:
         if base <= 0:
+            return 0
+        if _o("A") and attacker_is_ex and target.id in EX_IMMUNE_IDS:
             return 0
         data = card_table[target.id]
         if data.weakness == 1:  # GRASS 弱点
             return base * 2
         return base
+
+    opp_active_mon = op_state.active[0] if (op_state.active and op_state.active[0] != None) else None
+    opp_active_immune = (_o("A") and opp_active_mon != None
+                         and opp_active_mon.id in EX_IMMUNE_IDS)
 
     # ---- 攻撃計画 ----
     global can_switch, can_attack, can_main_attack
@@ -697,22 +732,53 @@ def agent(obs_dict: dict) -> list[int]:
             return 60000 + (1000 if active else 0)
         pid = pokemon.id
         pv = provided_count(pokemon)
+        if _o("C"):
+            # 要素C: コスト充足優先＋過積載回避。
+            # 攻撃コスト（みつあめ2/まんよう草3/ソーラービーム4）を満たすまでは
+            # 最優先で埋め、充足後は「積むほど減点」で場全体へ分散する。
+            # 全スコアをリーリエ(10500)より上に保ち「貼ってから撃つ」順序は維持。
+            need = {Hydrapple_ex: 2, Ogerpon_ex: 3, Meganium: 4, Dipplin: 1}.get(pid)
+            if pid == Celebi:
+                return 11200 if (my_turn_no <= 1 and pv == 0) else 11050
+            if need is not None and pv < need:
+                score = 33000 if pid == Hydrapple_ex else 30000 if pid == Ogerpon_ex else 24000
+                if opp_active_immune and pid == Meganium:
+                    score = 31000
+                return score
+            # コスト充足済み or コスト不要: 分散バンク（少ないほど高評価）
+            score = 14000 - min(pv, 5) * 600
+            if pid == Ogerpon_ex:
+                score += 400   # tera=ベンチ被弾なしのバンク
+            elif pid == Hydrapple_ex and active:
+                score -= 800   # バトル場の主砲への過積載は最も危険
+            elif pid in (Applin, Chikorita):
+                score -= 1500  # 低HPたねは狙撃で消えやすい
+            return max(score, 11100)
         if pid == Hydrapple_ex:
             score = 30000
             if pv < 2:
                 score += 3000  # みつあめストーム起動を最優先
         elif pid == Ogerpon_ex:
             score = 26000
-            g = sum(grass_mult for c in pokemon.energyCards if c.id == Basic_Grass)
-            if g < 3:
+            if grass_entries(pokemon) < 3:
                 score += 1000  # まんようしぐれ圏へ
         elif pid == Meganium:
-            score = 20000  # ソーラービーム140の予備砲
+            # 完封壁対面では非exのソーラービーム(草草無無140)が唯一級の打点
+            if opp_active_immune and pv < 4:
+                score = 28000
+            else:
+                score = 20000  # ソーラービーム140の予備砲
         elif pid == Dipplin:
             score = 18000  # 進化すれば主砲のエネになる
         elif pid == Applin:
             score = 12000
-        elif pid == Bayleef or pid == Chikorita:
+        elif pid == Bayleef:
+            # 完封壁対面では非exのつきとばす(草無50+強制入替)で壁をどかす
+            if opp_active_immune and pv < 2:
+                score = 27000
+            else:
+                score = 11000
+        elif pid == Chikorita:
             score = 11000
         elif pid == Meowth_ex or pid == Fezandipiti_ex:
             # 無色ワザ持ち。縛られ時の脱出/クルーエルアロー用は控えめに許可
@@ -806,9 +872,9 @@ def agent(obs_dict: dict) -> list[int]:
             score = o.number
         elif o.type == OptionType.YES:
             if context == SelectContext.IS_FIRST:
-                # 先攻を選ぶ（ドラパルト要素Gの実測+1.40ptに倣う初期値。
-                # このデッキは後攻ときをめぐるの価値もあるため要素で再測定予定）
-                score = 1
+                # 既定=先攻（ドラパルト要素Gの実測+1.40ptに倣う）。
+                # 要素S: 後攻を選ぶ（後攻T1の ときをめぐる 価値を測る）
+                score = -1 if _o("S") else 1
             else:
                 score = 1
         elif o.type == OptionType.CARD:
@@ -840,10 +906,11 @@ def agent(obs_dict: dict) -> list[int]:
                                 score += 5000
                         else:
                             # 交代/きぜつ後: 準備済みアタッカー最優先
+                            # （相手バトル場が完封壁ならexは打点0なので降格）
                             if hydrapple_ready(card):
-                                score += 50000
+                                score += 7000 if opp_active_immune else 50000
                             elif ogerpon_ready(card):
-                                score += 40000
+                                score += 6000 if opp_active_immune else 40000
                             elif card.id == Hydrapple_ex:
                                 score += 20000
                             elif card.id == Ogerpon_ex:
@@ -851,9 +918,16 @@ def agent(obs_dict: dict) -> list[int]:
                             elif card.id == Celebi and my_turn_no <= 2:
                                 score += 12000
                             elif card.id == Meganium:
-                                score -= 8000   # おいしげるはベンチで守る
+                                # 完封壁が前なら非exのソーラービーム(140)要員として前へ
+                                if opp_active_immune and provided_count(card) >= 4:
+                                    score += 18000
+                                else:
+                                    score -= 8000   # おいしげるはベンチで守る
                             elif card.id == Bayleef:
-                                score += 6000   # つきとばす繋ぎ
+                                if opp_active_immune and provided_count(card) >= 2:
+                                    score += 9500   # 非exのつきとばすで壁をどかす
+                                else:
+                                    score += 6000   # つきとばす繋ぎ
                             else:
                                 score += 1000
                             score -= card_table[card.id].retreatCost * 500
@@ -920,6 +994,14 @@ def agent(obs_dict: dict) -> list[int]:
             card_score = hand_scores[o.index]
             if card.id == Applin or card.id == Chikorita:
                 score = 51000 if card_score > 5000 else 2000
+                if _o("E") and my_turn_no >= 2 and score > 5000:
+                    # 進化まで持っていけない番は手札で温存（狙撃の的にしない）
+                    next_id = Dipplin if card.id == Applin else Bayleef
+                    can_chain = ((forest_up or hand_counts[Vitality_Forest] >= 1)
+                                 and hand_counts[next_id] >= 1)
+                    starving = (len(my_state.bench) <= 1 or len(own_mons) <= 2)
+                    if not can_chain and not starving:
+                        score = 800
             elif card.id == Celebi:
                 score = 49000 if card_score > 5000 else -1
             elif card.id == Ogerpon_ex:
@@ -930,7 +1012,12 @@ def agent(obs_dict: dict) -> list[int]:
                 else:
                     score = -1
             elif card.id == Fezandipiti_ex:
-                score = 30000 if card_score > 0 else -1
+                if _o("F"):
+                    # pre_ko の番（さかてにとる即発動）だけベンチへ。
+                    # 温存中は2枚献上リスクもベンチ枠消費も発生しない
+                    score = 30000 if card_score >= 50000 else -1
+                else:
+                    score = 30000 if card_score > 0 else -1
             elif card.id == Meowth_ex:
                 # おくのてキャッチ: サポート未使用の番に出して価値最大化
                 if state.supporterPlayed:
@@ -965,7 +1052,21 @@ def agent(obs_dict: dict) -> list[int]:
                 else:
                     score = -1
             elif card.id == Ultra_Ball:
-                if negative_hand_count >= 2:
+                if _o("G"):
+                    # 山に高価値ターゲットが居るなら手札コスト2を払っても使う
+                    best_t = 0
+                    for tid in (Hydrapple_ex, Meganium, Dipplin, Bayleef,
+                                Ogerpon_ex, Applin, Chikorita, Celebi,
+                                Fezandipiti_ex, Meowth_ex):
+                        if deck_counts[tid] >= 1:
+                            best_t = max(best_t, hand_score(tid, True))
+                    if best_t >= 20000 and hand_n >= 3:
+                        score = 44000
+                    elif negative_hand_count >= 2:
+                        score = 44000
+                    else:
+                        score = -1
+                elif negative_hand_count >= 2:
                     score = 44000
                 else:
                     score = -1
@@ -1012,48 +1113,96 @@ def agent(obs_dict: dict) -> list[int]:
             card = get_card(obs, o.area, o.index, my_index)
             score = ability_score(card.id) if card != None else -1
         elif o.type == OptionType.RETREAT:
-            # バトル場が非アタッカーで、ベンチに準備済みアタッカーがいれば交代
-            if bench_attacker and not active_ready and not no_draw:
+            if _o("A") and opp_active_immune:
+                # 要素A: 壁に打点0のexが前に居座り続けるのを防ぐ。
+                # ベンチに壁割り（エネ付きベイリーフ/ソーラービーム圏メガニウム）か
+                # 呼び出しプランがあるなら前を空ける
+                active_mon = my_state.active[0] if (my_state.active and my_state.active[0] != None) else None
+                active_is_blocked = (active_mon != None and active_mon.id in EX_ATTACKERS)
+                breaker_ready = any(
+                    (p.id == Bayleef and provided_count(p) >= 2)
+                    or (p.id == Meganium and provided_count(p) >= 4)
+                    for p in my_state.bench)
+                if active_is_blocked and breaker_ready:
+                    score = 11000
+                    scores.append(score)
+                    continue
+            if _o("B"):
+                # 要素B: 期待打点比較で主砲を前に出す。
+                # みつあめは場全体参照なので、ベンチのカミツオロチexが準備済みなら
+                # 交代後も syrup_damage がそのまま出る。
+                active_mon = my_state.active[0] if (my_state.active and my_state.active[0] != None) else None
+                active_dmg = 0
+                if active_mon != None and opp_active_mon != None:
+                    if hydrapple_ready(active_mon):
+                        active_dmg = effective_damage(syrup_damage, opp_active_mon)
+                    elif ogerpon_ready(active_mon):
+                        active_dmg = effective_damage(
+                            30 + 30 * (provided_count(active_mon)
+                                       + opp_energy_count(opp_active_mon)),
+                            opp_active_mon)
+                bench_syrup = 0
+                if any(hydrapple_ready(p) for p in my_state.bench) and opp_active_mon != None:
+                    bench_syrup = effective_damage(syrup_damage, opp_active_mon)
+                if bench_syrup > active_dmg + 60:
+                    score = 12000  # 主砲昇格（リーリエ10500より先・攻撃より先）
+                elif bench_attacker and not active_ready:
+                    score = 9000
+                else:
+                    score = -1
+            elif bench_attacker and not active_ready and not no_draw:
                 score = 9000
             else:
                 score = -1
         elif o.type == OptionType.ATTACK:
             # 攻撃は全ての展開・特性の後（PLAY/ABILITY はすべて900以上）
             if o.attackId == ATK_SYRUP_STORM:
-                target = op_state.active[0] if op_state.active else None
+                target = opp_active_mon
                 dmg = effective_damage(syrup_damage, target) if target != None else syrup_damage
-                score = 800
-                if target != None and target.hp <= dmg:
+                if _o("A") and target != None and dmg <= 0:
+                    score = 60  # 完封壁: 空振り。非exルートがあればそちらを使う
+                elif target != None and target.hp <= dmg:
                     score = 850
+                else:
+                    score = 800
             elif o.attackId == ATK_MYRIAD_LEAF:
-                target = op_state.active[0] if op_state.active else None
+                target = opp_active_mon
                 me = my_state.active[0] if my_state.active else None
                 dmg = 30 + 30 * ((provided_count(me) if me != None else 0)
                                  + (opp_energy_count(target) if target != None else 0))
                 if target != None:
                     dmg = effective_damage(dmg, target)
-                score = 700
-                if target != None and target.hp <= dmg:
+                if _o("A") and target != None and dmg <= 0:
+                    score = 55
+                elif target != None and target.hp <= dmg:
                     score = 840
+                else:
+                    score = 700
             elif o.attackId == ATK_CRUEL_ARROW:
-                # ベンチ100狙撃: KOできる対象がいれば高評価
+                # ベンチ100狙撃: KOできる対象がいれば高評価（キチキギスexもexなので壁は対象外）
                 best = 0
                 for p, _ in opp_mons:
-                    d = 100
-                    if p.hp <= d:
+                    if effective_damage(100, p) <= 0:
+                        continue
+                    if p.hp <= 100:
                         best = max(best, 300 + prize_count(p, False) * 100)
                 score = 500 + best
             elif o.attackId == ATK_TRAVERSE_TIME:
                 # ときをめぐる: 序盤の設営。中盤以降は打点優先
                 score = 750 if my_turn_no <= 2 else 300
             elif o.attackId == ATK_PUSH_DOWN:
-                score = 400
+                # 非ex。相手バトル場が完封壁なら強制入替でどかす価値が跳ね上がる
+                score = 620 if opp_active_immune else 400
             elif o.attackId == ATK_SOLAR_BEAM:
-                target = op_state.active[0] if op_state.active else None
-                dmg = effective_damage(140, target) if target != None else 140
-                score = 650 if (target != None and target.hp <= dmg) else 350
+                # メガニウム=非exなので完封壁にも通る
+                target = opp_active_mon
+                dmg = effective_damage(140, target, attacker_is_ex=False) if target != None else 140
+                if opp_active_immune:
+                    score = 830 if (target != None and target.hp <= dmg) else 640
+                else:
+                    score = 650 if (target != None and target.hp <= dmg) else 350
             elif o.attackId == ATK_ENERGY_LOOP:
-                score = 380
+                score = 610 if opp_active_immune else 380
             elif o.attackId == ATK_SOLAR_CUTTER:
                 score = 360
             elif o.attackId == ATK_TUCK_TAIL:
