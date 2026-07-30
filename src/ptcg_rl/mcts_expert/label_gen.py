@@ -63,6 +63,14 @@ class LabelGenConfig:
     # の bc: 節（name/deck/checkpoint）を読み、opponents に列挙された名前を解決する。
     # checkpoint 未生成の相手は起動時に警告して除外（BC学習中でも回せる）。
     opponent_pool: str | None = None
+    # --- F10: 候補プランの提案者を明示指定する（既定 None = 従来の自動構成） ---
+    # 使える kind: greedy / temp / random / teacher / teacher2 / alt
+    #   teacher  = rulebase_dir の教師（既定 rulebase_v2）
+    #   teacher2 = teacher2_dir の教師（別実装の rule-base。別の打ち筋を提案させる）
+    #   alt      = alt_policy_ckpt の学習方策（別系統。例 dagger_v3）
+    plan_kinds: tuple[str, ...] | None = None
+    teacher2_dir: str | None = None
+    alt_policy_ckpt: str | None = None
     opponents: tuple[str, ...] = (
         "mega_lucario", "ionos", "dragapult", "mega_abomasnow", MIRROR,
     )
@@ -201,6 +209,8 @@ class ForkStats:
     rollout_truncated: int = 0
     opp_fallbacks: int = 0
     opp_calls: int = 0
+    # F18: 自ターン中に挟まった相手の強制選択（KO後のpromote等）を続行した回数
+    opp_interrupts: int = 0
     # Gate-D headroom（選択/評価split推定）の積算
     headroom_sum: float = 0.0
     headroom_n: int = 0
@@ -224,6 +234,8 @@ class _PlanResult:
     n_truncated: int = 0
     # このプランがターン内で実際に打った決定列（BC形式）。record_decisions時のみ。
     decisions: list[dict] = field(default_factory=list)
+    # F18: 自ターン中に挟まった相手の強制選択（KO後のpromote等）の回数
+    n_opp_interrupts: int = 0
 
     @property
     def w(self) -> float:
@@ -287,11 +299,30 @@ class LabelGenerator:
         # --- 教師rule-base（rollout_actor="teacher" / include_teacher_plan 用） ---
         # rule-base は obs のみから決める純関数（モジュール変数は全て定数、global宣言
         # なしを 2026-07-27 に確認）。よってfork間で1インスタンス共有・reset不要。
+        kinds_wanted = set(cfg.plan_kinds or ())
         self.teacher = None
-        if cfg.rollout_actor == "teacher" or cfg.include_teacher_plan:
+        if (cfg.rollout_actor == "teacher" or cfg.include_teacher_plan
+                or "teacher" in kinds_wanted):
             from ..data.expert_gen import load_rulebase
             _, self.teacher = load_rulebase(
                 cfg.deck_name, instance="lbl", rulebase_dir=cfg.rulebase_dir)
+
+        # F10: 別実装の教師（別の打ち筋を提案させる。総合勝率が低くても
+        # 「greedyと違う手」を出せることに価値がある）
+        self.teacher2 = None
+        if "teacher2" in kinds_wanted:
+            if not cfg.teacher2_dir:
+                raise ValueError("plan_kinds に teacher2 があるが teacher2_dir 未指定")
+            from ..data.expert_gen import load_rulebase
+            _, self.teacher2 = load_rulebase(
+                cfg.deck_name, instance="lbl2", rulebase_dir=cfg.teacher2_dir)
+
+        # F10: 別系統の学習方策（例 dagger_v3）。基底方策と別の分布から提案させる
+        self.alt_eval = None
+        if "alt" in kinds_wanted:
+            if not cfg.alt_policy_ckpt:
+                raise ValueError("plan_kinds に alt があるが alt_policy_ckpt 未指定")
+            self.alt_eval = V3Evaluator(cfg.alt_policy_ckpt, device=cfg.device)
 
         our_action_fn = None
         if cfg.rollout_actor == "teacher":
@@ -352,6 +383,13 @@ class LabelGenerator:
         if kind == "teacher":
             # 教師の打ち回しを必ず候補に入れる＝改善後の方策が教師を下回らない
             return [int(i) for i in (self.teacher(obs) or [])]
+        if kind == "teacher2":
+            return [int(i) for i in (self.teacher2(obs) or [])]
+        if kind == "alt":
+            # 別系統の学習方策の greedy 手（基底方策とは違う分布から提案させる）
+            pol_a = self.alt_eval.evaluate(obs, history)
+            acts_a = generate_actions(obs, pol_a, max_actions=1)
+            return list(acts_a[0].indices) if acts_a else []
         pol = self.policy_eval.evaluate(obs, history)
         acts = generate_actions(obs, pol, max_actions=self.cfg.plan_candidates)
         if not acts:
@@ -367,15 +405,45 @@ class LabelGenerator:
 
     # -- fork -------------------------------------------------------------
     def _plan_kinds(self) -> list[str]:
-        k = max(2, self.cfg.plans_per_fork)
+        """K本の候補プランの種別を決める。
+
+        F10: 旧構成は greedy1 + temp(K-2) + random1 で、temp を増やしても
+        基底方策のエントロピーが低い(実測0.20)ため **temp先頭手の84%がgreedyと
+        一致**し、fork内ユニーク先頭手は平均2.21種しか出ていなかった
+        （2026-07-28 監査の実測）。同じ分布から何度引いても多様性は増えない。
+        そこで **提案者そのものを変える**: 教師v2/教師v3(別実装)/別系統の
+        学習方策 を候補に据える。Kは増やさないのでロールアウト予算は不変。
+        """
+        cfg = self.cfg
+        if cfg.plan_kinds:  # 明示指定があれば最優先（実験用）
+            return list(cfg.plan_kinds)
+        k = max(2, cfg.plans_per_fork)
         kinds = ["greedy"] + ["temp"] * (k - 2) + ["random"]
-        if self.cfg.include_teacher_plan:
+        if cfg.include_teacher_plan:
             # temp を1本 teacher に置換（Kは増やさない＝ロールアウト予算は不変）
             if "temp" in kinds:
                 kinds[kinds.index("temp")] = "teacher"
             else:
                 kinds.append("teacher")
         return kinds
+
+    @staticmethod
+    def _opp_response(obs: dict, opp_policy: Any) -> list[int]:
+        """自ターン中に挟まる相手の強制選択への応答（F18）。
+
+        相手方策が失敗しても進行を止めない（最小合法手へフォールバック）。
+        ここで例外を握り潰すのは、プラン比較の公平性より進行の継続を優先するため。
+        """
+        sel = obs.get("select") or {}
+        if opp_policy is not None:
+            try:
+                if getattr(opp_policy, "wants_history", False):
+                    return [int(i) for i in (opp_policy(obs, ()) or [])]
+                return [int(i) for i in (opp_policy(obs) or [])]
+            except Exception:
+                pass
+        mn = max(0, int(sel.get("minCount", 0)))
+        return list(range(min(mn, len(sel.get("option") or []))))
 
     def _roll_plan(
         self,
@@ -386,10 +454,21 @@ class LabelGenerator:
         plan_id: int,
         kind: str,
         rng: random.Random,
+        opp_response: Any = None,
     ) -> _PlanResult:
-        """fork rootからターン終了（相手手番遷移）までロールインし葉を返す。"""
+        """fork rootからターン終了までロールインし葉を返す。
+
+        F18: 旧実装は「相手の select が来たら即 break」だった。しかし
+        マシマシラのアドレナブレインで相手をKOすると**自分のターン中に**相手の
+        promote 選択が挟まる。旧実装はそこでプランを終了してしまい、**狙撃→攻撃
+        という本デッキの看板コンボの、攻撃部分がプランに含まれず教師の代打に
+        帰属していた**（全プランの約8%。2026-07-28 監査で実測）。
+        本実装は「同一ターン内の相手 select は相手方策で応答して続行し、
+        ターン番号が変わる時のみ葉とする」。
+        """
         res = _PlanResult(plan_id=plan_id, kind=kind, n_decisions=0, terminal_value=None)
         state, obs, hist = root_state, root_obs, history
+        start_turn = int((root_obs.get("current") or {}).get("turn", -1))
         for _ in range(self.cfg.max_plan_decisions):
             cur = obs.get("current") or {}
             result = int(cur.get("result", -1))
@@ -399,7 +478,12 @@ class LabelGenerator:
             if obs.get("select") is None:
                 idx: list[int] = []
             elif int(cur.get("yourIndex", me)) != me:
-                break  # ターン終了 = 葉
+                if int(cur.get("turn", start_turn)) != start_turn:
+                    break  # ターンが変わった = 葉
+                # 同一ターン内の相手の強制選択（KO後のpromote等）は相手方策で
+                # 応答して続行する。ここで切るとコンボの後半が失われる。
+                idx = self._opp_response(obs, opp_response)
+                res.n_opp_interrupts += 1
             else:
                 idx = self._plan_action(obs, hist, kind, rng)
                 if self.cfg.record_decisions:
@@ -418,7 +502,12 @@ class LabelGenerator:
                 res.n_decisions += 1
             state = self.api.search_step(state.searchId, idx)
             obs = asdict(state.observation)
-            hist = append_events(hist, obs.get("logs"), self.cfg.history_events)
+            # F11: このobsの宛先が自分のときだけ履歴へ積む。旧実装は相手宛obsの
+            # logsも同じ列に足していたため、イベント二重化＋相手の私的情報混入が
+            # 起きていた（leaf_historyの重複率14.5%を実測）。キャリア対局側の
+            # PublicHistory 規約（自分の決定時のみobserve）と同じ形に揃える。
+            if int((obs.get("current") or {}).get("yourIndex", me)) == me:
+                hist = append_events(hist, obs.get("logs"), self.cfg.history_events)
         res.leaf_state, res.leaf_obs, res.leaf_history = state, obs, hist
         res.fingerprint = board_fingerprint(obs)
         return res
@@ -465,11 +554,13 @@ class LabelGenerator:
             for plan_id, kind in enumerate(self._plan_kinds()):
                 try:
                     res = self._roll_plan(
-                        state, root_obs, our_history, me, plan_id, kind, rng)
+                        state, root_obs, our_history, me, plan_id, kind, rng,
+                        opp_response=self.carrier_opponent(opp_name)[1])
                 except Exception:
                     stats.plan_failures += 1
                     continue
                 stats.plans_rolled += 1
+                stats.opp_interrupts += res.n_opp_interrupts
                 if res.terminal_value is not None:
                     stats.plans_terminal += 1
                     plans.append(res)
@@ -555,8 +646,12 @@ class LabelGenerator:
         stats = ForkStats()
         samples: list[dict] = []
 
-        # 自分のside（先後をゲームごとに交互）
-        me = game_index % 2
+        # 自分のside。**相手ローテーションと同期させてはならない**（F2）。
+        # 旧: me = game_index % 2 は、相手が偶数体(10体)のとき opp=game_index%10 と
+        # 完全同期し、各相手が片サイド120戦/逆サイド0戦になる交絡を生んでいた
+        # （2026-07-28 監査で実測確認。相手別wが先後効果と分離不能になる）。
+        # 相手数で割ってからサイドを決めれば、各相手が60/60でサイド交代する。
+        me = (game_index // len(self.opponents)) % 2
         if me == 0:
             game = PTCGGame(self.deck, opp_deck)
         else:

@@ -25,7 +25,7 @@ model:
 
 train:
   mode: hard
-  epochs: 22
+  epochs: 12
   batch_size: 512
   lr: 3.0e-4
   weight_decay: 1.0e-4
@@ -47,7 +47,7 @@ train:
   # 信頼できる信号なので human-BC の 0.1 より重めに置く。
   value_weight: 0.3
 
-  select_metric: strict_acc
+  select_metric: weighted_pol   # F6: CRR目的と一致した重み付き方策損失で選ぶ
 
 output:
   checkpoint: "decks/Dragapult/models/crr_mc_v1.pt"

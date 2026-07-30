@@ -1,0 +1,75 @@
+{
+  "agent_kind": "rulebase",
+  "agent_source": "worktree:decks/Dragapult/rulebase_v3/rule_agent_watchtower.py（dirty）",
+  "rulebase_dir": "decks/Dragapult/rulebase_v3",
+  "worktree_dirty": true,
+  "cg_dir": "data/raw/kaggle_cg/cg",
+  "cg_files": [
+    "__init__.py",
+    "api.py",
+    "cg.dll",
+    "game.py",
+    "libcg-arm64.so",
+    "libcg.dylib",
+    "libcg.so",
+    "sim.py",
+    "utils.py"
+  ],
+  "cg_libcg_so_sha256": "feafd4046b2f688b",
+  "safety_wrapper": true,
+  "tag": "v5_dragapult-watchtower-v3",
+  "deck": "Dragapult",
+  "format": "targz",
+  "file": "submissions/v5_dragapult-watchtower-v3.tar.gz",
+  "size_bytes": 1983494,
+  "size_mib": 1.892,
+  "sha256": "ed493b218db090ff4ab63c2e8171955b6208a5f1dda399a5cfd157fbd03a10c1",
+  "head_commit": "1a2717e95ed828de3996ea4a6b0f25b87f22ca01",
+  "built_at_utc": "2026-07-29T11:14:56+00:00",
+  "members": [
+    {
+      "name": "cg/__init__.py",
+      "size": 0
+    },
+    {
+      "name": "cg/api.py",
+      "size": 26933
+    },
+    {
+      "name": "cg/cg.dll",
+      "size": 1525248
+    },
+    {
+      "name": "cg/game.py",
+      "size": 2225
+    },
+    {
+      "name": "cg/libcg-arm64.so",
+      "size": 1296488
+    },
+    {
+      "name": "cg/libcg.dylib",
+      "size": 1245544
+    },
+    {
+      "name": "cg/libcg.so",
+      "size": 1342400
+    },
+    {
+      "name": "cg/sim.py",
+      "size": 2273
+    },
+    {
+      "name": "cg/utils.py",
+      "size": 1970
+    },
+    {
+      "name": "deck.csv",
+      "size": 257
+    },
+    {
+      "name": "main.py",
+      "size": 40169
+    }
+  ]
+}

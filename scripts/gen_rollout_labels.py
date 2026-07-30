@@ -87,6 +87,14 @@ def main() -> None:
                     help="各プランの決定列をBC形式で保存（方策学習=CRRに必須）")
     ap.add_argument("--opponent-pool", default=None,
                     help="BC相手プールの宣言 yaml（例 configs/opponent_pool.yaml）")
+    ap.add_argument("--plan-kinds", default=None,
+                    help="候補プランの提案者をカンマ区切りで明示指定（F10）。"
+                         "例 greedy,teacher,teacher2,temp,alt,random。"
+                         "省略時は従来の自動構成(greedy+temp*(K-2)+random)")
+    ap.add_argument("--teacher2-dir", default=None,
+                    help="plan_kinds の teacher2 用（別実装のrule-baseディレクトリ）")
+    ap.add_argument("--alt-policy", default=None,
+                    help="plan_kinds の alt 用（別系統の学習方策ckpt）")
     ap.add_argument("--opponents", default=None,
                     help="対戦相手のカンマ区切り（省略時=ルールベース4種+mirror）。"
                          "BC相手名は --opponent-pool の bc: 節で解決される")
@@ -111,6 +119,10 @@ def main() -> None:
         include_teacher_plan=bool(args.teacher_plan),
         record_decisions=bool(args.record_decisions),
         opponent_pool=args.opponent_pool,
+        teacher2_dir=args.teacher2_dir,
+        alt_policy_ckpt=args.alt_policy,
+        **({"plan_kinds": tuple(x.strip() for x in args.plan_kinds.split(",") if x.strip())}
+           if args.plan_kinds else {}),
         **({"opponents": tuple(x.strip() for x in args.opponents.split(",") if x.strip())}
            if args.opponents else {}),
     )

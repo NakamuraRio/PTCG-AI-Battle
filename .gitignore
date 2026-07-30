@@ -89,3 +89,7 @@ submissions/*.tar.gz
 # 受領物のzip（展開先のコードを追跡するので二重管理を避ける。
 # 例: dragapult_watchtower_share.zip → decks/Dragapult/rulebase_v3/）
 data/*.zip
+# 採掘レンズ等の作業用スクラッチ（数GB・再生成可）
+scratch_mining/
+.dive_*.py
+.dive_*.json

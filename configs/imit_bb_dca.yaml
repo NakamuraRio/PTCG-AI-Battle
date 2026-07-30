@@ -1,0 +1,40 @@
+# 委譲学習: DAMAGE_COUNTER_ANY（ファントムダイブのダメカン6個の配分）だけを
+# bb のリプレイから学習する。全決定BCではなく**特定コンテキストの専用モデル**。
+#
+# 全決定BCの実測天井は 39.5%（287k決定）でルールベース 50.81% に届かない。
+# 一方この設計は「ルールベースが規則で表現できない決定クラスだけ」を置き換えるので、
+# ルールベースの土台を壊さずに上積みできる可能性がある（未検証）。
+seed: 42
+device: auto
+
+data:
+  expert_glob: "data/human_replay/bb_dca/shard_*.pt"
+  history_events: 96
+
+model:
+  hidden_dim: 256
+  card_emb_dim: 64
+  history_dim: 128
+  type_emb_dim: 16
+  n_heads: 4
+  n_entity_layers: 2
+  dropout: 0.1
+
+train:
+  mode: hard
+  epochs: 30
+  batch_size: 256          # サンプル数が全決定BCより1桁少ないので小さめ
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  val_split: 0.1
+  marwil_beta: 0.5         # 勝ち試合の配分を強める（負け試合もカバレッジのため残す）
+  marwil_wclip: 20.0
+  pol_weight: 1.0
+  count_weight: 0.5
+  value_weight: 0.1
+  select_metric: strict_acc   # 人間top-1一致率でbest選択
+
+output:
+  checkpoint: "decks/Dragapult/models/imit_bb_dca.pt"
+  tensorboard: "decks/Dragapult/runs/imit_bb_dca"

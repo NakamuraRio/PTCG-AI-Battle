@@ -339,6 +339,15 @@ class GameRolloutLeaf:
         opp = self._opponent_policy(archetype)
         if opp is not None and hasattr(opp, "reset"):
             opp.reset()  # ゲーム途中から使うため内部状態を明示リセット
+        # F11: SDKのログは**宛先プレイヤー別のキュー**で配送される（同一イベントが
+        # 両者のobsに1回ずつ届く）。旧実装は全stepのlogsを1本の履歴に連結していたため
+        # (a) 履歴内で全イベントが二重化し (b) 相手宛obs由来の私的情報（相手DRAWの
+        # cardId等）が混入していた。2026-07-28の監査でleaf_historyの重複率14.5%を実測。
+        # この汚染履歴はBC相手(ロールアウトの6/10)と自BCへのGRU入力をOODにする。
+        # → 宛先別に2本持ち、各方策には自分宛のstreamだけを渡す。
+        hist_by_side: dict[int, tuple[dict, ...]] = {
+            root_me: tuple(history), 1 - root_me: (),
+        }
         for _ in range(self.max_decisions):
             cur = obs.get("current") or {}
             result = int(cur.get("result", -1))
@@ -351,16 +360,18 @@ class GameRolloutLeaf:
             else:
                 mover = int(cur.get("yourIndex", root_me))
                 if mover == root_me:
-                    indices = self._our_action(obs, history)
+                    indices = self._our_action(obs, hist_by_side[root_me])
                 else:
                     self.opp_calls += 1
                     indices = None
                     if opp is not None:
                         try:
                             # wants_history=True の相手役（例: ミラー戦のBC,
-                            # §8.8.13）は公開イベント履歴も受け取る
+                            # §8.8.13）は公開イベント履歴も受け取る。
+                            # F11: 相手には**相手宛**のstreamを渡す
                             if getattr(opp, "wants_history", False):
-                                indices = [int(i) for i in (opp(obs, history) or [])]
+                                indices = [int(i) for i in
+                                           (opp(obs, hist_by_side[1 - root_me]) or [])]
                             else:
                                 indices = [int(i) for i in (opp(obs) or [])]
                             from_bot = True
@@ -383,6 +394,9 @@ class GameRolloutLeaf:
                 except Exception:
                     break
             obs = asdict(state.observation)
-            history = append_events(history, obs.get("logs"), self.history_events)
+            # F11: このobsの**宛先**のstreamにだけイベントを追加する
+            dest = int((obs.get("current") or {}).get("yourIndex", root_me))
+            hist_by_side[dest] = append_events(
+                hist_by_side.get(dest, ()), obs.get("logs"), self.history_events)
         self.truncated += 1
         return 0.0  # 上限到達/進行不能 = 引き分け相当（件数はsanityで監視）

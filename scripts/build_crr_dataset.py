@@ -69,6 +69,9 @@ def main() -> None:
                          "randomは探索用の意図的に悪い手(実測w=0.252)で、"
                          "アドバンテージ重みだけでは薄めきれず方策を汚す。"
                          "※ベースラインは除外前の全プランで計算する（Vの推定を歪めないため）")
+    ap.add_argument("--branch-only", action="store_true", default=True,
+                    help="F4: 共有接頭部の決定は turn_adv=0 にし、分岐以降のみAを付与")
+    ap.add_argument("--no-branch-only", dest="branch_only", action="store_false")
     ap.add_argument("--overwrite", action="store_true")
     args = ap.parse_args()
 
@@ -101,6 +104,8 @@ def main() -> None:
     n_plans_seen = 0
     n_with_dec = 0
     n_excluded = 0
+    n_prefix_neutral = 0
+    n_terminal_used = 0
     dropped_lowsig = 0
     n_excl_opp = 0
     exclude_kinds = {k.strip() for k in args.exclude_kinds.split(",") if k.strip()}
@@ -125,16 +130,24 @@ def main() -> None:
         n_plans_seen += len(raw)
         by_fork: dict[str, list[dict]] = defaultdict(list)
         for s in raw:
-            if s.get("terminal"):
-                continue  # ロールイン中に終局＝葉も決定列も学習に使えない
-            if int(s.get("n_rollouts", 0)) < args.min_rollouts:
-                continue
+            # F3: terminal（ロールイン中に終局＝リーサルを通したプラン）は
+            # 旧実装が「決定列も学習に使えない」として全廃棄していたが、これは誤り。
+            # 実測では2,450件全てが完全な決定列を持ち97.1%がw=1.0の必勝列で、
+            # 教師発見のリーサル634件・弱点相手の勝ち筋（marnies99本/kangaskhan44本）
+            # を丸ごと捨てていた。ベースラインからも外れるため「リーサルを見逃した
+            # プラン」のAが過大になる二重の害があった（CRR重み+24〜33%過大）。
+            # → 決定列があれば採用する。wは正確な0/1でロールアウト不要。
+            is_term = bool(s.get("terminal"))
             if not s.get("decisions"):
+                continue
+            if not is_term and int(s.get("n_rollouts", 0)) < args.min_rollouts:
                 continue
             if s.get("opponent") in exclude_opps:
                 n_excl_opp += 1
                 continue
             n_with_dec += 1
+            if is_term:
+                n_terminal_used += 1
             by_fork[s["fork_id"]].append(s)
 
         for fork_id, plans in by_fork.items():
@@ -155,7 +168,30 @@ def main() -> None:
                     continue
                 base = float(ref[0]["w"])
             used_forks += 1
-            for pl in plans:
+            # F4: fork内のプランは先頭決定を高率で共有する（非greedyプランの83.7%が
+            # greedyと先頭一致）。旧実装はターン内**全決定**にプラン単位のAを塗って
+            # いたため、同じ盤面・同じ手に正負のAが同時に付いていた（出力決定の
+            # 20.1%が自己矛盾・矛盾質量22.2%）。勾配が打ち消し合う。
+            # → 他プランと共有している接頭部の決定は turn_adv=0（重みexp(0)=1＝
+            #    通常BC扱い）とし、**分岐点以降の決定にのみ**プランのAを付与する。
+            if args.branch_only:
+                _sigs = [[(int(d["decision_index"]), tuple(d["selected"]))
+                          for d in pl["decisions"]] for pl in plans]
+                branch_at = []
+                for i, sig_i in enumerate(_sigs):
+                    # 他のどれか1本でも一致し続けている限りは「共有部分」
+                    b = 0
+                    for pos in range(len(sig_i)):
+                        if any(j != i and pos < len(_sigs[j])
+                               and _sigs[j][pos] == sig_i[pos]
+                               for j in range(len(_sigs))):
+                            b = pos + 1
+                        else:
+                            break
+                    branch_at.append(b)
+            else:
+                branch_at = [0] * len(plans)
+            for pi, pl in enumerate(plans):
                 # ベースラインは全プランで計算済み。除外はサンプル化の段階だけ行う
                 if pl.get("plan_kind") in exclude_kinds:
                     n_excluded += 1
@@ -166,7 +202,14 @@ def main() -> None:
                 # "rl42_g000123" 末尾の連番を使う＝shardを跨いでも一意で安定。
                 gid = int(str(pl["game_id"]).rsplit("_g", 1)[-1])
                 games.add(gid)
-                for d in pl["decisions"]:
+                _b = branch_at[pi]
+                for di, d in enumerate(pl["decisions"]):
+                    # F4: 共有接頭部は turn_adv=0（＝通常BC）。分岐以降のみAを効かせる
+                    if di < _b:
+                        d_adv = 0.0
+                        n_prefix_neutral += 1
+                    else:
+                        d_adv = adv
                     out.append({
                         **{k: v for k, v in d.items()
                            if k not in ("turn", "decision_index", "selected")},
@@ -175,7 +218,7 @@ def main() -> None:
                         "decision_index": int(d["decision_index"]),
                         # value head の教師: 終端±1ではなく実測勝率。分散が桁で小さい
                         "value": 2.0 * float(pl["w"]) - 1.0,
-                        "turn_adv": adv,
+                        "turn_adv": d_adv,
                         "game_id": gid,
                         "side": int(pl.get("side", 0)),
                         "opponent": pl.get("opponent", "?"),
@@ -210,6 +253,9 @@ def main() -> None:
         "excluded_kinds": sorted(exclude_kinds),
         "plans_excluded": n_excluded,
         "min_spread": args.min_spread,
+        "branch_only": bool(args.branch_only),
+        "prefix_neutralized_decisions": n_prefix_neutral,
+        "terminal_plans_used": n_terminal_used,
         "forks_dropped_lowsignal": dropped_lowsig,
         "excluded_opponents": sorted(exclude_opps),
         "plans_excluded_by_opponent": n_excl_opp,

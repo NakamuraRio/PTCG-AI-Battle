@@ -331,6 +331,21 @@ def hard_batch_loss(
         "equiv_acc": equiv_ok / max(labelled, 1),
         "count_acc": count_acc,
     }
+    # F6: CRR学習のckpt選択に strict_acc（全行動を等重みで数える一致率）を使うと、
+    # 目的関数（高A行動を選好）と母集団が乖離する。実測でA<0行動はval母集団の
+    # 38.9%を占めるのに目的関数上の重みはβ=3で18.3%しかなく、選択epochが
+    # 重み付きval_loss最小点から+3〜+9エポック後方にずれ超過損失+3.8〜6.9%だった。
+    # → 学習と同一の重みで測った方策損失を選択指標として併記する。
+    if cfg.crr_mode != "none" and batch.turn_adv is not None and labelled_idx:
+        stats["weighted_pol"] = float(pol_loss.detach())
+        # 正Aサンプルに限った一致率（「良い手を再現できているか」の直接指標）
+        pos_ok = pos_n = 0
+        for i, selected in enumerate(batch.selected):
+            if not selected or float(batch.turn_adv[i]) <= 0:
+                continue
+            pos_n += 1
+            pos_ok += int(int(pred[i]) == selected[0])
+        stats["pos_adv_acc"] = pos_ok / max(pos_n, 1)
     return loss, stats
 
 
@@ -432,8 +447,8 @@ def train(
     tb = TBLogger(tb_dir) if tb_dir else None
     save = Path(save_path)
     save.parent.mkdir(parents=True, exist_ok=True)
-    # select_metric="loss" は最小化、それ以外（strict_acc等）は最大化。
-    higher_better = train_cfg.select_metric != "loss"
+    # select_metric="loss"/"weighted_pol" は最小化、それ以外（strict_acc等）は最大化。
+    higher_better = train_cfg.select_metric not in ("loss", "weighted_pol")
     best_score = -float("inf") if higher_better else float("inf")
     global_step = 0
 
@@ -498,6 +513,10 @@ def train(
             f"train_loss={train_mean.get('loss', 0):.4f} "
             f"val_loss={val.get('loss', 0):.4f} "
             f"val_strict={val.get('strict_acc', 0):.3f} "
+            + (f"val_wpol={val['weighted_pol']:.4f} "
+               f"val_posacc={val.get('pos_adv_acc', 0):.3f} "
+               if 'weighted_pol' in val else "")
+            +
             f"val_equiv={val.get('equiv_acc', 0):.3f} "
             f"val_count={val.get('count_acc', 0):.3f}"
         )

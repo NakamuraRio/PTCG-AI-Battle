@@ -21,14 +21,29 @@ Deck strategy:
   - Dawn: search Basic + Stage 1 + Stage 2 (Dreepy + Drakloak + Dragapult line)
 """
 
-file_path = "deck.csv"
-if not os.path.exists(file_path):
-    file_path = "/kaggle_simulations/agent/" + file_path
-with open(file_path, "r") as file:
-    csv = file.read().split("\n")
-my_deck = []
-for i in range(60):
-    my_deck.append(int(csv[i]))
+# deck.csv の探索は3段にする（rulebase_v2/v4 と同じ規約）。
+# 2026-07-27 の提出failed×2の原因がここで、(a) kaggle_environments は提出物を
+# import せず exec(compile(raw, path, "exec"), {}) で読むため __file__ が未定義、
+# (b) cwd も /kaggle_simulations/agent とは限らない。よって
+# globals().get("__file__") → cwd → /kaggle_simulations/agent の順で探す。
+import pathlib as _pl
+
+
+def _locate_deck_csv() -> _pl.Path:
+    cands = []
+    _here = globals().get("__file__")
+    if _here:
+        cands.append(_pl.Path(_here).resolve().parent / "deck.csv")
+    cands.append(_pl.Path("deck.csv"))                            # cwd（公式サンプルと同じ）
+    cands.append(_pl.Path("/kaggle_simulations/agent/deck.csv"))  # 本番の展開先
+    for p in cands:
+        if p.exists():
+            return p
+    raise FileNotFoundError("deck.csv が見つかりません: "
+                            + ", ".join(str(c) for c in cands))
+
+
+my_deck = [int(x) for x in _locate_deck_csv().read_text().split() if x.strip()][:60]
 
 all_card = all_card_data()
 card_table = {c.cardId: c for c in all_card}
