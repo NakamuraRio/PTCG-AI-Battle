@@ -1,0 +1,53 @@
+Found 224 replay files under logs/coronel_replays
+Target deck: hydrapple_coronel
+Extracting expert samples from replays...
+--allowed-teams: restricting teacher to ['Jose Coronel']
+games=224 (wins=130, 58%)  expert steps=15444  matched=15444  skipped=0 (0.0%)  team_filtered=0  lb_filtered=0  empty_kept=31
+per-archetype player-games: target=224
+Train samples: 13900 | Holdout samples: 1544
+
+=== BC from real replays ===
+[epoch 0] loss=1.3224  top1_all=67.4%  top1_goods=64.3%
+[epoch 1] loss=1.1892  top1_all=69.0%  top1_goods=66.0%
+[epoch 2] loss=1.1354  top1_all=71.5%  top1_goods=68.8%
+[epoch 3] loss=1.0977  top1_all=72.7%  top1_goods=70.1%
+[epoch 4] loss=1.0392  top1_all=74.3%  top1_goods=71.8%
+[epoch 5] loss=0.9864  top1_all=73.7%  top1_goods=71.2%
+[epoch 6] loss=0.9603  top1_all=74.5%  top1_goods=72.1%
+[epoch 7] loss=0.9295  top1_all=74.5%  top1_goods=72.1%
+[epoch 8] loss=0.8990  top1_all=74.7%  top1_goods=72.3%
+[epoch 9] loss=0.8775  top1_all=75.5%  top1_goods=73.1%
+[epoch 10] loss=0.8756  top1_all=75.6%  top1_goods=73.3%
+[epoch 11] loss=0.8424  top1_all=73.5%  top1_goods=71.0%
+[epoch 12] loss=0.8122  top1_all=74.8%  top1_goods=72.4%
+[epoch 13] loss=0.7986  top1_all=75.1%  top1_goods=72.7%
+[epoch 14] loss=0.7779  top1_all=75.6%  top1_goods=73.3%
+[epoch 15] loss=0.7335  top1_all=76.0%  top1_goods=73.7%
+[epoch 16] loss=0.7232  top1_all=76.6%  top1_goods=74.3%
+[epoch 17] loss=0.7149  top1_all=74.9%  top1_goods=72.5%
+[epoch 18] loss=0.6935  top1_all=76.2%  top1_goods=74.0%
+[epoch 19] loss=0.6649  top1_all=76.0%  top1_goods=73.8%
+[epoch 20] loss=0.6818  top1_all=75.7%  top1_goods=73.4%
+[epoch 21] loss=0.6316  top1_all=75.3%  top1_goods=72.9%
+[epoch 22] loss=0.6311  top1_all=75.6%  top1_goods=73.3%
+[epoch 23] loss=0.6241  top1_all=75.5%  top1_goods=73.1%
+[epoch 24] loss=0.6141  top1_all=76.2%  top1_goods=74.0%
+[epoch 25] loss=0.5963  top1_all=74.9%  top1_goods=72.5%
+[epoch 26] loss=0.5801  top1_all=74.4%  top1_goods=72.0%
+[epoch 27] loss=0.5694  top1_all=76.0%  top1_goods=73.8%
+[epoch 28] loss=0.5450  top1_all=76.6%  top1_goods=74.3%
+[epoch 29] loss=0.5464  top1_all=76.6%  top1_goods=74.4%
+[epoch 30] loss=0.5249  top1_all=74.1%  top1_goods=71.6%
+[epoch 31] loss=0.5150  top1_all=76.9%  top1_goods=74.8%
+[epoch 32] loss=0.5067  top1_all=75.6%  top1_goods=73.3%
+[epoch 33] loss=0.4882  top1_all=76.7%  top1_goods=74.5%
+[epoch 34] loss=0.4921  top1_all=75.8%  top1_goods=73.5%
+[epoch 35] loss=0.5035  top1_all=75.3%  top1_goods=72.9%
+[epoch 36] loss=0.4795  top1_all=75.2%  top1_goods=72.8%
+[epoch 37] loss=0.4487  top1_all=76.6%  top1_goods=74.4%
+[epoch 38] loss=0.4614  top1_all=76.4%  top1_goods=74.1%
+[epoch 39] loss=0.4695  top1_all=76.6%  top1_goods=74.3%
+
+Best epoch: 31 (top1_all=76.9%) — saving that checkpoint
+
+Saved: out/bc_hydrapple_coronel_v1/model_imitation.pth
