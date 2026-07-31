@@ -1,0 +1,18 @@
+{
+ "top100_hydrapple_coronel": [
+  {
+   "submission": 54941043,
+   "team": "Jose Coronel",
+   "mu": 959.4,
+   "episodes": 108,
+   "win_rate": 0.578
+  },
+  {
+   "submission": 55095738,
+   "team": "Jose Coronel",
+   "mu": 979.9,
+   "episodes": 116,
+   "win_rate": 0.5726
+  }
+ ]
+}
