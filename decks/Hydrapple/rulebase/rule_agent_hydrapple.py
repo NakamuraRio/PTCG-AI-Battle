@@ -138,13 +138,30 @@ _DEBUG_PATH = os.environ.get("PTCG_RULE_DEBUG")
 #      (47000)が先に弾を使い切り、じゅくせいチャージ(43000)が不発になる。
 #      自分の場に被弾個体がいる番は じゅくせいチャージを48000に引き上げ、
 #      「毎ターン30回復でワンパン合算ラインを外し続ける」（対ボム系の定石）を実装。
+# --- ユーザーのリプレイ目視レビュー由来（2026-07-31）---
+#   I: チコリータ1体制限。おいしげるは重複しないためメガニウムラインは場に1本
+#      まで。2体目のチコリータはベンチ圧迫＋進化前狩りの的にしかならない。
+#   J: 活力の森の温存。同一ターンに進化へ繋がらない番は置かない（相手ターンに
+#      上書きされて1枚損するだけ）。相手スタジアム剥がし目的の設置も廃止。
+#   K: セレビィのエネ優先。序盤(自分の番2まで)にセレビィがバトル場のときは
+#      最優先で草エネを付け「ときをめぐる」で手札を潤す。それ以外の場面では
+#      セレビィにエネを付けない（付け先の最後の選択肢へ降格）。
+#   L: キチキギス/ニャースの温存とベンチ猶予。キチキギスexは味方きぜつの返し
+#      にのみ出す（=要素Fの再測。単独では-1.12ptだったがI/J/Kと文脈が変わる）。
+#      ベンチ最終枠(4体目以降)は3体目以降のオーガポン等の低価値展開で埋めず、
+#      キチキギス/ニャースを出す猶予として温存する。
 # ---------------------------------------------------------------------------
-_NEW_ELEMS: tuple = ("A", "B", "C", "E", "S", "F", "G", "H")
+_NEW_ELEMS: tuple = ("A", "B", "C", "E", "S", "F", "G", "H", "I", "J", "K", "L")
 # 採用確定（判定台帳: docs/Hydrappleルールベース要件.md §6）:
 #   B: 主砲昇格       2026-07-30 単発+3.69pt p<1e-4 / 複製+2.07pt p=0.0074
 #   C: エネ分散(B前提) 2026-07-31 単発+3.02pt p<1e-4 / 複製+2.92pt p<1e-4
 #   G: ボール積極化    2026-07-31 単発+2.01pt p=0.003 / 複製+1.69pt p=0.013
-_ADOPTED: tuple = ("B", "C", "G")
+#   I/J/K/L: ユーザーのリプレイ目視レビュー4点（2026-07-31）。
+#     一括で 単発+1.78pt p=0.0089 / 複製+1.40pt p=0.04（対BCG基準）。
+#     内訳: K(セレビィエネ優先)単独でも複製込み有意(+1.49/+1.43)。
+#     I(チコリータ1体)±0.00・L(温存+ベンチ猶予)+0.07は勝率中立で方針再現向上。
+#     J(森温存)は単独-1.10(n.s.)だがパッケージ内で吸収。
+_ADOPTED: tuple = ("B", "C", "G", "I", "J", "K", "L")
 
 # exポケモンのワザダメージを受けない壁（v4の no_damage_dex と同源）
 # 345=イワパレス(Crustle, 診断で0ダメ実測) / 158=Drednaw / 207=Milotic ex / 330=Sylveon
@@ -591,7 +608,13 @@ def agent(obs_dict: dict) -> list[int]:
             else:
                 score = 4000
         elif id == Chikorita:
-            if meg_basics >= 2 or meganium_up:
+            if _o("I"):
+                # メガニウムライン1本制限（おいしげる非重複・ユーザーレビュー）
+                if meganium_up or meg_basics >= 1:
+                    score = 500
+                else:
+                    score = 17000
+            elif meg_basics >= 2 or meganium_up:
                 score = 600
             else:
                 score = 17000
@@ -747,6 +770,12 @@ def agent(obs_dict: dict) -> list[int]:
             # 全スコアをリーリエ(10500)より上に保ち「貼ってから撃つ」順序は維持。
             need = {Hydrapple_ex: 2, Ogerpon_ex: 3, Meganium: 4, Dipplin: 1}.get(pid)
             if pid == Celebi:
+                if _o("K"):
+                    # 序盤バトル場のセレビィには最優先で付け「ときをめぐる」を撃つ。
+                    # それ以外では付けない（ユーザーレビュー）
+                    if active and my_turn_no <= 2 and pv == 0:
+                        return 35000
+                    return 11000
                 return 11200 if (my_turn_no <= 1 and pv == 0) else 11050
             if need is not None and pv < need:
                 score = 33000 if pid == Hydrapple_ex else 30000 if pid == Ogerpon_ex else 24000
@@ -792,7 +821,10 @@ def agent(obs_dict: dict) -> list[int]:
             # 無色ワザ持ち。縛られ時の脱出/クルーエルアロー用は控えめに許可
             score = 8000
         elif pid == Celebi:
-            score = 4000 if my_turn_no <= 1 and pv == 0 else 1000
+            if _o("K") and active and my_turn_no <= 2 and pv == 0:
+                score = 25000
+            else:
+                score = 4000 if my_turn_no <= 1 and pv == 0 else 1000
         else:
             score = 2000
         return score
@@ -866,10 +898,22 @@ def agent(obs_dict: dict) -> list[int]:
                       or (hand_counts[Chikorita] >= 1 and hand_counts[Bayleef] >= 1)
                       or (hand_counts[Dipplin] >= 1 and hand_counts[Hydrapple_ex] >= 1)
                       or (hand_counts[Bayleef] >= 1 and hand_counts[Meganium] >= 1))
+    # 要素J用の厳密判定: 「この番、森を張れば実際に進化まで繋がるか」
+    #   a) 出したばかりの草の進化先が手札にある（fresh_evolvable）
+    #   b) 手札に「たね+その進化先」のペアがあり、ベンチに置く枠もある
+    #      （ベイリーフ+メガニウム等の中間ペアは進化元が場に居なければ繋がらないので数えない）
+    chain_strict = (fresh_evolvable
+                    or (len(my_state.bench) < 5
+                        and ((hand_counts[Applin] >= 1 and hand_counts[Dipplin] >= 1)
+                             or (hand_counts[Chikorita] >= 1 and hand_counts[Bayleef] >= 1
+                                 and not (_o("I") and (meganium_up or meg_basics >= 1))))))
     if forest_up:
         forest_play_score = -1
-    elif fresh_evolvable or hand_has_chain:
+    elif chain_strict if _o("J") else (fresh_evolvable or hand_has_chain):
         forest_play_score = 56000  # たね出しより先に張って同一ターン進化を通す
+    elif _o("J"):
+        # 進化に繋がらない番は温存（相手に上書きされて1枚損するだけ=ユーザーレビュー）
+        forest_play_score = -1
     elif stadium_id != 0:
         forest_play_score = 41000  # 相手スタジアム剥がし
     elif deck_counts[Vitality_Forest] + hand_counts[Vitality_Forest] >= 2:
@@ -878,6 +922,7 @@ def agent(obs_dict: dict) -> list[int]:
         forest_play_score = 2000
 
     scores = []
+    _setup_dup = defaultdict(int)  # 要素I: 初期ベンチの同名重複制御
     for o in select.option:
         score = 0
         if o.type == OptionType.NUMBER:
@@ -956,6 +1001,11 @@ def agent(obs_dict: dict) -> list[int]:
                     # ニャースex(おくのてキャッチが消える)/キチキギスexは出さない
                     if card.id in (Applin, Chikorita, Celebi, Ogerpon_ex):
                         score = 1000 + hand_score(card.id, True) // 10
+                        if _o("I") and card.id == Chikorita:
+                            _setup_dup[Chikorita] += 1
+                            # 場（初手バトル場含む）+この選択で1体まで
+                            if _setup_dup[Chikorita] >= 2 or field_counts[Chikorita] >= 1:
+                                score = -1
                     else:
                         score = -1
                 elif context == SelectContext.TO_BENCH or context == SelectContext.TO_HAND:
@@ -1006,6 +1056,8 @@ def agent(obs_dict: dict) -> list[int]:
             card_score = hand_scores[o.index]
             if card.id == Applin or card.id == Chikorita:
                 score = 51000 if card_score > 5000 else 2000
+                if _o("I") and card.id == Chikorita and card_score <= 500:
+                    score = -1  # 2体目のチコリータは出さない（PLAY経路の漏れ対策）
                 if _o("E") and my_turn_no >= 2 and score > 5000:
                     # 進化まで持っていけない番は手札で温存（狙撃の的にしない）
                     next_id = Dipplin if card.id == Applin else Bayleef
@@ -1020,12 +1072,17 @@ def agent(obs_dict: dict) -> list[int]:
                 if card_score > 5000:
                     score = 48000
                 elif card_score >= 1000:
-                    score = 3000
+                    # 要素L: ベンチ最終枠は3体目以降のオーガポンで埋めず、
+                    # キチキギス/ニャースを出す猶予として温存（ユーザーレビュー）
+                    if _o("L") and len(my_state.bench) >= 4:
+                        score = -1
+                    else:
+                        score = 3000
                 else:
                     score = -1
             elif card.id == Fezandipiti_ex:
-                if _o("F"):
-                    # pre_ko の番（さかてにとる即発動）だけベンチへ。
+                if _o("F") or _o("L"):
+                    # 味方きぜつの返し（さかてにとる即発動）だけベンチへ。
                     # 温存中は2枚献上リスクもベンチ枠消費も発生しない
                     score = 30000 if card_score >= 50000 else -1
                 else:

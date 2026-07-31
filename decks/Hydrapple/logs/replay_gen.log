@@ -1,0 +1,81 @@
+[ablation] 新要素ON: B,C,G
+=== Hydrapple / decks/Hydrapple/rulebase — 全対面リプレイ ===
+  相手 10体 × スロット[0, 1] = 20本
+  ※チェリーピックなし。出た結果をそのまま保存する
+
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO: Successfully loaded OpenSpiel environments: 31.
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_amazons
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_backgammon
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_python_ant_foraging
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_checkers
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_chess
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_clobber
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_coin_game
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_coin_game_arena
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_connect_four
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_dark_hex
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_dots_and_boxes
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_gin_rummy
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_go
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_goofspiel
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_havannah
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_hearts
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_hex
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_lines_of_action
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_mancala
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_matching_pennies_3p
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_negotiation
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_oshi_zumo
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_othello
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_repeated_game
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_tic_tac_toe
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_ultimate_tic_tac_toe
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_snake
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_y
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_universal_poker
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_repeated_poker
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_python_repeated_pokerkit
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO: OpenSpiel games skipped: 0.
+  mega_lucario             slot0(先攻) -> WIN  170steps   3.1s  hydra_mega_lucario_first.html
+[ablation] 新要素ON: B,C,G
+  mega_lucario             slot1(後攻) -> WIN  145steps   1.0s  hydra_mega_lucario_second.html
+[ablation] 新要素ON: B,C,G
+  ionos                    slot0(先攻) -> LOSE 209steps   1.4s  hydra_ionos_first.html
+[ablation] 新要素ON: B,C,G
+  ionos                    slot1(後攻) -> WIN  198steps   1.3s  hydra_ionos_second.html
+[ablation] 新要素ON: B,C,G
+  dragapult                slot0(先攻) -> LOSE 122steps   0.6s  hydra_dragapult_first.html
+[ablation] 新要素ON: B,C,G
+  dragapult                slot1(後攻) -> LOSE 107steps   0.7s  hydra_dragapult_second.html
+[ablation] 新要素ON: B,C,G
+  mega_abomasnow           slot0(先攻) -> LOSE 122steps   0.7s  hydra_mega_abomasnow_first.html
+[ablation] 新要素ON: B,C,G
+  mega_abomasnow           slot1(後攻) -> LOSE 106steps   0.8s  hydra_mega_abomasnow_second.html
+[ablation] 新要素ON: B,C,G
+  bc_archaludon            slot0(先攻) -> WIN  118steps   1.2s  hydra_bc_archaludon_first.html
+[ablation] 新要素ON: B,C,G
+  bc_archaludon            slot1(後攻) -> LOSE 113steps   0.9s  hydra_bc_archaludon_second.html
+[ablation] 新要素ON: B,C,G
+  bc_dudunsparce           slot0(先攻) -> LOSE 190steps   1.9s  hydra_bc_dudunsparce_first.html
+[ablation] 新要素ON: B,C,G
+  bc_dudunsparce           slot1(後攻) -> LOSE 195steps   2.0s  hydra_bc_dudunsparce_second.html
+[ablation] 新要素ON: B,C,G
+  bc_marnies_grimmsnarl    slot0(先攻) -> WIN  175steps   1.7s  hydra_bc_marnies_grimmsnarl_first.html
+[ablation] 新要素ON: B,C,G
+  bc_marnies_grimmsnarl    slot1(後攻) -> WIN  137steps   1.1s  hydra_bc_marnies_grimmsnarl_second.html
+[ablation] 新要素ON: B,C,G
+  bc_mega_kangaskhan       slot0(先攻) -> WIN  119steps   1.1s  hydra_bc_mega_kangaskhan_first.html
+[ablation] 新要素ON: B,C,G
+  bc_mega_kangaskhan       slot1(後攻) -> LOSE 123steps   0.9s  hydra_bc_mega_kangaskhan_second.html
+[ablation] 新要素ON: B,C,G
+  bc_rockets_mewtwo        slot0(先攻) -> WIN  136steps   1.4s  hydra_bc_rockets_mewtwo_first.html
+[ablation] 新要素ON: B,C,G
+  bc_rockets_mewtwo        slot1(後攻) -> WIN  178steps   1.8s  hydra_bc_rockets_mewtwo_second.html
+[ablation] 新要素ON: B,C,G
+[ablation] 新要素ON: B,C,G
+  rb_hydrapple             slot0(先攻) -> LOSE 186steps   1.2s  hydra_rb_hydrapple_first.html
+[ablation] 新要素ON: B,C,G
+  rb_hydrapple             slot1(後攻) -> WIN  139steps   0.8s  hydra_rb_hydrapple_second.html
+
+  勝敗（この20本の内訳・母数が小さいので実力の推定には使わない）: 10W 10L
+  索引: decks/Hydrapple/replays/hydra_index.json
