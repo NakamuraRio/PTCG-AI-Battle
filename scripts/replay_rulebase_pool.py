@@ -59,6 +59,11 @@ def _load_opponent_agent(name: str, pool_path: str):
         deck, ckpt = specs[name]
         return _make_bc_agent(deck, ckpt), "BC"
 
+    from ptcg_rl.eval.opponent_pool import load_any_opponent, load_rulebase_specs
+    if name in load_rulebase_specs(pool_path, {name}):
+        _, agent = load_any_opponent(name, pool_path=pool_path)
+        return agent, "rulebase"
+
     sys.path.insert(0, str(_HERE / "scripts"))
     from replay_turn_search import load_opponent_agent
     return load_opponent_agent(name), "rule"
