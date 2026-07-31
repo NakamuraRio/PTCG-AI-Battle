@@ -91,12 +91,18 @@ def run(args):
                 dist["attach_per_turn"].append(ts["attaches"])
                 M["my_turns"] += 1
 
+            last_actor = None
             while not game.is_terminal() and steps < 20000:
                 if obs.get("select") is None:
                     obs = game.step([]); steps += 1; continue
                 cur = obs["current"]
                 acting = game.acting_player
                 if acting != side:
+                    # 自ターン終了時にpre_koを消費し終える（自ターン中はターン全体で有効）
+                    if last_actor == "me":
+                        pre_ko_flag = False
+                        my_mons_prev_opp_turn = None
+                    last_actor = "opp"
                     # 相手ターン: 自分の場の頭数を記録（きぜつ検出用）
                     me_now = cur["players"][side]
                     n_mons = len([p for p in (me_now.get("active") or []) if p]) \
@@ -108,6 +114,7 @@ def run(args):
                     my_mons_prev_opp_turn = n_mons
                     obs = game.step(opp_policy(obs)); steps += 1
                     continue
+                last_actor = "me"
 
                 sel = obs["select"]
                 ctx = sel.get("context")
@@ -199,7 +206,6 @@ def run(args):
                                 dist["syrup_dmg"].append(dmg)
                                 if MEG in ids:
                                     dist["syrup_dmg_meg"].append(dmg)
-                    pre_ko_flag = False
                 obs = game.step(out)
                 steps += 1
 
