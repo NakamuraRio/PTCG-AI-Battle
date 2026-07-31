@@ -1,0 +1,68 @@
+{
+ "team": {
+  "name": "Jose Coronel",
+  "team_id": 16374614,
+  "members": [
+   "josecoronel (Speedy Gonzales)",
+   "carlosrodrguezparada (Carlos Rodríguez Parada)"
+  ],
+  "leaderboard_rank": 143,
+  "leaderboard_score": 979.8,
+  "teams_total": 6011,
+  "checked_at": "2026-07-31T05:30Z"
+ },
+ "submissions": {
+  "54941043": {
+   "submitted": "2026-07-24T02:31Z",
+   "episodes": 108,
+   "wins": 63,
+   "losses": 46,
+   "active_window": "2026-07-24T02:31 - 2026-07-25T04:03",
+   "final_mu": 959.4
+  },
+  "55095738": {
+   "submitted": "2026-07-30T01:07Z",
+   "episodes": 93,
+   "wins": 50,
+   "losses": 44,
+   "active_window": "2026-07-30T01:07 - 2026-07-31T05:20(継続中)",
+   "final_mu": 979.9,
+   "note": "現行提出=publicLeaderboardSubmissionId"
+  }
+ },
+ "total_episodes": 201,
+ "total_record": "113W 90L (55.7%)",
+ "deck": {
+  "identical_across_both_submissions": true,
+  "same_archetype_as_ours": true,
+  "exact_match_with_ours": false,
+  "his_unique": {
+   "カジッチュ(92)": 2,
+   "カミッチュ(93)": 2,
+   "チコリータ(917)": 2,
+   "カプ・ブルル(920)": 2,
+   "ニャースex追加": 1,
+   "アンフェアスタンプ(1080)": 1,
+   "夜のタンカ追加": 1,
+   "ハイパーボール4枚目": 1,
+   "クセロシキのたくらみ(1197)": 2,
+   "活力の森4枚目": 1
+  },
+  "ours_unique": {
+   "基本草エネ+2(15枚)": 2,
+   "セレビィ(655)": 2,
+   "プライムキャッチャー(1088)": 1,
+   "ポケギア3.0(1122)": 1,
+   "テラスタルオーブ(1127)": 1,
+   "ジャッジマン(1213)": 2,
+   "カジッチュ346/カミッチュ347/チコリータ708(別刷)": 6
+  },
+  "engine_notes": "カジッチュ92はエンジンで346に正規化=実質同一 / カミッチュ93(HP80,おまつりおんど)は347(HP90)と実際に異なる / 彼はセレビィ不採用=ときをめぐる初動なし"
+ },
+ "imitation_gonogo": {
+  "decisions_estimate_one_sided": "201試合×70-80 ≈ 14,000-16,000決定",
+  "playbook_threshold": "50k未満=見送り水準(プレイブック§3)",
+  "growth_rate": "新提出は稼働中(初日93試合)だが旧提出は25時間で停止しており、バースト後の逓減が濃厚"
+ },
+ "api_notes": "Meta KaggleはシミュコンペのTeam/Submission対応を未収録。ListEpisodes(submissionId)のみ有効。TeamId直接フィルタ不可。レート制限あり(要6s間隔)"
+}
