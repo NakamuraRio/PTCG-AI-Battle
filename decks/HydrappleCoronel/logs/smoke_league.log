@@ -1,0 +1,122 @@
+候補 14体 × 24戦
+  kernel:dragapult             7/24 =  29.2%  (err 0)  [3s]
+  kernel:iono                  6/24 =  25.0%  (err 0)  [7s]
+  kernel:mega_abomasnow        8/24 =  33.3%  (err 0)  [9s]
+  kernel:mega_lucario          5/24 =  20.8%  (err 0)  [12s]
+  kernel:alakazam              8/24 =  33.3%  (err 0)  [16s]
+  kernel:cynthia_garchomp      20/24 =  83.3%  (err 0)  [19s]
+  kernel:marnie_grimmsnarl     12/24 =  50.0%  (err 0)  [23s]
+  kernel:archaludon_meta       8/24 =  33.3%  (err 0)  [26s]
+  kernel:alakazam_dunsparce_meta 9/24 =  37.5%  (err 0)  [30s]
+  coronel_bc_mirror            13/24 =  54.2%  (err 0)  [34s]
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+    err vs ext:rb_hydrapple: ValueError 未知の対戦相手: 'rb_hydrapple'. 有効名: ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow']
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+    err vs ext:rb_hydrapple: ValueError 未知の対戦相手: 'rb_hydrapple'. 有効名: ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow']
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+ルールベース相手 rb_hydrapple を除外: decks/Hydrapple/rulebase に rule_agent_*.py が無い
+  ext:rb_hydrapple             0/0 =   0.0%  (err 24)  [34s]
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+    err vs ext:bc_marnies: ValueError 未知の対戦相手: 'bc_marnies_grimmsnarl'. 有効名: ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow']
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+    err vs ext:bc_marnies: ValueError 未知の対戦相手: 'bc_marnies_grimmsnarl'. 有効名: ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow']
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+BC相手 bc_marnies_grimmsnarl を除外: checkpoint が未生成 (decks/MarniesGrimmsnarl/models/human_bc_v1.pt)
+  ext:bc_marnies               0/0 =   0.0%  (err 24)  [34s]
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+    err vs ext:bc_kangaskhan: ValueError 未知の対戦相手: 'bc_mega_kangaskhan'. 有効名: ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow']
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+    err vs ext:bc_kangaskhan: ValueError 未知の対戦相手: 'bc_mega_kangaskhan'. 有効名: ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow']
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+BC相手 bc_mega_kangaskhan を除外: checkpoint が未生成 (decks/MegaKangaskhan/models/human_bc_v1.pt)
+  ext:bc_kangaskhan            0/0 =   0.0%  (err 24)  [34s]
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+    err vs ext:bc_mewtwo: ValueError 未知の対戦相手: 'bc_rockets_mewtwo'. 有効名: ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow']
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+    err vs ext:bc_mewtwo: ValueError 未知の対戦相手: 'bc_rockets_mewtwo'. 有効名: ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow']
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+BC相手 bc_rockets_mewtwo を除外: checkpoint が未生成 (decks/RocketsMewtwo/models/human_bc_v1.pt)
+  ext:bc_mewtwo                0/0 =   0.0%  (err 24)  [34s]
+
+保存: /home/nakamura/PTCG-AI-Battle/decks/HydrappleCoronel/logs/smoke_league.json
+40-60%帯(±5緩和)の候補: ['kernel:marnie_grimmsnarl', 'kernel:alakazam_dunsparce_meta', 'coronel_bc_mirror']

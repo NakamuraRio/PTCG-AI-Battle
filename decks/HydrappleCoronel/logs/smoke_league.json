@@ -1,0 +1,86 @@
+{
+ "kernel:dragapult": {
+  "wins": 7,
+  "games": 24,
+  "errors": 0,
+  "wr": 29.2
+ },
+ "kernel:iono": {
+  "wins": 6,
+  "games": 24,
+  "errors": 0,
+  "wr": 25.0
+ },
+ "kernel:mega_abomasnow": {
+  "wins": 8,
+  "games": 24,
+  "errors": 0,
+  "wr": 33.3
+ },
+ "kernel:mega_lucario": {
+  "wins": 5,
+  "games": 24,
+  "errors": 0,
+  "wr": 20.8
+ },
+ "kernel:alakazam": {
+  "wins": 8,
+  "games": 24,
+  "errors": 0,
+  "wr": 33.3
+ },
+ "kernel:cynthia_garchomp": {
+  "wins": 20,
+  "games": 24,
+  "errors": 0,
+  "wr": 83.3
+ },
+ "kernel:marnie_grimmsnarl": {
+  "wins": 12,
+  "games": 24,
+  "errors": 0,
+  "wr": 50.0
+ },
+ "kernel:archaludon_meta": {
+  "wins": 8,
+  "games": 24,
+  "errors": 0,
+  "wr": 33.3
+ },
+ "kernel:alakazam_dunsparce_meta": {
+  "wins": 9,
+  "games": 24,
+  "errors": 0,
+  "wr": 37.5
+ },
+ "coronel_bc_mirror": {
+  "wins": 13,
+  "games": 24,
+  "errors": 0,
+  "wr": 54.2
+ },
+ "ext:rb_hydrapple": {
+  "wins": 7,
+  "games": 24,
+  "errors": 0,
+  "wr": 29.2
+ },
+ "ext:bc_marnies": {
+  "wins": 15,
+  "games": 24,
+  "errors": 0,
+  "wr": 62.5
+ },
+ "ext:bc_kangaskhan": {
+  "wins": 2,
+  "games": 24,
+  "errors": 0,
+  "wr": 8.3
+ },
+ "ext:bc_mewtwo": {
+  "wins": 13,
+  "games": 24,
+  "errors": 0,
+  "wr": 54.2
+ }
+}

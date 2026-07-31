@@ -1,0 +1,23 @@
+=== eval_kaihara_pool: bc_parent_baseline ===
+  model: /home/nakamura/kaihara-ptcg-ai-battle/out/bc_hydrapple_coronel_v1/model_imitation.pth
+  相手 9体 × 900戦 = 8100戦 / 12ワーカ
+  [12/108] 11s
+  [24/108] 25s
+  [36/108] 37s
+  [48/108] 47s
+  [60/108] 90s
+  [72/108] 170s
+  [84/108] 229s
+  [96/108] 276s
+  [108/108] 331s
+  vs mega_lucario             勝率  20.56%  (185W 715L 0D / 900)
+  vs ionos                    勝率  21.00%  (189W 711L 0D / 900)
+  vs dragapult                勝率  14.89%  (134W 766L 0D / 900)
+  vs mega_abomasnow           勝率  22.67%  (204W 696L 0D / 900)
+  vs bc_archaludon            勝率  22.89%  (206W 694L 0D / 900)
+  vs bc_dudunsparce           勝率  48.11%  (433W 467L 0D / 900)
+  vs bc_marnies_grimmsnarl    勝率  53.44%  (481W 419L 0D / 900)
+  vs bc_mega_kangaskhan       勝率  10.67%  (96W 803L 1D / 900)
+  vs bc_rockets_mewtwo        勝率  46.78%  (421W 479L 0D / 900)
+  総合勝率: 29.00% [28.0, 30.0] (2349/8100)  所要 331s
+保存: results/hydcor_bc_parent_8100.json

@@ -1,0 +1,23 @@
+=== eval_kaihara_pool: s202_best ===
+  model: /home/nakamura/kaihara-ptcg-ai-battle/out/ppo_hydcor_s202/model_best.pth
+  相手 9体 × 900戦 = 8100戦 / 10ワーカ
+  [12/108] 18s
+  [24/108] 35s
+  [36/108] 51s
+  [48/108] 61s
+  [60/108] 177s
+  [72/108] 342s
+  [84/108] 445s
+  [96/108] 505s
+  [108/108] 621s
+  vs mega_lucario             勝率  18.33%  (165W 735L 0D / 900)
+  vs ionos                    勝率  22.67%  (204W 696L 0D / 900)
+  vs dragapult                勝率  12.67%  (114W 786L 0D / 900)
+  vs mega_abomasnow           勝率  21.78%  (196W 704L 0D / 900)
+  vs bc_archaludon            勝率  22.67%  (204W 696L 0D / 900)
+  vs bc_dudunsparce           勝率  36.00%  (324W 575L 1D / 900)
+  vs bc_marnies_grimmsnarl    勝率  57.67%  (519W 381L 0D / 900)
+  vs bc_mega_kangaskhan       勝率   8.44%  (76W 824L 0D / 900)
+  vs bc_rockets_mewtwo        勝率  48.22%  (434W 466L 0D / 900)
+  総合勝率: 27.60% [26.6, 28.6] (2236/8100)  所要 621s
+保存: results/hydcor_s202_best_8100.json
