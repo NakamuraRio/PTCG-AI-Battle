@@ -175,6 +175,97 @@ def _stage_policy(work: Path, deck: str, model: Path | None) -> dict:
             "model_sha256": _sha256(model_path)[:16]}
 
 
+KAIHARA_CLONE = Path("/home/nakamura/kaihara-ptcg-ai-battle")
+
+KAIHARA_MAIN_TEMPLATE = '''"""Kaggle提出用エージェント: kaihara系NN (greedy policy_agent)。
+
+- THREAT_GUARD=0 固定: ローカル9体プール測定と同一の推論経路にする
+  (threat_model.py も同梱しないため二重に無効)。
+- スキーマは model.json (sidecar) から実行時に読む。
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+os.environ["THREAT_GUARD"] = "0"
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("MKL_NUM_THREADS", "2")
+
+
+def _base_dir() -> Path:
+    f = globals().get("__file__")
+    if f:
+        return Path(f).resolve().parent
+    for c in (Path("/kaggle_simulations/agent"), Path.cwd()):
+        if (c / "deck.csv").exists():
+            return c
+    return Path.cwd()
+
+
+_BASE = _base_dir()
+if str(_BASE) not in sys.path:
+    sys.path.insert(0, str(_BASE))
+
+import torch  # noqa: E402
+
+torch.set_num_threads(2)
+
+from mcts_agent import load_model, policy_agent  # noqa: E402
+
+_DECK = [int(x) for x in (_BASE / "deck.csv").read_text().split() if x.strip()][:60]
+_CFG = json.loads((_BASE / "model.json").read_text())
+_ENUM_SCHEMA = int(_CFG.get("enumeration_schema", 1))
+_FEAT_SCHEMA = int(_CFG.get("feature_schema", 1))
+_MODEL = load_model(_BASE / "model.pth", device="cpu")
+_MODEL.eval()
+
+
+def agent(obs_dict):
+    if obs_dict.get("select") is None:
+        return list(_DECK)
+    with torch.inference_mode():
+        return policy_agent(obs_dict, _DECK, _MODEL,
+                            enumeration_schema=_ENUM_SCHEMA,
+                            feature_schema=_FEAT_SCHEMA)
+'''
+
+
+def _stage_kaihara(work: Path, deck: str, model: Path | None) -> dict:
+    """kaihara系NN（lib/mcts_agent.py の MyModel + policy_agent）を配置する。
+
+    同梱物: main.py / mcts_agent.py（クローンからコピー・stdlib+torch+cg.apiのみに依存）/
+    model.pth + model.json（sidecar必須: enum/featスキーマをここから読む）/ deck.csv。
+    """
+    deck_csv = REPO / "decks" / deck / "deck.csv"
+    if model is None:
+        sys.exit("[ERROR] --agent kaihara には --model が必須です。")
+    sidecar = model.with_suffix(".json")
+    mcts_src = KAIHARA_CLONE / "lib" / "mcts_agent.py"
+    missing = [p for p in (deck_csv, model, sidecar, mcts_src) if not p.exists()]
+    if missing:
+        sys.exit("[ERROR] 見つかりません: " + ", ".join(str(p) for p in missing))
+
+    (work / "main.py").write_text(KAIHARA_MAIN_TEMPLATE)
+    _copy(deck_csv, work / "deck.csv")
+    _copy(model, work / "model.pth")
+    _copy(sidecar, work / "model.json")
+    _copy(mcts_src, work / "mcts_agent.py")
+
+    clone_head = subprocess.run(["git", "-C", str(KAIHARA_CLONE), "rev-parse", "HEAD"],
+                                capture_output=True, text=True).stdout.strip()
+    clone_dirty = bool(subprocess.run(
+        ["git", "-C", str(KAIHARA_CLONE), "status", "--porcelain", "lib/mcts_agent.py"],
+        capture_output=True, text=True).stdout.strip())
+    return {"agent_kind": "kaihara",
+            "model": str(model),
+            "model_sha256": _sha256(model)[:16],
+            "sidecar": json.loads(sidecar.read_text()),
+            "mcts_agent_source": f"{KAIHARA_CLONE}/lib/mcts_agent.py@{clone_head[:12]}"
+                                 + ("（dirty）" if clone_dirty else ""),
+            "threat_guard": "0（測定時と同一経路）"}
+
+
 SAFETY_WRAPPER = '''
 
 # ============================================================================
@@ -239,6 +330,8 @@ def build(deck: str, version: str, name: str, agent_kind: str,
     if agent_kind == "rulebase":
         rb = rulebase_dir or (REPO / "decks" / deck / "rulebase")
         meta = _stage_rulebase(work, rb, from_head, allow_dirty)
+    elif agent_kind == "kaihara":
+        meta = _stage_kaihara(work, deck, model)
     else:
         meta = _stage_policy(work, deck, model)
 
@@ -301,7 +394,7 @@ def main() -> None:
     ap.add_argument("--deck", required=True, help="デッキ名 (例: Dragapult)")
     ap.add_argument("--version", required=True, help="バージョン識別子 (例: v1)")
     ap.add_argument("--name", required=True, help="説明用の名前 (例: rulebase-v2)")
-    ap.add_argument("--agent", choices=["rulebase", "policy"], default="policy",
+    ap.add_argument("--agent", choices=["rulebase", "policy", "kaihara"], default="policy",
                     help="rulebase=ルールベース教師をそのまま提出 / policy=学習済み方策")
     ap.add_argument("--rulebase-dir", default=None,
                     help="--agent rulebase のとき使う教師ディレクトリ")
