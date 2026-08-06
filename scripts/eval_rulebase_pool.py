@@ -29,6 +29,12 @@
 
   # アブレーション（要素を1つ切る）
   PTCG_ABL_DISABLE=B python scripts/eval_rulebase_pool.py ... --tag noB
+
+  # variantディレクトリ（プラン検証の独立コピー）: --rulebase-dir は
+  # decks/<deck>/ 配下の**入れ子パス**をそのまま受け付ける（2026-08-06 実測確認）
+  python scripts/eval_rulebase_pool.py --deck HydrappleV31 \
+      --rulebase-dir plan_probes/case4 --games 900 \
+      --plan-log-dir data/plan_logs/case4      # ← §3のプラン品質ログも回収
 """
 from __future__ import annotations
 
@@ -91,17 +97,39 @@ def run_shard(deck: str, sub: str, opponent: str, start: int, count: int,
               pool_path: str | None, history_events: int,
               max_steps: int = 20000,
               delegate_ckpt: str | None = None,
-              delegate_ctx: tuple = ()) -> dict:
+              delegate_ctx: tuple = (),
+              plan_log_dir: str | None = None) -> dict:
     """1シャード分（グローバル番号 start..start+count-1）を回して集計を返す。
 
     delegate_ckpt/delegate_ctx を渡すと、指定した SelectContext の決定だけを
     学習モデルへ完全委譲するハイブリッドになる（それ以外はルールベース）。
+
+    plan_log_dir を渡すと**プラン品質ログ**（docs/プランナー分離検証要件.md §3）を
+    回収する。エージェント側は環境変数で駆動する:
+      PTCG_PLAN_LOG  … 1決定1行のJSONL出力先（シャードごとに別ファイル＝混線しない）
+      PTCG_PLAN_GAME … 現在の試合ID。エージェントは各行の "game" にこれを入れる
+    ハーネス側は同じIDで勝敗索引 games_*.jsonl を書くので、
+    scripts/analyze_plan_quality.py が「プラン→勝敗」を結合できる。
     """
     import torch
 
     torch.set_num_threads(1)  # 12ワーカ×32スレッドの取り合いを防ぐ
 
     from ptcg_rl.envs.ptcg_env import PTCGGame
+
+    games_fh = None
+    if plan_log_dir:
+        # 環境変数はルールベースの import より**先**に立てる
+        # （エージェントはモジュール読み込み時に PTCG_PLAN_LOG を見る）
+        d = Path(plan_log_dir)
+        d.mkdir(parents=True, exist_ok=True)
+        stem = f"{opponent}_{start:05d}"
+        os.environ["PTCG_PLAN_LOG"] = str(d / f"dec_{stem}.jsonl")
+        # [F1' Step1] 乖離KPI台帳（§5）。プランログと同じディレクトリへ
+        # シャードごとに別ファイルで書く（並列でも混線しない）
+        os.environ["PTCG_S1_LOG"] = str(d / f"div_{stem}.jsonl")
+        games_fh = open(d / f"games_{stem}.jsonl", "a", encoding="utf-8",
+                        buffering=1)
 
     if delegate_ckpt and delegate_ctx:
         from ptcg_rl.eval.hybrid_agent import make_hybrid
@@ -123,6 +151,9 @@ def run_shard(deck: str, sub: str, opponent: str, start: int, count: int,
     turns_sum = 0
     for j in range(count):
         i = start + j
+        game_id = f"{opponent}#{i:05d}"
+        if plan_log_dir:
+            os.environ["PTCG_PLAN_GAME"] = game_id
         # side はデッキスロット（play_game の第0引数側かどうか）であって
         # 先攻/後攻ではない。先攻はゲーム冒頭の IS_FIRST 選択で決まるので、
         # 実際の先攻は obs.current.firstPlayer から読む（下で判定）。
@@ -165,6 +196,17 @@ def run_shard(deck: str, sub: str, opponent: str, start: int, count: int,
         else:
             l += 1
 
+        if games_fh is not None:
+            games_fh.write(json.dumps({
+                "game": game_id, "opponent": opponent, "index": i,
+                "slot": side, "went_first": bool(we_went_first),
+                "result": "D" if winner < 0 else ("W" if winner == side else "L"),
+                "steps": steps,
+            }, ensure_ascii=False) + "\n")
+
+    if games_fh is not None:
+        games_fh.close()
+
     st = getattr(our_policy, "stats", None)
     return {"opponent": opponent, "games": count, "wins": w, "losses": l,
             "draws": d, "wins_as_first": w_first, "games_as_first": n_first,
@@ -192,6 +234,17 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 def resolve_opponents(spec: str | None, pool_path: str | None,
                       include_mirror: bool) -> list[str]:
+    """`--opponents` を相手名のリストに解決する。
+
+    `@<名前>` は yaml の pools: 節の名前付き構成を指す（例 `@legacy9` / `@v2`）。
+    省略時は従来どおり「4ルールベース + BC節の全員」＝ legacy9 相当。
+    """
+    if spec and spec.startswith("@"):
+        from ptcg_rl.eval.opponent_pool import load_pool_set
+        names = load_pool_set(pool_path, spec[1:])
+        if include_mirror:
+            names = names + [MIRROR]
+        return names
     if spec:
         return [o.strip() for o in spec.split(",") if o.strip()]
     from ptcg_rl.eval.opponent_pool import load_bc_specs
@@ -219,6 +272,10 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--tag", default=None, help="meta に残す構成名（例 noB / G1on）")
     ap.add_argument("--delegate-ckpt", default=None,
                     help="指定コンテキストを委譲する学習モデルのチェックポイント")
+    ap.add_argument("--plan-log-dir", default=None,
+                    help="プラン品質ログの出力先ディレクトリ（要件書§3）。"
+                         "指定するとワーカが PTCG_PLAN_LOG/PTCG_PLAN_GAME を立て、"
+                         "dec_*.jsonl（1決定1行）と games_*.jsonl（勝敗索引）を書く")
     ap.add_argument("--delegate-ctx", default=None,
                     help="委譲する SelectContext の数値をカンマ区切りで"
                          "（14=DAMAGE_COUNTER_ANY / 13=DAMAGE_COUNTER / "
@@ -266,7 +323,8 @@ def main() -> None:
         futs = {
             ex.submit(run_shard, args.deck, args.rulebase_dir, name, start, n,
                       args.pool, args.history_events, 20000,
-                      args.delegate_ckpt, dctx): (name, start, n)
+                      args.delegate_ckpt, dctx,
+                      args.plan_log_dir): (name, start, n)
             for (name, start, n) in tasks
         }
         for fut in as_completed(futs):
@@ -344,6 +402,7 @@ def main() -> None:
             "seed_note": "cgエンジンは乱数種を外部指定できないため独立標本比較",
             "delegate_ckpt": args.delegate_ckpt,
             "delegate_ctx": list(dctx),
+            "plan_log_dir": args.plan_log_dir,
         },
         "per_opponent": per_opponent,
         "aggregate": {
