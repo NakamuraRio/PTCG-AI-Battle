@@ -39,9 +39,16 @@ def _chdir(path: Path):
 def load_scored_rulebase(
     deck: str,
     instance: str,
+    rulebase_dir: str = "rulebase",
 ) -> tuple[list[int], ModuleType]:
+    """decks/<deck>/<rulebase_dir>/rule_agent_*.py を教師として読む。
+
+    `rulebase_dir` は同一デッキに複数実装がある場合の指定用（HydrappleV31 は
+    `rulebase`＝kamitsuorochi実装 / `rulebase_port`＝本家移植 の2本を持つ）。
+    どちらを写したかで生徒の天井が決まるので、生成時に必ず記録すること。
+    """
     sdk_adapter.load_sdk()
-    root = _REPO / "decks" / deck / "rulebase"
+    root = _REPO / "decks" / deck / rulebase_dir
     candidates = sorted(root.glob("rule_agent_*.py"))
     if not candidates:
         raise FileNotFoundError(f"{root}/rule_agent_*.py が見つかりません")
@@ -155,6 +162,25 @@ def _rollout(
     return pending
 
 
+def _resolve_opponent_names(
+    opponents: list[str] | None,
+    pool_path: str | None,
+) -> list[str]:
+    """相手名リストを解決する。`@<名前>` は pool yaml の名前付き軸に展開する。"""
+    if not opponents:
+        return list(OPPONENT_NAMES) + [MIRROR]
+    out: list[str] = []
+    for name in opponents:
+        if name.startswith("@"):
+            if not pool_path:
+                raise ValueError(f"{name} の解決には pool yaml が必要です")
+            from ..eval.opponent_pool import load_pool_set
+            out.extend(load_pool_set(pool_path, name[1:]))
+        else:
+            out.append(name)
+    return out
+
+
 def generate(
     deck: str = "Alakazam",
     games: int = 3000,
@@ -165,7 +191,16 @@ def generate(
     shard_size: int = 20000,
     history_events: int = 96,
     overwrite: bool = False,
+    rulebase_dir: str = "rulebase",
+    pool_path: str | None = None,
 ) -> int:
+    """教師ロールアウトを生成する。
+
+    `pool_path` を渡すと相手名を `configs/opponent_pool.yaml` 側で解決する
+    （BC相手・取込ルールベースも指定可、`@legacy9` のような名前付き軸も可）。
+    **教師データの相手分布は評価軸と揃えること**: 4体で集めて9体で測ると、
+    生徒は「測る場所とは違う分布」でしか教師を写していない。
+    """
     out = Path(out_dir or (_REPO / "data" / "expert_soft_v3" / deck))
     existing = sorted(out.glob("shard_*.pt")) if out.exists() else []
     if existing and not overwrite:
@@ -179,15 +214,22 @@ def generate(
             path.unlink()
 
     rng = random.Random(seed)
-    names = opponents or (list(OPPONENT_NAMES) + [MIRROR])
-    our_deck, teacher = load_scored_rulebase(deck, "teacher")
+    names = _resolve_opponent_names(opponents, pool_path)
+    our_deck, teacher = load_scored_rulebase(deck, "teacher", rulebase_dir)
     opponent_table: dict[str, tuple[list[int], Policy]] = {}
     for name in names:
         if name == MIRROR:
-            mirror_deck, mirror_module = load_scored_rulebase(deck, "mirror")
+            mirror_deck, mirror_module = load_scored_rulebase(
+                deck, "mirror", rulebase_dir)
             opponent_table[name] = (mirror_deck, mirror_module.agent)
+        elif pool_path:
+            from ..eval.opponent_pool import load_any_opponent
+            opponent_table[name] = load_any_opponent(
+                name, pool_path=pool_path, history_events=history_events)
         else:
             opponent_table[name] = load_opponent(name)
+    print(f"[soft-v3] teacher=decks/{deck}/{rulebase_dir} "
+          f"opponents={len(names)}: {','.join(names)}")
 
     buffer: list[dict] = []
     total = 0
@@ -210,6 +252,9 @@ def generate(
     for game_id in range(games):
         name = names[game_id % len(names)]
         opponent_deck, opponent_policy = opponent_table[name]
+        # BC相手(SoftDistillPolicy)は試合内履歴を持つので、試合ごとに落とす。
+        if hasattr(opponent_policy, "reset"):
+            opponent_policy.reset()
         side = game_id % 2
         buffer.extend(_rollout(
             teacher=teacher,

@@ -1,0 +1,174 @@
+[behav] arm=ckpt:decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[behav] base=rb:HydrapplePathA/rulebase
+[behav] deck=HydrapplePathA 相手9体 × 100ペア = 900ペア(= 1800試合)
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Archaludon/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Archaludon/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [1/36] mega_abomasnow@25 完了 (累計25ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Archaludon/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [2/36] mega_lucario@50 完了 (累計50ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Archaludon/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [3/36] mega_abomasnow@0 完了 (累計75ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Dudunsparce/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [4/36] mega_lucario@25 完了 (累計100ペア)
+  [5/36] mega_abomasnow@75 完了 (累計125ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Dudunsparce/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Dudunsparce/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [6/36] dragapult@50 完了 (累計150ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Dudunsparce/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [7/36] ionos@50 完了 (累計175ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MarniesGrimmsnarl/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [8/36] dragapult@75 完了 (累計200ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MarniesGrimmsnarl/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [9/36] mega_lucario@75 完了 (累計225ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MarniesGrimmsnarl/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [10/36] mega_lucario@0 完了 (累計250ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MarniesGrimmsnarl/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [11/36] ionos@25 完了 (累計275ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MegaKangaskhan/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [12/36] ionos@75 完了 (累計300ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MegaKangaskhan/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [13/36] dragapult@25 完了 (累計325ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MegaKangaskhan/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [14/36] ionos@0 完了 (累計350ペア)
+  [15/36] mega_abomasnow@50 完了 (累計375ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MegaKangaskhan/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/RocketsMewtwo/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [16/36] dragapult@0 完了 (累計400ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/RocketsMewtwo/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [17/36] bc_archaludon@25 完了 (累計425ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/RocketsMewtwo/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [18/36] bc_archaludon@0 完了 (累計450ペア)
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/RocketsMewtwo/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+  [19/36] bc_archaludon@75 完了 (累計475ペア)
+  [20/36] bc_archaludon@50 完了 (累計500ペア)
+  [21/36] bc_mega_kangaskhan@25 完了 (累計525ペア)
+  [22/36] bc_mega_kangaskhan@75 完了 (累計550ペア)
+  [23/36] bc_mega_kangaskhan@0 完了 (累計575ペア)
+  [24/36] bc_mega_kangaskhan@50 完了 (累計600ペア)
+  [25/36] bc_marnies_grimmsnarl@0 完了 (累計625ペア)
+  [26/36] bc_rockets_mewtwo@0 完了 (累計650ペア)
+  [27/36] bc_marnies_grimmsnarl@50 完了 (累計675ペア)
+  [28/36] bc_marnies_grimmsnarl@25 完了 (累計700ペア)
+  [29/36] bc_rockets_mewtwo@25 完了 (累計725ペア)
+  [30/36] bc_marnies_grimmsnarl@75 完了 (累計750ペア)
+  [31/36] bc_rockets_mewtwo@50 完了 (累計775ペア)
+  [32/36] bc_rockets_mewtwo@75 完了 (累計800ペア)
+  [33/36] bc_dudunsparce@0 完了 (累計825ペア)
+  [34/36] bc_dudunsparce@50 完了 (累計850ペア)
+  [35/36] bc_dudunsparce@75 完了 (累計875ペア)
+  [36/36] bc_dudunsparce@25 完了 (累計900ペア)
+
+===== ペア 900 件（同一シード・同一相手・同一スロット） =====
+完全同一試合: 13 (1.4%)  ← 方策差が一切出なかったペア
+勝率: アーム 52.6% / 基底 53.2% → Δ-0.7%  (n01=109 n10=115 McNemar p=7.38e-01)
+
+指標                             アーム        基底       ペア差   95%CI
+----------------------------------------------------------------------------
+ターン数                         13.45     13.20    +0.244   [-0.039, +0.523]
+自サイド取得                        2.84      2.94    -0.098   [-0.214, +0.012]
+相手サイド取得                       3.04      2.84    +0.202*  [+0.089, +0.316]
+サイドレース差(自-相手)                -0.20      0.10    -0.300*  [-0.477, -0.124]
+攻撃回数                          8.54      8.65    -0.111   [-0.360, +0.134]
+攻撃/自ターン                       0.64      0.66    -0.020*  [-0.033, -0.007]
+与ダメージ合計                    2493.84   2523.01   -29.167   [-148.582, +82.512]
+攻撃あたり与ダメ                    294.94    296.92    -1.972   [-13.810, +9.692]
+0ダメ攻撃率                        0.15      0.16    -0.006   [-0.017, +0.004]
+被ダメージ合計                    1413.74   1348.40   +65.344*  [+24.265, +105.491]
+KO獲得                          7.59      7.50    +0.090   [-0.158, +0.346]
+被KO                           6.86      6.71    +0.153*  [+0.017, +0.287]
+進化回数                          8.63      8.63    +0.001   [-0.229, +0.223]
+エネ貼り回数                       23.03     22.81    +0.227   [-0.277, +0.690]
+入れ替え回数                        2.05      2.14    -0.089   [-0.233, +0.054]
+カード使用枚数                      33.68     33.05    +0.630   [-0.069, +1.304]
+ドロー枚数                        46.20     46.22    -0.019   [-1.018, +0.928]
+行動が分岐した最初のターン                 2.32      2.32    +0.000   [+0.000, +0.000]
+
+===== カード使用回数/試合（差の大きい順 上位25） =====
+カード                            アーム      基底        差   95%CI
+--------------------------------------------------------------------------
+セレビィ                          0.88    0.52   +0.366*  [+0.302, +0.428]
+オーガポン みどりのめんex                4.22    3.93   +0.297*  [+0.178, +0.413]
+キチキギスex                       0.82    1.03   -0.207*  [-0.280, -0.129]
+活力の森                          1.86    2.03   -0.170*  [-0.273, -0.072]
+ジャッジマン                        1.27    1.17   +0.100*  [+0.006, +0.193]
+むしとりセット                       5.18    5.10   +0.088   [-0.078, +0.249]
+チコリータ                         1.65    1.57   +0.083*  [+0.031, +0.134]
+ヒカリ                           2.18    2.11   +0.076   [-0.010, +0.168]
+ボスの指令                         1.09    1.15   -0.066   [-0.163, +0.034]
+ポケギア3.0                       0.41    0.34   +0.063*  [+0.007, +0.119]
+テラスタルオーブ                      0.44    0.48   -0.044   [-0.092, +0.003]
+カジッチュ                         2.96    3.00   -0.040   [-0.137, +0.056]
+夜のタンカ                         1.06    1.02   +0.040   [-0.039, +0.117]
+スイレンのお世話                      0.54    0.52   +0.027   [-0.039, +0.092]
+アンフェアスタンプ                     0.53    0.55   -0.024   [-0.096, +0.044]
+リーリエの決心                       4.22    4.20   +0.021   [-0.151, +0.180]
+ロケット団の監視塔                     0.81    0.79   +0.019   [-0.051, +0.088]
+ハイパーボール                       1.13    1.11   +0.016   [-0.052, +0.088]
+ポケパッド                         2.43    2.44   -0.013   [-0.109, +0.081]
+
+===== 相手別 =====
+  bc_dudunsparce           n=100   アーム 74.0% 基底 69.0% Δ +5.0% 同一試合 0.0%
+  ionos                    n=100   アーム 45.0% 基底 42.0% Δ +3.0% 同一試合 1.0%
+  dragapult                n=100   アーム 43.0% 基底 41.0% Δ +2.0% 同一試合 3.0%
+  mega_lucario             n=100   アーム 42.0% 基底 41.0% Δ +1.0% 同一試合 2.0%
+  bc_archaludon            n=100   アーム 48.0% 基底 48.0% Δ +0.0% 同一試合 3.0%
+  bc_marnies_grimmsnarl    n=100   アーム 84.0% 基底 84.0% Δ +0.0% 同一試合 0.0%
+  bc_rockets_mewtwo        n=100   アーム 79.0% 基底 79.0% Δ +0.0% 同一試合 1.0%
+  bc_mega_kangaskhan       n=100   アーム  6.0% 基底  9.0% Δ -3.0% 同一試合 1.0%
+  mega_abomasnow           n=100   アーム 52.0% 基底 66.0% Δ-14.0% 同一試合 2.0%
+
+-> results/pathA_behavior_clone_vs_teacher.json

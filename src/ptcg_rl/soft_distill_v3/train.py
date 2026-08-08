@@ -1,9 +1,10 @@
 """Soft Rule-Score Distillation BC v3 学習。"""
 from __future__ import annotations
 
+import contextlib
 import math
 import random
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,8 @@ import torch.nn.functional as F
 
 from ..utils.logging import TBLogger
 from .features import MAX_SELECT_COUNT, SCHEMA_VERSION
-from .model import BatchV3, ModelConfig, SoftDistillV3, collate_v3
+from .model import (BatchV3, ModelConfig, SoftDistillV3, collate_v3,
+                    normalize_teacher_scores)
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,17 @@ class TrainConfig:
     # checkpoint選択指標。"loss"=val_loss最小（soft蒸留の既定）。
     # "strict_acc"=人間top-1一致率最大（human-BCではNLLが早期に過学習反転するため）。
     select_metric: str = "loss"
+    # --- LoRA微調整（少データ用）。既定offで完全後方互換 -----------------
+    # ベース（ルールベース複製など）を凍結し、低ランク差分だけを学習する。
+    # 1万決定規模の人間ログを全パラ微調整すると即座に過学習するため、
+    # 「動ける方向」を構造的に絞る。挿入時の出力はベースと厳密一致。
+    lora_enabled: bool = False
+    lora_r: int = 8
+    lora_alpha: int = 16
+    lora_dropout: float = 0.0
+    lora_targets: tuple[str, ...] | None = None
+    # 早期終了: val指標がpatienceエポック改善しなければ打ち切る（過学習の停止条件）
+    early_stop_patience: int = 0
 
 
 def _teacher_distribution(
@@ -57,33 +70,15 @@ def _teacher_distribution(
     temperature: float,
     clip: float,
 ) -> torch.Tensor:
-    """rule-base固有のスコア尺度を状態内robust scaleで正規化する（バッチ一括版）。
+    """教師スコアを状態内robust scaleで正規化してsoft目標にする。
 
-    旧・per-sampleループ（torch.quantileをサンプル毎に発行）はGPUで大量の小カーネル
-    起動になり律速したため、行方向のnan-opsで完全ベクトル化した。数値挙動は旧版と一致
-    （tests/test_soft_distill_v3.py の等価テストで担保）。
+    正規化そのものは `model.normalize_teacher_scores` に一本化してある
+    （残差蒸留のバイアスと同一定義でなければならない。定義が割れると
+    「Δ=0でも教師と一致しない」という気づきにくい破綻になる）。
     """
-    dtype = scores.dtype
-    neg = torch.finfo(dtype).min
-    big = torch.finfo(dtype).max
-
-    # 尺度計算に使う値: valid かつ UNNECESSARY sentinel(<=-1e6) を除外
-    usable_mask = valid & (scores > -1e6)
-    q_in = scores.masked_fill(~usable_mask, float("nan"))
-    probs = torch.tensor([0.25, 0.75], device=scores.device, dtype=dtype)
-    quant = torch.nanquantile(q_in, probs, dim=1)          # [2, B]（全nan行はnan）
-    iqr = quant[1] - quant[0]                                # [B]
-    umax = q_in.nan_to_num(nan=-big).max(dim=1).values
-    umin = q_in.nan_to_num(nan=big).min(dim=1).values
-    fallback = umax - umin
-    scale = torch.where(iqr.abs() < 1.0, fallback, iqr).abs().clamp(min=1.0)
-    # usable が1個以下の行は尺度=1.0（旧版の numel<=1 分岐）
-    scale = torch.where(usable_mask.sum(1) <= 1, torch.ones_like(scale), scale)
-
-    row_max = scores.masked_fill(~valid, neg).max(dim=1, keepdim=True).values
-    normalized = (scores - row_max) / scale.unsqueeze(1)
-    normalized = normalized.clamp(min=-clip, max=0.0) / max(temperature, 1e-4)
-    normalized = normalized.masked_fill(~valid, neg)
+    normalized = normalize_teacher_scores(scores, valid, clip)
+    normalized = normalized / max(temperature, 1e-4)
+    normalized = normalized.masked_fill(~valid, torch.finfo(scores.dtype).min)
     target = torch.softmax(normalized, dim=1)
     # 有効候補ゼロの行（理論上出ないが保険）は0で埋める
     no_valid = valid.sum(1) == 0
@@ -392,16 +387,37 @@ def evaluate(
     net.eval()
     sums: dict[str, float] = {}
     count = 0
+    # 残差蒸留では eval時に dropout が切れて教師入力が常に入るため、通常の
+    # val指標は「教師をそのまま写しているか」しか見ておらず必ず満点に張り付く。
+    # **単独経路（教師入力を落とした枝）**を別に測らないと学習が進んだか分からない。
+    solo = bool(getattr(net.config, "residual_teacher", False))
     for start in range(0, len(indices), cfg.batch_size):
         chosen = indices[start:start + cfg.batch_size]
         batch = collate_v3([samples[i] for i in chosen], device)
         _, stats = compute_loss(net, batch, cfg)
+        if solo:
+            solo_batch = replace(batch, teacher_count=None)
+            # teacher_scores は soft目標の生成に要るので残し、残差バイアスだけ殺す。
+            with _teacher_input_disabled(net):
+                _, solo_stats = compute_loss(net, solo_batch, cfg)
+            stats = {**stats, **{f"solo_{k}": v for k, v in solo_stats.items()}}
         n = len(chosen)
         for key, value in stats.items():
             sums[key] = sums.get(key, 0.0) + value * n
         count += n
     net.train()
     return {key: value / max(count, 1) for key, value in sums.items()}
+
+
+@contextlib.contextmanager
+def _teacher_input_disabled(net: SoftDistillV3):
+    """残差バイアスだけを一時的に無効化する（soft目標の生成には手を触れない）。"""
+    saved = net.config.residual_teacher
+    object.__setattr__(net.config, "residual_teacher", False)
+    try:
+        yield
+    finally:
+        object.__setattr__(net.config, "residual_teacher", saved)
 
 
 def train(
@@ -430,11 +446,28 @@ def train(
         samples, train_cfg.val_split, train_cfg.seed
     )
     net = init_net.to(device) if init_net is not None else SoftDistillV3(model_cfg).to(device)
+    lora_layers: list[str] = []
+    if train_cfg.lora_enabled:
+        if init_net is None:
+            raise ValueError(
+                "LoRAはベース重み前提です。--init でチェックポイントを渡してください"
+            )
+        from .lora import DEFAULT_TARGETS, apply_lora, mark_only_lora_trainable
+        targets = tuple(train_cfg.lora_targets or DEFAULT_TARGETS)
+        lora_layers = apply_lora(
+            net, r=train_cfg.lora_r, alpha=train_cfg.lora_alpha,
+            dropout=train_cfg.lora_dropout, targets=targets,
+        )
+        net.to(device)
+        n_train, n_all = mark_only_lora_trainable(net)
+        print(f"[soft-v3] LoRA r={train_cfg.lora_r} alpha={train_cfg.lora_alpha} "
+              f"targets={','.join(targets)} | 学習対象 {n_train}/{n_all} "
+              f"({100.0 * n_train / max(1, n_all):.2f}%) ・{len(lora_layers)}層")
     # load_checkpoint() returns eval() for inference safety. Fine-tuning must
     # switch back before the first cuDNN GRU backward pass.
     net.train()
     optimizer = torch.optim.AdamW(
-        net.parameters(),
+        [p for p in net.parameters() if p.requires_grad],
         lr=train_cfg.lr,
         weight_decay=train_cfg.weight_decay,
     )
@@ -450,6 +483,7 @@ def train(
     # select_metric="loss"/"weighted_pol" は最小化、それ以外（strict_acc等）は最大化。
     higher_better = train_cfg.select_metric not in ("loss", "weighted_pol")
     best_score = -float("inf") if higher_better else float("inf")
+    since_improved = 0
     global_step = 0
 
     print(
@@ -519,6 +553,10 @@ def train(
             +
             f"val_equiv={val.get('equiv_acc', 0):.3f} "
             f"val_count={val.get('count_acc', 0):.3f}"
+            + (f" | solo_equiv={val['solo_equiv_acc']:.3f} "
+               f"solo_strict={val['solo_strict_acc']:.3f} "
+               f"solo_loss={val['solo_loss']:.4f}"
+               if 'solo_equiv_acc' in val else "")
         )
         if tb:
             for key, value in val.items():
@@ -529,12 +567,30 @@ def train(
         improved = score > best_score if higher_better else score < best_score
         if improved:
             best_score = score
-            payload = net.checkpoint(
-                train_config=asdict(train_cfg),
-                best_val=best_score,
-                epoch=epoch + 1,
-                schema=SCHEMA_VERSION,
-            )
+            since_improved = 0
+            if lora_layers:
+                # LoRA学習中は state_dict のキーが base.* にずれるため、
+                # **畳み込み済みの複製**を保存する（評価・提出経路は無改造のまま）。
+                import copy as _copy
+
+                from .lora import lora_state_dict, merge_lora
+                adapter = lora_state_dict(net)
+                merged = _copy.deepcopy(net)
+                merge_lora(merged)
+                payload = merged.checkpoint(
+                    train_config=asdict(train_cfg),
+                    best_val=best_score,
+                    epoch=epoch + 1,
+                    schema=SCHEMA_VERSION,
+                )
+                payload["lora"] = {"adapter": adapter, "layers": lora_layers}
+            else:
+                payload = net.checkpoint(
+                    train_config=asdict(train_cfg),
+                    best_val=best_score,
+                    epoch=epoch + 1,
+                    schema=SCHEMA_VERSION,
+                )
             temp = save.with_suffix(save.suffix + ".tmp")
             torch.save(payload, temp)
             temp.replace(save)
@@ -542,6 +598,13 @@ def train(
                 f"[soft-v3] best checkpoint ({metric_key}={best_score:.4f}) "
                 f"-> {save}"
             )
+        else:
+            since_improved += 1
+            if (train_cfg.early_stop_patience > 0
+                    and since_improved >= train_cfg.early_stop_patience):
+                print(f"[soft-v3] 早期終了: {metric_key} が "
+                      f"{since_improved}エポック非改善 (best={best_score:.4f})")
+                break
     if tb:
         tb.close()
     return net

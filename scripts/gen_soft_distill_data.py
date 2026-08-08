@@ -22,6 +22,14 @@ def main() -> None:
     parser.add_argument("--opponents", default=None)
     parser.add_argument("--out-dir", default=None)
     parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument(
+        "--rulebase-dir", default="rulebase",
+        help="教師にする decks/<deck>/<dir>/rule_agent_*.py のディレクトリ名。"
+             "HydrappleV31 は rulebase(kamitsuorochi実装) / rulebase_port(本家移植)")
+    parser.add_argument(
+        "--pool", default=None,
+        help="相手プール宣言yaml。指定すると --opponents で BC相手や @legacy9 等の"
+             "名前付き軸を解決できる（教師データの相手分布を評価軸と揃えるため）")
     args = parser.parse_args()
 
     from ptcg_rl.soft_distill_v3.data import generate
@@ -53,6 +61,8 @@ def main() -> None:
             else int(data.get("history_events", 96))
         ),
         overwrite=args.overwrite,
+        rulebase_dir=args.rulebase_dir,
+        pool_path=args.pool,
     )
     print(f"[soft-v3] 完了: {total} samples -> {out_dir}")
 

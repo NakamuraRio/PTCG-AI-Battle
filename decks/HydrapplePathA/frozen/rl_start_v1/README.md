@@ -1,0 +1,82 @@
+# RL開始点 v1（凍結・2026-08-08）
+
+**LoRA / PPO のスタート地点をここに固定する。以後どのバージョンでもこのディレクトリを書き換えないこと。**
+ここが動くと「RLが動かした分」と「土台が変わった分」が切り分け不能になり、
+今まで積み上げた測定規約が全部崩れる。
+
+git tag: `rl-start-pathA-v1`
+
+## 中身（sha256）
+
+| ファイル | sha256 | 意味 |
+|---|---|---|
+| `rule_agent_hydrapple_patha.py` | `b91cf619…` | 教師ルールベース（受領 v57 + 計測口3箇所） |
+| `deck.csv` | `c7bed0d0…` | 60枚デッキ |
+| `bc_residual_pathA.pt` | `e22f57cd…` | 残差蒸留の土台（方策=教師と厳密一致 / Critic=学習済み） |
+| `v3_pathA-residual-base.meta.json` | — | 提出パッケージの来歴 |
+
+提出パッケージ本体: `submissions/v2_kamitsuorochi_orig/v3_pathA-residual-base.tar.gz`
+sha256 `daddf1fe9a0299f1bc0a534b6ac58a5db78571cc1cce99bd9010d0af8a825545` / 12.48 MiB
+（tar.gz は .gitignore 対象なので、失った場合は下記コマンドで**同一内容を再生成**できる）
+
+## この開始点の性質（実測）
+
+- **方策はルールベースと厳密一致**: 同一シード450ペア（900試合）で
+  完全同一試合 **100.0%** / 勝率差 **+0.00%**（n01=0 n10=0）
+- 教師の実力: @legacy9 1,800戦 **53.83%** [51.5, 56.1]
+- Critic は複製NN `bc_soft_distill_pathA.pt` から移植済み（PPOをゼロから立てない）
+- 提出 validate **PASS**: クラッシュ0 / 不正手0 / 最悪の1試合 0.70s（バンク600sの857倍余裕）/
+  最悪の1手 241.5ms / ピークRSS 827MiB（本番8GB）
+- パッケージ内でNN経路が**実際に走っている**ことを確認済み（168決定を素で処理し例外0件・
+  教師との差0件）。2026-08-08 の「NN未実行のまま提出」事故と同じ轍を踏んでいない
+
+## 戻し方
+
+```bash
+# 1) 土台の重みを戻す
+cp decks/HydrapplePathA/frozen/rl_start_v1/bc_residual_pathA.pt \
+   decks/HydrapplePathA/models/bc_residual_pathA.pt
+
+# 2) 教師ルールベースを戻す（RL中に触っていなければ不要）
+cp decks/HydrapplePathA/frozen/rl_start_v1/rule_agent_hydrapple_patha.py \
+   decks/HydrapplePathA/rulebase/
+
+# 3) 戻ったことを確認する（完全同一試合が100%なら成功）
+PTCG_SDK_DIR=engine_seeded/sdk .venv/bin/python scripts/compare_behavior_paired.py \
+    --deck HydrapplePathA \
+    --arm  "res:decks/HydrapplePathA/models/bc_residual_pathA.pt@HydrapplePathA/rulebase" \
+    --base rb:HydrapplePathA/rulebase \
+    --opponents @legacy9 --pairs 25 --workers 9
+```
+
+## 再生成のしかた（重みを失った場合）
+
+```bash
+.venv/bin/python scripts/build_residual_base.py \
+    --from decks/HydrapplePathA/models/bc_soft_distill_pathA.pt \
+    --config configs/bc_soft_distill_pathA_residual.yaml \
+    --out decks/HydrapplePathA/models/bc_residual_pathA.pt
+```
+
+ただし `bc_soft_distill_pathA.pt`（複製NN・教師データ6,000戦から20epoch）は
+リポジトリに入れていないので、そこから作り直すには教師データ生成からやり直しになる。
+**この凍結ディレクトリの .pt が唯一の実物**という位置づけ。
+
+## 提出パッケージの再生成
+
+```bash
+.venv/bin/python scripts/build_submission.py --deck HydrapplePathA --agent residual \
+    --model decks/HydrapplePathA/models/bc_residual_pathA.pt \
+    --rulebase-dir decks/HydrapplePathA/rulebase \
+    --version v3 --name pathA-residual-base \
+    --out-dir submissions/v2_kamitsuorochi_orig --from-head
+```
+
+## RLを回すときの注意（この土台を壊さないため）
+
+1. **このディレクトリと `submissions/v2_kamitsuorochi_orig/v3_*` は上書き禁止**。
+   RLの出力は `decks/HydrapplePathA/models/soft_ppo_*.pt` など別名へ出す
+2. `teacher_dropout` は 0 のまま（PPOは train モードで回るので非ゼロだと教師入力が消える）
+3. 自己対戦では教師を席ごとに別インスタンスで読む（モジュール全域変数で状態を持つため）
+4. RLがどれだけ動いたかは**完全同一試合率**で測る。100%＝まったく動いていない、
+   0%に近い＝動きすぎ（KLアンカーを強める）

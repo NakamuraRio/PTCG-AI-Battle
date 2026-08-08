@@ -207,6 +207,25 @@ class SoftPPOTrainer:
                 m.dropout = 0.0
         self.net.train()
         self.deck = deck
+        # 残差蒸留: 方策 = alpha*正規化(教師スコア) + Δ。ロールアウトでも更新でも
+        # 教師スコアが要るので、ここで教師モジュールを席ぶん読む。自己対戦は
+        # 2席が同時進行するため**必ず別インスタンス**にすること（ルールベースは
+        # モジュール全域変数で試合状態を持つので、共有すると互いの簿記を壊す）。
+        self._teachers: list = []
+        if getattr(self.net.config, "residual_teacher", False):
+            rel = cfg.get("residual_rulebase")
+            if not rel:
+                raise ValueError(
+                    "residual_teacher=True の重みには cfg.residual_rulebase "
+                    "（例 'HydrapplePathA/rulebase'）が必要です")
+            from .residual_teacher import load_teacher_instances
+            self._teachers = load_teacher_instances(rel, n=2)
+            if float(getattr(self.net.config, "teacher_dropout", 0.0)) > 0.0:
+                raise ValueError(
+                    "PPOはロールアウトを train モードで回すため teacher_dropout>0 "
+                    "だとRL中に教師入力が確率的に消えます。0にしてください")
+            log.info("残差蒸留: 教師=%s ・席ごとに独立インスタンス%d体", rel,
+                     len(self._teachers))
         # 非対称(特権情報)Critic: state + 相手手札プール → V。Actorとは別モジュール
         # にすることで既存チェックポイント互換を保つ。
         self.critic = PrivilegedCritic(
@@ -214,8 +233,45 @@ class SoftPPOTrainer:
             card_emb_dim=self.net.config.card_emb_dim,
             hidden=int(cfg.get("critic_hidden", self.net.config.hidden_dim)),
         ).to(self.device).train()
+        # --- LoRA（省略時は完全後方互換＝全パラメータ学習） ---------------
+        # ルールベース複製で得た基礎を凍結し、低ランク差分だけをRLで動かす。
+        # 挿入時点で出力は不変なので、複製した忠実度を1ptも落とさずに始められる。
+        # 注意: LoRAは表現力の制約であって分布の制約ではないため、BCへのKL
+        # アンカー(kl_coef)の代替にはならない。両方使うこと。
+        self._lora_names: list[str] = []
+        lora_cfg = cfg.get("lora") or {}
+        if lora_cfg.get("enabled"):
+            from .lora import DEFAULT_TARGETS, apply_lora, mark_only_lora_trainable
+            targets = tuple(lora_cfg.get("targets") or DEFAULT_TARGETS)
+            self._lora_names = apply_lora(
+                self.net,
+                r=int(lora_cfg.get("r", 8)),
+                alpha=int(lora_cfg.get("alpha", 16)),
+                dropout=0.0,          # PPO比率整合のためdropoutは常に0
+                targets=targets,
+            )
+            self.net.to(self.device)
+            trainable, total = mark_only_lora_trainable(self.net)
+            if self._teachers and lora_cfg.get("train_teacher_scale", True):
+                # 残差蒸留のとき、教師バイアスの重み alpha/beta も学習対象に含める。
+                # LoRAは既定で全パラメータを凍結するため、これを外すと「教師の
+                # 引きを全体的に弱める」という**唯一の大域的な逃げ道**が塞がれる。
+                # たった2パラメータで、方策全体の教師依存度を連続的に下げられる。
+                for name in ("teacher_alpha", "teacher_beta"):
+                    p = getattr(self.net, name, None)
+                    if p is not None:
+                        p.requires_grad_(True)
+                        trainable += p.numel()
+                log.info("残差: teacher_alpha/beta も学習対象（教師依存度を"
+                         "RLが下げられるようにする）")
+            log.info("LoRA有効 r=%d alpha=%d targets=%s | 学習対象 %d / %d "
+                     "(%.2f%%) ・%d層",
+                     int(lora_cfg.get("r", 8)), int(lora_cfg.get("alpha", 16)),
+                     ",".join(targets), trainable, total,
+                     100.0 * trainable / max(1, total), len(self._lora_names))
+        actor_params = [p for p in self.net.parameters() if p.requires_grad]
         self.opt = torch.optim.Adam(
-            list(self.net.parameters()) + list(self.critic.parameters()),
+            actor_params + list(self.critic.parameters()),
             lr=float(cfg["lr"]),
         )
         # 新Criticを座らせるウォームアップ（pg/ent/kl を止め vf のみ学習）反復数。
@@ -259,11 +315,20 @@ class SoftPPOTrainer:
 
     # ---- 1決定の forward → サンプル ----
     def _act(self, obs: dict, tracker: V3.HistoryTracker,
-             opp_hand_ids: list[int] | None = None):
+             opp_hand_ids: list[int] | None = None, seat: int = 0):
         sel = obs["select"]
         sample = V3.encode_observation_v3(obs, tracker.observe(obs))
         # 特権情報: 相手の直近手番でキャッシュした手札IDを遷移へ焼き込む。
         sample["opp_hand_ids"] = np.asarray(opp_hand_ids or [], dtype=np.int64)
+        if self._teachers:
+            # 残差蒸留: 教師スコアを毎決定つける。**遷移(sample)に焼き込む**ので、
+            # 更新時の再forwardでも収集時と同じ logits が再現される（ここを
+            # 落とすとPPO比率が壊れる）。教師は席ごとに独立インスタンスで、
+            # 全決定で呼ぶこと（内部簿記が呼び出し列に依存するため）。
+            teacher = self._teachers[seat % len(self._teachers)]
+            sample["selected"] = list(teacher.agent(obs))
+            sample["teacher_scores"] = np.asarray(
+                teacher.last_option_scores, dtype=np.float32)
         batch = collate_v3([sample], self.device)
         cand_logits, count_logits, _, state = self.net(batch, return_state=True)
         opp_pool = pool_opp_hand(self.net.card_emb, batch)
@@ -325,7 +390,7 @@ class SoftPPOTrainer:
                 obs = g.step([]); steps += 1; continue
             p = g.acting_player
             cached_hand[p] = _own_hand_ids(obs)
-            tr, chosen = self._act(obs, trackers[p], cached_hand[1 - p])
+            tr, chosen = self._act(obs, trackers[p], cached_hand[1 - p], seat=p)
             bufs[p].append(tr)
             obs = g.step(chosen); steps += 1
         winner = g.winner()
@@ -741,8 +806,22 @@ class SoftPPOTrainer:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         # Actor は既存フォーマットのまま（eval-soft / load_checkpoint 互換）、
         # 特権Critic は追加キーで保存する（読み手が無視できる）。
-        payload = self.net.checkpoint(
-            global_step=self.global_step, updates=self.updates)
+        if self._lora_names:
+            # LoRA学習中は state_dict のキーが base.* にずれるため、**畳み込み済みの
+            # 複製**を保存する。こうすると評価・提出側は複製BCと同じ経路のまま動く。
+            # アダプタ単体も併記する（対面別スナップショットの再利用用・数百KB）。
+            import copy
+
+            from .lora import lora_state_dict, merge_lora
+            adapter = lora_state_dict(self.net)
+            merged = copy.deepcopy(self.net)
+            merge_lora(merged)
+            payload = merged.checkpoint(
+                global_step=self.global_step, updates=self.updates)
+            payload["lora"] = {"adapter": adapter, "layers": self._lora_names}
+        else:
+            payload = self.net.checkpoint(
+                global_step=self.global_step, updates=self.updates)
         payload["critic"] = self.critic.state_dict()
         tmp = Path(path).with_suffix(Path(path).suffix + ".tmp")
         torch.save(payload, tmp)

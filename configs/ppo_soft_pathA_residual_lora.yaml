@@ -1,0 +1,62 @@
+# HydrapplePathA 残差蒸留 → LoRA-PPO（方策の出発点が教師と厳密一致する土台）
+#
+# 前提: 初期重みは decks/HydrapplePathA/models/bc_residual_pathA.pt を使うこと。
+#       これは scripts/build_residual_base.py が組み立てた土台で、
+#         方策  = alpha*正規化(教師スコア) + Δ、Δ最終層=0 → **教師と厳密一致**
+#         Critic = 複製NN(bc_soft_distill_pathA.pt)から移植済み（ゼロから立てない）
+#       実測: 450ペア同一シード比較で**完全同一試合 100.0% / Δ勝率 +0.0%**。
+#       ここから先の勝率変化は「RLが動かした分」だけになる（複製損が混ざらない）。
+seed: 42
+device: auto
+
+bc_checkpoint: "decks/HydrapplePathA/models/bc_residual_pathA.pt"
+# 教師ルールベース（decks/ 配下の相対パス）。残差モデルには必須。
+# 自己対戦では席ごとに独立インスタンスとして読み直す（モジュール全域変数のため）。
+residual_rulebase: "HydrapplePathA/rulebase"
+history_events: 96
+
+# 学習中の相手を評価軸と揃える。無指定だとルールベース4種だけになり、
+# 教師データ(@legacy9)・測定(@legacy9)と違う分布でRLを回すことになる。
+opponent_pool: "configs/opponent_pool.yaml"
+
+ppo:
+  total_steps: 2000000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 3.0e-4             # LoRAは学習対象が1割なので全パラ学習より上げてよい
+  self_play_ratio: 0.4
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+  # --- LoRA ---------------------------------------------------------
+  # 盤面の「世界モデル」(entity_encoder / candidate_attention) は凍結し、
+  # 候補スコアリングと各ヘッドだけを低ランク差分で動かす。
+  # entity_encoder と candidate_attention を targets に入れてはいけない:
+  # PyTorchの高速経路が linear.weight を直接読むため、アダプタが黙って
+  # 無視される（src/ptcg_rl/soft_distill_v3/lora.py の注記参照）。
+  lora:
+    enabled: true
+    r: 8
+    alpha: 16
+    targets: [candidate_proj, state_fuse, score, count_head, value_head]
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# LoRAは表現力の制約であって分布の制約ではない。忘却抑止にはKLアンカーが必要。
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 500000
+
+output:
+  save_dir: "decks/HydrapplePathA/models"
+  tensorboard: "decks/HydrapplePathA/runs/soft_ppo_pathA_residual_lora"

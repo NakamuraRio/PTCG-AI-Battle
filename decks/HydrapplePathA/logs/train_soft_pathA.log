@@ -1,0 +1,32 @@
+[soft-v3] samples=417174 train=374610 val=42564 games=750 device=cuda
+[soft-v3] teacher分布 平均エントロピー=0.879 (一様上限≈1.448) 平均最大確率=0.657 平均候補数=6.0 → エントロピーが0近傍なら temperature を上げること
+[soft-v3] epoch=1/20 train_loss=1.4154 val_loss=1.3045 val_strict=0.888 val_equiv=0.933 val_count=1.000
+[soft-v3] best checkpoint (loss=1.3045) -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[soft-v3] epoch=2/20 train_loss=1.2816 val_loss=1.2573 val_strict=0.912 val_equiv=0.958 val_count=1.000
+[soft-v3] best checkpoint (loss=1.2573) -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[soft-v3] epoch=3/20 train_loss=1.2507 val_loss=1.2431 val_strict=0.913 val_equiv=0.959 val_count=1.000
+[soft-v3] best checkpoint (loss=1.2431) -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[soft-v3] epoch=4/20 train_loss=1.2324 val_loss=1.2331 val_strict=0.922 val_equiv=0.966 val_count=1.000
+[soft-v3] best checkpoint (loss=1.2331) -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[soft-v3] epoch=5/20 train_loss=1.2175 val_loss=1.2254 val_strict=0.923 val_equiv=0.969 val_count=1.000
+[soft-v3] best checkpoint (loss=1.2254) -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[soft-v3] epoch=6/20 train_loss=1.2054 val_loss=1.2233 val_strict=0.916 val_equiv=0.971 val_count=1.000
+[soft-v3] best checkpoint (loss=1.2233) -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[soft-v3] epoch=7/20 train_loss=1.1938 val_loss=1.2232 val_strict=0.925 val_equiv=0.972 val_count=1.000
+[soft-v3] best checkpoint (loss=1.2232) -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[soft-v3] epoch=8/20 train_loss=1.1832 val_loss=1.2213 val_strict=0.910 val_equiv=0.973 val_count=1.000
+[soft-v3] best checkpoint (loss=1.2213) -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[soft-v3] epoch=9/20 train_loss=1.1735 val_loss=1.2231 val_strict=0.919 val_equiv=0.974 val_count=1.000
+[soft-v3] epoch=10/20 train_loss=1.1634 val_loss=1.2200 val_strict=0.905 val_equiv=0.975 val_count=1.000
+[soft-v3] best checkpoint (loss=1.2200) -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[soft-v3] epoch=11/20 train_loss=1.1544 val_loss=1.2230 val_strict=0.902 val_equiv=0.975 val_count=1.000
+[soft-v3] epoch=12/20 train_loss=1.1461 val_loss=1.2214 val_strict=0.890 val_equiv=0.976 val_count=1.000
+[soft-v3] epoch=13/20 train_loss=1.1395 val_loss=1.2228 val_strict=0.890 val_equiv=0.976 val_count=1.000
+[soft-v3] epoch=14/20 train_loss=1.1333 val_loss=1.2223 val_strict=0.885 val_equiv=0.977 val_count=1.000
+[soft-v3] epoch=15/20 train_loss=1.1281 val_loss=1.2201 val_strict=0.880 val_equiv=0.977 val_count=1.000
+[soft-v3] epoch=16/20 train_loss=1.1247 val_loss=1.2218 val_strict=0.875 val_equiv=0.977 val_count=1.000
+[soft-v3] epoch=17/20 train_loss=1.1217 val_loss=1.2213 val_strict=0.873 val_equiv=0.977 val_count=1.000
+[soft-v3] epoch=18/20 train_loss=1.1196 val_loss=1.2217 val_strict=0.874 val_equiv=0.977 val_count=1.000
+[soft-v3] epoch=19/20 train_loss=1.1184 val_loss=1.2215 val_strict=0.874 val_equiv=0.977 val_count=1.000
+[soft-v3] epoch=20/20 train_loss=1.1181 val_loss=1.2215 val_strict=0.874 val_equiv=0.977 val_count=1.000
+[soft-v3] 学習完了 -> decks/HydrapplePathA/models/bc_soft_distill_pathA.pt

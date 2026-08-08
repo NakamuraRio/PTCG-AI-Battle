@@ -24,6 +24,11 @@ def main() -> None:
     parser.add_argument("--games", type=int, default=100)
     parser.add_argument("--history-events", type=int, default=96)
     parser.add_argument("--out", default=None)
+    parser.add_argument("--opponents", default=None,
+                        help="カンマ区切り or @<プール名>（例 @legacy9）。"
+                             "省略時は従来どおりルールベース4種")
+    parser.add_argument("--pool", default="configs/opponent_pool.yaml",
+                        help="相手プール宣言yaml（--opponents の解決に使う）")
     args = parser.parse_args()
 
     from ptcg_rl.envs import load_deck, play_game
@@ -36,13 +41,33 @@ def main() -> None:
     deck = load_deck(f"decks/{args.deck}/deck.csv")
     net, _ = load_checkpoint(args.checkpoint, "cpu")
 
+    # 相手プール解決。**測定は必ず軸名で記録すること**（構成が違えば比較不能）。
+    if args.opponents:
+        from ptcg_rl.eval.opponent_pool import load_any_opponent, load_pool_set
+        names: list[str] = []
+        for token in args.opponents.split(","):
+            token = token.strip()
+            if not token:
+                continue
+            if token.startswith("@"):
+                names.extend(load_pool_set(args.pool, token[1:]))
+            else:
+                names.append(token)
+        opponent_table = {
+            name: load_any_opponent(name, pool_path=args.pool,
+                                    history_events=args.history_events)
+            for name in names
+        }
+    else:
+        opponent_table = load_all_opponents()
+
     print("\n=== ポリシー評価 (Soft Distill v3) ===")
     print(f"  デッキ       : {args.deck}")
     print(f"  チェックポイント: {args.checkpoint}")
     print(f"  試合数/相手  : {args.games}")
 
     results: dict[str, dict] = {}
-    for name, (opponent_deck, opponent_policy) in load_all_opponents().items():
+    for name, (opponent_deck, opponent_policy) in opponent_table.items():
         wins = losses = draws = 0
         turns: list[int] = []
         prizes: list[int] = []
@@ -51,6 +76,9 @@ def main() -> None:
         )
         for game_index in range(args.games):
             learner.reset()
+            # BC相手も試合内履歴を持つので毎試合落とす
+            if hasattr(opponent_policy, "reset"):
+                opponent_policy.reset()
             side = game_index % 2
             if side == 0:
                 result = play_game(

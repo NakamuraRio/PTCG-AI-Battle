@@ -14,6 +14,65 @@ from . import features as V3
 _NEG = -1e9
 
 
+def topk_stable(scores: torch.Tensor, k: int) -> list[int]:
+    """スコア上位k個を「同点なら小さいindex優先」で返す。
+
+    `torch.topk` は同点の並びを保証しない。ルールベースは
+    `sorted(enumerate(scores), key=lambda x: x[1], reverse=True)` ＝ Pythonの
+    安定ソートなので**同点は必ず小さいindexが勝つ**。この規約を揃えないと、
+    残差蒸留でΔ=0（＝スコア完全一致）でも選ぶコピーがずれて別の試合になる。
+    実測: 191決定中20件がこの同点ずれで、うち全件がスコア同値だった。
+    """
+    order = torch.argsort(scores, descending=True, stable=True)
+    return order[:k].tolist()
+
+
+def normalize_teacher_scores(
+    scores: torch.Tensor,
+    valid: torch.Tensor,
+    clip: float = 10.0,
+    tie_eps: float = 0.0,
+) -> torch.Tensor:
+    """rule-base固有のスコア尺度を状態内robust scale(IQR)で正規化する。
+
+    返り値は各行の最大値を0とした [-clip, 0] の値（無効候補は0で埋める）。
+    `train._teacher_distribution` の教師目標と**この関数**、および残差経路の
+    バイアスが同一定義を使う。定義が2箇所に分かれると、教師目標と残差バイアスが
+    ずれて「Δ=0でも教師と一致しない」という気づきにくい破綻を生む。
+    """
+    dtype = scores.dtype
+    neg = torch.finfo(dtype).min
+    big = torch.finfo(dtype).max
+
+    # 尺度計算に使う値: valid かつ UNNECESSARY sentinel(<=-1e6) を除外
+    usable_mask = valid & (scores > -1e6)
+    q_in = scores.masked_fill(~usable_mask, float("nan"))
+    probs = torch.tensor([0.25, 0.75], device=scores.device, dtype=dtype)
+    quant = torch.nanquantile(q_in, probs, dim=1)          # [2, B]（全nan行はnan）
+    iqr = quant[1] - quant[0]
+    umax = q_in.nan_to_num(nan=-big).max(dim=1).values
+    umin = q_in.nan_to_num(nan=big).min(dim=1).values
+    fallback = umax - umin
+    scale = torch.where(iqr.abs() < 1.0, fallback, iqr).abs().clamp(min=1.0)
+    scale = torch.where(usable_mask.sum(1) <= 1, torch.ones_like(scale), scale)
+
+    row_max = scores.masked_fill(~valid, neg).max(dim=1, keepdim=True).values
+    normalized = (scores - row_max) / scale.unsqueeze(1)
+    normalized = normalized.clamp(min=-clip, max=0.0)
+    if tie_eps > 0.0:
+        # -clip で頭打ちにすると、それ以下の候補が全部同値に潰れて**教師の順位が
+        # 消える**。minCount で負スコアの候補まで選ばされる局面で、教師とは違う札を
+        # 選ぶ原因になる（実測: 残差モードで8.4%の試合がこれで分岐した）。
+        # 教師の順位順に無限小のペナルティを足して順序だけ復元する。
+        # 大きさ1e-6なのでsoft目標としての値はほぼ不変（順位のみを効かせる）。
+        order = torch.argsort(scores, dim=1, descending=True, stable=True)
+        rank = torch.empty_like(order)
+        rank.scatter_(1, order, torch.arange(
+            scores.shape[1], device=scores.device).expand_as(order))
+        normalized = normalized - tie_eps * rank.to(normalized.dtype)
+    return normalized.masked_fill(~valid, 0.0)
+
+
 def _mlp(sizes: list[int]) -> nn.Sequential:
     layers: list[nn.Module] = []
     for i in range(len(sizes) - 1):
@@ -36,6 +95,22 @@ class ModelConfig:
     value_output: str = "raw"
     value_temperature: float = 1.0
     value_bias: float = 0.0
+
+    # --- 残差蒸留（ルールベースを重みへ写さず、差分だけ学習する） -------------
+    # residual_teacher=True のとき logits = alpha * normalize(teacher_score) + Δθ、
+    # count_logits = beta * onehot(teacher_count) + Δθ_count とし、Δ側の最終層を
+    # ゼロ初期化する。したがって**初期状態の出力は教師と厳密に一致**する
+    # （LoRAのB=0と同じ発想を、蒸留そのものへ適用したもの）。
+    # 一致率を追いかけて詰める代わりに、一致を構造で保証してRLは差分だけ動かす。
+    residual_teacher: bool = False
+    # alpha の初期値は 1/teacher_temperature にすること。そうすると Δ=0 の時点で
+    # softmax(logits) が教師soft目標と厳密に一致し、蒸留損失が理論最小から始まる。
+    residual_alpha_init: float = 1.0 / 0.7
+    residual_count_init: float = 4.0
+    # 学習時に確率pで教師入力を落とす。落とした枝＝NN単独経路なので、
+    # 「教師同梱時は厳密一致・教師なしでも自立して動く」を1本の学習で両立させる。
+    # RLが教師スコアへ寄りかかって探索しなくなるのも同時に防ぐ。
+    teacher_dropout: float = 0.0
 
 
 @dataclass
@@ -65,6 +140,8 @@ class BatchV3:
     min_count: torch.Tensor
     max_count: torch.Tensor
     teacher_scores: torch.Tensor | None = None
+    # 教師が実際に選んだ枚数。残差経路の count バイアスに使う（無ければ None）。
+    teacher_count: torch.Tensor | None = None
     equiv_ids: torch.Tensor | None = None
     selected: list[list[int]] | None = None
     values: torch.Tensor | None = None
@@ -244,6 +321,14 @@ def collate_v3(
         [list(map(int, s["selected"])) for s in samples]
         if all("selected" in s for s in samples) else None
     )
+    # 残差経路の count バイアス用。推論時も教師の選択をそのまま渡すので、
+    # 学習・推論で同じ経路（selected の長さ）から取る。
+    teacher_count = (
+        torch.as_tensor(
+            [min(len(s), V3.MAX_SELECT_COUNT) for s in selected], dtype=torch.long
+        )
+        if selected is not None else None
+    )
 
     kwargs: dict[str, Any] = {}
     for name, value in locals().copy().items():
@@ -305,6 +390,49 @@ class SoftDistillV3(nn.Module):
         self.score = _mlp([h * 3, h, 1])
         self.count_head = _mlp([h, h, V3.MAX_SELECT_COUNT + 1])
         self.value_head = _mlp([h, h, 1])
+
+        if c.residual_teacher:
+            # 教師スコアの寄与。alpha=1/temperature・Δ=0 のとき softmax(logits) は
+            # 教師soft目標と厳密に一致する（蒸留損失が理論最小から始まる）。
+            self.teacher_alpha = nn.Parameter(
+                torch.tensor(float(c.residual_alpha_init)))
+            self.teacher_beta = nn.Parameter(
+                torch.tensor(float(c.residual_count_init)))
+            # Δ側の最終層をゼロ初期化 → 初期出力は教師と厳密に一致する。
+            # 勾配は流れる（入力が非ゼロなので重みの勾配は非ゼロ）。LoRAのB=0と同型。
+            for head in (self.score, self.count_head):
+                last = [m for m in head if isinstance(m, nn.Linear)][-1]
+                nn.init.zeros_(last.weight)
+                nn.init.zeros_(last.bias)
+
+    def _apply_teacher_residual(
+        self,
+        b: BatchV3,
+        logits: torch.Tensor,
+        count_logits: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """logits/count_logits へ教師バイアスを足す（教師入力が無い場合は素通り）。
+
+        学習時は確率 `teacher_dropout` で教師入力を**サンプル単位で**落とす。
+        スコアと枚数は必ず同時に落とすこと（片方だけ残すと、教師を見ていない
+        盤面理解に教師由来の枚数が混ざり、単独経路の評価が汚れる）。
+        """
+        if not self.config.residual_teacher or b.teacher_scores is None:
+            return logits, count_logits
+        # tie_eps は残差バイアス側にだけ入れる（soft目標の定義は変えない）。
+        t_norm = normalize_teacher_scores(
+            b.teacher_scores, b.candidate_mask, tie_eps=1e-6)
+        keep = torch.ones(
+            t_norm.shape[0], device=t_norm.device, dtype=t_norm.dtype)
+        p = float(self.config.teacher_dropout)
+        if self.training and p > 0.0:
+            keep = (torch.rand_like(keep) >= p).to(t_norm.dtype)
+        logits = logits + self.teacher_alpha * t_norm * keep.unsqueeze(1)
+        if b.teacher_count is not None:
+            bias = torch.zeros_like(count_logits)
+            bias.scatter_(1, b.teacher_count.unsqueeze(1), 1.0)
+            count_logits = count_logits + self.teacher_beta * bias * keep.unsqueeze(1)
+        return logits, count_logits
 
     def _encode_history(self, b: BatchV3) -> torch.Tensor:
         x = torch.cat([
@@ -413,8 +541,9 @@ class SoftDistillV3(nn.Module):
 
         fused = self._candidate_fused(b, state, entity_encoded)
         logits = self.score(fused).squeeze(-1)
-        logits = logits.masked_fill(~b.candidate_mask, _NEG)
         count_logits = self.count_head(state)
+        logits, count_logits = self._apply_teacher_residual(b, logits, count_logits)
+        logits = logits.masked_fill(~b.candidate_mask, _NEG)
         raw_value = self.value_head(state).squeeze(-1)
         value = self._value_from_raw(raw_value)
         out: list[torch.Tensor] = [logits, count_logits, value]
@@ -468,15 +597,38 @@ class PrivilegedCritic(nn.Module):
         return self.net(torch.cat([state, opp_pool], dim=-1)).squeeze(-1)
 
 
+# v3.1 でサーチ候補の特徴が変わったが、アーキ（state_dictの形）は同一。
+# 相手プールの既存BC重みを読み続けるために旧スキーマも受け入れる。
+COMPATIBLE_SCHEMAS = ("soft_distill_v3", "soft_distill_v3_1")
+_legacy_warned: set[str] = set()
+
+
+def _log_legacy_schema(path: str, schema: str) -> None:
+    if path in _legacy_warned:
+        return
+    _legacy_warned.add(path)
+    import logging
+    logging.getLogger("soft_distill_v3").warning(
+        "旧スキーマ(%s)の重みを読み込みます: %s（v3.1でサーチ候補の特徴が"
+        "変わっています。自エージェントの重みは作り直すこと）", schema, path)
+
+
 def load_checkpoint(
     path: str,
     device: str | torch.device = "cpu",
 ) -> tuple[SoftDistillV3, dict]:
     payload = torch.load(path, map_location=device, weights_only=False)
-    if payload.get("schema") != V3.SCHEMA_VERSION:
+    schema = payload.get("schema")
+    if schema not in COMPATIBLE_SCHEMAS:
         raise ValueError(
-            f"v3 checkpointではありません: {payload.get('schema')!r}"
+            f"v3 checkpointではありません: {schema!r}"
         )
+    if schema != V3.SCHEMA_VERSION:
+        # 旧スキーマ(v3)の重み。アーキは同一なので読めるが、v3.1 で
+        # サーチ候補(area=1)の特徴が「全ゼロ」→「実カード」に変わっている。
+        # 相手プールのBC重みを読み直すためだけに許容する。**自エージェントの
+        # 重みは必ず v3.1 で作り直すこと**（旧重みは見えなかった前提で学習済み）。
+        _log_legacy_schema(path, schema)
     net = SoftDistillV3(ModelConfig(**payload["model_config"])).to(device)
     net.load_state_dict(payload["model"])
     net.eval()
@@ -484,17 +636,30 @@ def load_checkpoint(
 
 
 class SoftDistillPolicy:
-    """試合ごとの公開ログ履歴を保持するv3推論ラッパ。"""
+    """試合ごとの公開ログ履歴を保持するv3推論ラッパ。
+
+    `teacher` を渡すと**残差モード**になる。教師ルールベースを毎決定呼び、その
+    スコアと選択枚数を入力として NN に渡す（`residual_teacher=True` の重みが前提）。
+
+    教師は必ず**全決定で呼ぶ**こと。ルールベースは `pre_turn_log` / `use_support`
+    等の内部簿記を agent() 呼び出しの中で進めるので、間引くと教師自身の判断が壊れる。
+    """
 
     def __init__(
         self,
         net: SoftDistillV3,
         device: str = "cpu",
         history_events: int = 96,
+        teacher: Any = None,
     ) -> None:
         self.net = net.to(device).eval()
         self.device = device
         self.history = V3.HistoryTracker(max_events=history_events)
+        self.teacher = teacher
+        if teacher is not None and not getattr(net.config, "residual_teacher", False):
+            raise ValueError(
+                "teacher を渡すには residual_teacher=True の重みが必要です"
+                "（教師入力を足す経路がモデル側にありません）")
 
     def reset(self) -> None:
         self.history.reset()
@@ -506,6 +671,10 @@ class SoftDistillPolicy:
             return []
         history = self.history.observe(obs)
         sample = V3.encode_observation_v3(obs, history)
+        if self.teacher is not None:
+            sample["selected"] = list(self.teacher.agent(obs))
+            sample["teacher_scores"] = np.asarray(
+                self.teacher.last_option_scores, dtype=np.float32)
         batch = collate_v3([sample], self.device)
         logits, count_logits, _ = self.net(batch)
         n = len(sel["option"])
@@ -516,4 +685,4 @@ class SoftDistillPolicy:
         k = int(count_logits[0].masked_fill(~count_mask, _NEG).argmax().item())
         if k <= 0:
             return []
-        return logits[0, :n].topk(k=k, largest=True, sorted=True).indices.tolist()
+        return topk_stable(logits[0, :n], k)

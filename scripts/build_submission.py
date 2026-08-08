@@ -175,6 +175,301 @@ def _stage_policy(work: Path, deck: str, model: Path | None) -> dict:
             "model_sha256": _sha256(model_path)[:16]}
 
 
+SOFT_MAIN_TEMPLATE = '''"""Kaggle提出用エージェント: Soft Distillation v3 (SoftDistillV3) 推論。
+
+契約:
+  - obs.select が None のとき: デッキ（60枚のカードID list）を返す
+  - それ以外: 選択肢インデックスの list（minCount以上 maxCount以下・重複なし）
+
+方策は貪欲（count head で枚数k、候補logitの上位k個）。試合内の公開ログ履歴を
+HistoryTracker が保持するため、**同一プロセスで複数試合を跨ぐ場合は turn の
+巻き戻りで自動リセット**される（HistoryTracker.observe の実装）。
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+def _find_agent_dir():
+    """同梱物が実際に置かれているディレクトリを突き止める。
+
+    **本番は `exec(compile(raw, path, "exec"), {})` で読むため `__file__` が
+    未定義**になる。`globals().get("__file__", ".")` のような既定値を
+    `os.path.dirname()` に通すと *cwdの親* を指してしまい、model/deck の
+    パスが全部外れる（2026-08-08 の提出で実際に踏んだ。安全ラッパが例外を
+    握り潰すため、外からは「弱いエージェント」にしか見えなかった）。
+    そこで**実在確認をしながら候補を順に試す**。
+    """
+    marker = os.path.join("models", "soft_policy.pt")
+    cands = []
+    _f = globals().get("__file__")
+    if _f:
+        cands.append(os.path.dirname(os.path.abspath(_f)))
+    cands.append("/kaggle_simulations/agent")
+    cands.append(os.getcwd())
+    cands.extend(p for p in sys.path if p)
+    for d in cands:
+        try:
+            if os.path.exists(os.path.join(d, marker)):
+                return os.path.abspath(d)
+        except OSError:
+            continue
+    return os.getcwd()
+
+
+_AGENT_DIR = _find_agent_dir()
+os.environ.setdefault("PTCG_SDK_DIR", _AGENT_DIR)
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
+
+import torch  # noqa: E402
+
+torch.set_num_threads(1)
+
+from ptcg_rl.soft_distill_v3.model import (  # noqa: E402
+    SoftDistillPolicy, load_checkpoint,
+)
+
+_MODEL_PATH = os.path.join(_AGENT_DIR, "models", "soft_policy.pt")
+_DECK_PATH = os.path.join(_AGENT_DIR, "deck.csv")
+_policy = None
+
+
+def _read_deck():
+    with open(_DECK_PATH) as f:
+        return [int(x.strip()) for x in f if x.strip()][:60]
+
+
+def _get_policy():
+    global _policy
+    if _policy is None:
+        net, _ = load_checkpoint(_MODEL_PATH, "cpu")
+        _policy = SoftDistillPolicy(net, device="cpu", history_events=96)
+    return _policy
+
+
+def agent(obs_dict):
+    if obs_dict.get("select") is None:
+        return _read_deck()
+    return _get_policy()(obs_dict)
+'''
+
+
+RESIDUAL_MAIN_TEMPLATE = '''"""Kaggle提出用エージェント: 残差蒸留（ルールベース教師 + NN補正）。
+
+方策 = alpha * 正規化(教師スコア) + Δθ(盤面)。Δの最終層がゼロの土台重みなら
+**出力はルールベースと厳密に一致**する（同一シード900試合で1手も違わないことを
+ローカルで実証済み）。RL/LoRAで学習が進むほどΔが効いてくる。
+
+同梱物:
+  teacher_rulebase.py … 教師ルールベース（計測口つき・受領物と決定ロジック同一）
+  models/soft_policy.pt … 残差NN
+  cg/ , deck.csv , ptcg_rl/ … エンジン・デッキ・推論最小パッケージ
+
+安全設計: NN経路で何が起きても**必ず教師の選択を返す**。土台の時点で両者は
+同一出力なので、フォールバックしても強さは1ptも落ちない（縮退先が教師そのもの）。
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+def _find_agent_dir():
+    """同梱物が実際に置かれているディレクトリを突き止める。
+
+    **本番は `exec(compile(raw, path, "exec"), {})` で読むため `__file__` が
+    未定義**になる（2026-08-08 の提出で実際に踏み、安全ラッパが握り潰したため
+    外からは「弱いエージェント」にしか見えなかった）。実在確認しながら候補を試す。
+    """
+    marker = os.path.join("models", "soft_policy.pt")
+    cands = []
+    _f = globals().get("__file__")
+    if _f:
+        cands.append(os.path.dirname(os.path.abspath(_f)))
+    cands.append("/kaggle_simulations/agent")
+    cands.append(os.getcwd())
+    cands.extend(p for p in sys.path if p)
+    for d in cands:
+        try:
+            if os.path.exists(os.path.join(d, marker)):
+                return os.path.abspath(d)
+        except OSError:
+            continue
+    return os.getcwd()
+
+
+_AGENT_DIR = _find_agent_dir()
+os.environ.setdefault("PTCG_SDK_DIR", _AGENT_DIR)
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
+
+import torch  # noqa: E402
+
+torch.set_num_threads(1)
+
+_MODEL_PATH = os.path.join(_AGENT_DIR, "models", "soft_policy.pt")
+_DECK_PATH = os.path.join(_AGENT_DIR, "deck.csv")
+_TEACHER_PATH = os.path.join(_AGENT_DIR, "teacher_rulebase.py")
+_policy = None
+_teacher = None
+
+
+def _read_deck():
+    with open(_DECK_PATH) as f:
+        return [int(x.strip()) for x in f if x.strip()][:60]
+
+
+def _load_teacher():
+    """教師ルールベースを読む。cwd依存があるので agent dir で読み込む。"""
+    import importlib.util
+    old = os.getcwd()
+    os.chdir(_AGENT_DIR)          # rule_agent は cwd の deck.csv も探す
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "_ptcg_teacher_rulebase", _TEACHER_PATH)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        os.chdir(old)
+    return mod
+
+
+def _get():
+    global _policy, _teacher
+    if _policy is None:
+        from ptcg_rl.soft_distill_v3.model import (SoftDistillPolicy,
+                                                   load_checkpoint)
+        _teacher = _load_teacher()
+        net, _ = load_checkpoint(_MODEL_PATH, "cpu")
+        _policy = SoftDistillPolicy(net, device="cpu", history_events=96,
+                                    teacher=_teacher)
+    return _policy, _teacher
+
+
+def agent(obs_dict):
+    if obs_dict.get("select") is None:
+        return _read_deck()
+    policy, teacher = _get()
+    try:
+        return policy(obs_dict)
+    except Exception:      # noqa: BLE001
+        # NN側が何であれ落ちたら教師の判断をそのまま返す。policy() は内部で
+        # 先に teacher.agent() を呼ぶので、その結果が残っていればそれを使う。
+        out = list(getattr(teacher, "last_option_output", []) or [])
+        if out:
+            return out
+        return teacher.agent(obs_dict)
+'''
+
+
+def _stage_residual(work: Path, deck: str, model: Path | None,
+                    rulebase_dir: Path | None) -> dict:
+    """残差蒸留（教師ルールベース同梱 + NN補正）を配置する。
+
+    `--agent soft` との違いは教師ルールベースを同梱し、推論時に毎決定呼ぶこと。
+    教師が居ないと残差重みは意味を成さない（logitsから教師バイアスが消える）ので、
+    重みが residual_teacher=True なら教師の同梱は必須。
+    """
+    deck_root = REPO / "decks" / deck
+    deck_csv = deck_root / "deck.csv"
+    rb = rulebase_dir or (deck_root / "rulebase")
+    if model is None:
+        sys.exit("[ERROR] --agent residual には --model が必須です。")
+    rb_files = sorted(rb.glob("rule_agent_*.py")) if rb.exists() else []
+    if not rb_files:
+        sys.exit(f"[ERROR] 教師ルールベースが見つかりません: {rb}/rule_agent_*.py")
+    missing = [p for p in (deck_csv, model) if not p.exists()]
+    if missing:
+        sys.exit("[ERROR] 見つかりません: " + ", ".join(str(p) for p in missing))
+
+    (work / "main.py").write_text(RESIDUAL_MAIN_TEMPLATE)
+    _copy(deck_csv, work / "deck.csv")
+    _copy(model, work / "models" / "soft_policy.pt")
+    _copy(rb_files[0], work / "teacher_rulebase.py")
+
+    src = REPO / "src" / "ptcg_rl"
+    for rel in ("__init__.py", "features.py",
+                "envs/sdk_adapter.py",
+                "soft_distill_v3/features.py", "soft_distill_v3/model.py"):
+        _copy(src / rel, work / "ptcg_rl" / rel)
+    (work / "ptcg_rl" / "envs" / "__init__.py").write_text(
+        '"""提出用の最小パッケージ（学習用importは含めない）。"""\n')
+    (work / "ptcg_rl" / "soft_distill_v3" / "__init__.py").write_text(
+        '"""提出用の最小パッケージ（学習用importは含めない）。"""\n')
+
+    info = {"agent_kind": "residual_distill",
+            "model": str(model.relative_to(REPO)),
+            "model_sha256": _sha256(model)[:16],
+            "teacher_rulebase": str(rb_files[0].relative_to(REPO)),
+            "teacher_sha256": _sha256(rb_files[0])[:16]}
+    try:
+        import torch as _torch
+        payload = _torch.load(model, map_location="cpu", weights_only=False)
+        cfg = payload.get("model_config") or {}
+        info["model_schema"] = payload.get("schema")
+        info["residual_teacher"] = bool(cfg.get("residual_teacher"))
+        info["teacher_dropout"] = cfg.get("teacher_dropout")
+        info["residual_alpha_init"] = cfg.get("residual_alpha_init")
+        if not info["residual_teacher"]:
+            sys.exit("[ERROR] この重みは residual_teacher=False です。"
+                     "--agent soft で提出してください（教師同梱は無意味）")
+    except SystemExit:
+        raise
+    except Exception:      # noqa: BLE001
+        pass
+    return info
+
+
+def _stage_soft(work: Path, deck: str, model: Path | None) -> dict:
+    """Soft Distillation v3 の方策（LoRA微調整済みを含む）を配置する。
+
+    LoRA学習済みcheckpointは保存時に**merge済み**なので、ここでは素の
+    SoftDistillV3 として読める（提出経路にLoRAのコードは要らない）。
+    """
+    deck_root = REPO / "decks" / deck
+    deck_csv = deck_root / "deck.csv"
+    if model is None:
+        sys.exit("[ERROR] --agent soft には --model が必須です。")
+    missing = [p for p in (deck_csv, model) if not p.exists()]
+    if missing:
+        sys.exit("[ERROR] 見つかりません: " + ", ".join(str(p) for p in missing))
+
+    (work / "main.py").write_text(SOFT_MAIN_TEMPLATE)
+    _copy(deck_csv, work / "deck.csv")
+    _copy(model, work / "models" / "soft_policy.pt")
+
+    src = REPO / "src" / "ptcg_rl"
+    for rel in ("__init__.py", "features.py",
+                "envs/sdk_adapter.py",
+                "soft_distill_v3/features.py", "soft_distill_v3/model.py"):
+        _copy(src / rel, work / "ptcg_rl" / rel)
+    # envs/__init__.py と soft_distill_v3/__init__.py は学習用の重い import を
+    # 引き込む（dummy_env / train 系）。提出物では空パッケージにして、
+    # `from ..envs import sdk_adapter` だけが解決されれば十分にする。
+    (work / "ptcg_rl" / "envs" / "__init__.py").write_text(
+        '"""提出用の最小パッケージ（学習用importは含めない）。"""\n')
+    (work / "ptcg_rl" / "soft_distill_v3" / "__init__.py").write_text(
+        '"""提出用の最小パッケージ（学習用importは含めない）。"""\n')
+
+    payload = None
+    try:
+        import torch as _torch
+        payload = _torch.load(model, map_location="cpu", weights_only=False)
+    except Exception:      # noqa: BLE001
+        pass
+    info = {"agent_kind": "soft_distill_v3",
+            "model": str(model.relative_to(REPO)),
+            "model_sha256": _sha256(model)[:16]}
+    if isinstance(payload, dict):
+        info["model_schema"] = payload.get("schema")
+        info["model_epoch"] = payload.get("epoch")
+        info["model_best_val"] = payload.get("best_val")
+        info["lora_merged"] = "lora" in payload
+        if "lora" in payload:
+            info["lora_layers"] = payload["lora"].get("layers")
+    return info
+
+
 KAIHARA_CLONE = Path("/home/nakamura/kaihara-ptcg-ai-battle")
 
 KAIHARA_MAIN_TEMPLATE = '''"""Kaggle提出用エージェント: kaihara系NN (greedy policy_agent)。
@@ -307,6 +602,59 @@ def agent(obs_dict):
 '''
 
 
+_LOAD_PROBE = r'''
+import json, os, sys
+work = sys.argv[1]
+os.chdir(sys.argv[2])          # 本番の cwd はパッケージ直下とは限らない
+# kaggle_environments はファイル指定エージェントのディレクトリを sys.path 先頭へ
+# 挿す。本番に忠実に合わせる（唯一まともに残る自己位置の手掛かり）。
+sys.path.insert(0, work)
+raw = open(os.path.join(work, "main.py")).read()
+ns = {}
+# 本番と同じ読み込み: __file__ を **与えない**
+exec(compile(raw, os.path.join(work, "main.py"), "exec"), ns)
+out = {"has_agent": callable(ns.get("agent"))}
+for key in ("_AGENT_DIR", "_MODEL_PATH", "_DECK_PATH"):
+    if key in ns:
+        out[key] = ns[key]
+        if key.endswith("_PATH"):
+            out[key + "_exists"] = os.path.exists(ns[key])
+print(json.dumps(out))
+'''
+
+
+def _assert_loads_like_kaggle(work: Path) -> None:
+    """**本番と同じ読み込み方**（`__file__` 無し・別cwd）で自己参照が解決するか検査する。
+
+    ここを見落とすと、安全ラッパが初期化例外を握り潰して「毎回 minCount 個だけ
+    選ぶだけのbot」に成り下がったまま提出が通ってしまう。実際 2026-08-08 の
+    v2 提出がこれで、リーダーボード上は単に弱いエージェントに見えていた
+    （validate_submission は合法手・時間・RSSしか見ないので PASS する）。
+    """
+    import tempfile
+    with tempfile.TemporaryDirectory() as neutral:
+        proc = subprocess.run(
+            [sys.executable, "-c", _LOAD_PROBE, str(work), neutral],
+            capture_output=True, text=True)
+    if proc.returncode != 0:
+        sys.exit("[ERROR] main.py が本番と同じ読み込み方（__file__無し）で失敗します:\n"
+                 + (proc.stderr or "")[-2000:])
+    try:
+        info = json.loads(proc.stdout.strip().splitlines()[-1])
+    except Exception:      # noqa: BLE001
+        sys.exit(f"[ERROR] 読み込み検査の出力を解釈できません: {proc.stdout[-500:]}")
+    if not info.get("has_agent"):
+        sys.exit("[ERROR] agent() が定義されていません。")
+    for key in ("_MODEL_PATH", "_DECK_PATH"):
+        if key in info and not info.get(key + "_exists"):
+            sys.exit(
+                f"[ERROR] {key} が本番の読み込み方で解決できません: {info[key]}\n"
+                f"        _AGENT_DIR={info.get('_AGENT_DIR')}\n"
+                f"        exec(compile(...), {{}}) では __file__ が未定義です。"
+                f"同梱物の実在を確認しながら候補を試す形にしてください。")
+    print(f"[check] 本番同等の読み込みOK（_AGENT_DIR={info.get('_AGENT_DIR')}）")
+
+
 def _members(path: Path, fmt: str) -> list[tuple[str, int]]:
     if fmt == "targz":
         with tarfile.open(path) as tf:
@@ -332,6 +680,10 @@ def build(deck: str, version: str, name: str, agent_kind: str,
         meta = _stage_rulebase(work, rb, from_head, allow_dirty)
     elif agent_kind == "kaihara":
         meta = _stage_kaihara(work, deck, model)
+    elif agent_kind == "soft":
+        meta = _stage_soft(work, deck, model)
+    elif agent_kind == "residual":
+        meta = _stage_residual(work, deck, model, rulebase_dir)
     else:
         meta = _stage_policy(work, deck, model)
 
@@ -353,6 +705,7 @@ def build(deck: str, version: str, name: str, agent_kind: str,
     deck_lines = [x for x in (work / "deck.csv").read_text().split() if x.strip()]
     if len(deck_lines) != 60:
         sys.exit(f"[ERROR] deck.csv が60行ではありません（{len(deck_lines)}行）。")
+    _assert_loads_like_kaggle(work)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     files = sorted(p for p in work.rglob("*")
@@ -394,11 +747,18 @@ def main() -> None:
     ap.add_argument("--deck", required=True, help="デッキ名 (例: Dragapult)")
     ap.add_argument("--version", required=True, help="バージョン識別子 (例: v1)")
     ap.add_argument("--name", required=True, help="説明用の名前 (例: rulebase-v2)")
-    ap.add_argument("--agent", choices=["rulebase", "policy", "kaihara"], default="policy",
-                    help="rulebase=ルールベース教師をそのまま提出 / policy=学習済み方策")
+    ap.add_argument("--agent",
+                    choices=["rulebase", "policy", "kaihara", "soft", "residual"],
+                    default="policy",
+                    help="rulebase=ルールベース教師 / policy=旧PointerActorCritic / "
+                         "kaihara=kaihara系NN / soft=Soft Distillation v3"
+                         "（LoRA微調整済みもmerge済みなのでこれ）/ "
+                         "residual=残差蒸留（教師ルールベース同梱+NN補正・"
+                         "--model と --rulebase-dir の両方を使う）")
     ap.add_argument("--rulebase-dir", default=None,
                     help="--agent rulebase のとき使う教師ディレクトリ")
-    ap.add_argument("--model", default=None, help="--agent policy のときのチェックポイント")
+    ap.add_argument("--model", default=None,
+                    help="--agent policy/kaihara/soft のときのチェックポイント")
     ap.add_argument("--format", choices=["targz", "zip"], default="targz",
                     help="提出は targz（コンペ規約）。zip は互換用")
     ap.add_argument("--from-head", action="store_true",

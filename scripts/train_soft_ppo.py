@@ -74,6 +74,8 @@ def main() -> None:
         "seed": int(cfg_all.get("seed", 42)),
         "device": device,
         "history_events": int(cfg_all.get("history_events", 96)),
+        # 残差蒸留の教師（decks/ 配下の相対パス）。residual_teacher=True の重みで必須。
+        "residual_rulebase": cfg_all.get("residual_rulebase"),
     }
     trainer = SoftPPOTrainer(net, deck, cfg)
     if args.resume:

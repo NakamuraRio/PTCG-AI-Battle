@@ -15,7 +15,9 @@ import numpy as np
 from .. import features as base
 from ..envs import sdk_adapter
 
-SCHEMA_VERSION = "soft_distill_v3"
+# v3.1: サーチ候補(area=1)を select["deck"] から解決するよう修正。旧データ/旧重みとは
+# 特徴量の意味が変わるため、混在事故を防ぐ目的でスキーマ名を変える。
+SCHEMA_VERSION = "soft_distill_v3_1"
 NUM_AREAS = 13                 # AreaType 0..12
 ENTITY_POS_DIM = NUM_AREAS + 1 # area one-hot + slot index
 NUM_ATTACK_IDS = 2048          # 現行SDK max=1556。未知値は末尾へclip。
@@ -53,7 +55,19 @@ def _onehot(index: int, size: int) -> list[float]:
     return out
 
 
-def _card_at(cur: dict, player: int, area: int, index: int) -> dict | None:
+def _card_at(cur: dict, player: int, area: int, index: int,
+             sel: dict | None = None) -> dict | None:
+    """選択肢が指すカードを引く。
+
+    **山札(area=1)の扱いが特殊**: 観測のプレイヤー辞書に `deck` は無く（`deckCount`
+    しか無い）、サーチで開示された中身は `select["deck"]` 側に入る。選択肢の index は
+    そちらへのインデックスなので、sel を渡してそこから引く。
+
+    これを見落とすと、ハイパーボール等の**サーチ候補が全て cardId=0（中身不明・
+    特徴も全ゼロ）**になり、候補が互いに区別できなくなる。入力が同一で正解だけが
+    違う教師例になるため、**何をどれだけ学習しても当てられない**（2026-08-08、
+    実戦でサーチが実質ランダムになっていた原因）。
+    """
     key = sdk_adapter.AREA_KEY.get(area)
     if key is None:
         return None
@@ -61,6 +75,9 @@ def _card_at(cur: dict, player: int, area: int, index: int) -> dict | None:
         arr = cur.get("stadium") or []
     elif key == "looking":
         arr = cur.get("looking") or []
+    elif key == "deck":
+        # サーチで開示された山札。非開示なら None のまま（情報を捏造しない）。
+        arr = (sel.get("deck") or []) if sel else []
     else:
         players = cur.get("players") or []
         if not 0 <= player < len(players):
@@ -290,14 +307,14 @@ def encode_observation_v3(
     for opt in options:
         typ = int(opt.get("type", 0))
         source_player, source_area, source_index = _source_ref(opt, me)
-        source = _card_at(cur, source_player, source_area, source_index)
+        source = _card_at(cur, source_player, source_area, source_index, sel)
         target_ref = _target_ref(opt, me)
         if target_ref is None:
             target_player, target_area, target_index = me, 0, 0
             target = None
         else:
             target_player, target_area, target_index = target_ref
-            target = _card_at(cur, target_player, target_area, target_index)
+            target = _card_at(cur, target_player, target_area, target_index, sel)
 
         source_is_me = source_player == me
         target_is_me = target_player == me

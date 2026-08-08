@@ -1,0 +1,14 @@
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MegaKangaskhan/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+
+=== ポリシー評価 (Soft Distill v3) ===
+  デッキ       : HydrapplePathA
+  チェックポイント: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+  試合数/相手  : 100
+
+対戦相手                       勝率       平均ターン         平均サイド取得
+------------------------------------------------------------
+  bc_mega_kangaskhan   14.0%        19.5            2.13  (14/100)
+
+  平均勝率 (有効対戦相手): 14.0%
+saved -> results/pathA_clone_900/bc_mega_kangaskhan.json

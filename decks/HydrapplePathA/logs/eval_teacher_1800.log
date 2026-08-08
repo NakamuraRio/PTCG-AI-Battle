@@ -1,0 +1,94 @@
+=== HydrapplePathA / rulebase — 10体プール並列評価 ===
+  相手     : 9体 ['mega_lucario', 'ionos', 'dragapult', 'mega_abomasnow', 'bc_archaludon', 'bc_dudunsparce', 'bc_marnies_grimmsnarl', 'bc_mega_kangaskhan', 'bc_rockets_mewtwo']
+  試合数   : 200/相手 = 計 1800戦
+  並列     : 12ワーカ / 36シャード
+
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [1/36] dragapult shard@0 (50戦) -> 20W30L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [2/36] mega_lucario shard@150 (50戦) -> 22W28L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [3/36] mega_lucario shard@50 (50戦) -> 19W31L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [4/36] dragapult shard@150 (50戦) -> 28W22L0D
+  [5/36] mega_lucario shard@0 (50戦) -> 24W26L0D
+  [6/36] dragapult shard@100 (50戦) -> 19W31L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [7/36] mega_abomasnow shard@0 (50戦) -> 26W24L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [8/36] mega_abomasnow shard@50 (50戦) -> 29W21L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [9/36] mega_lucario shard@100 (50戦) -> 24W26L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [10/36] dragapult shard@50 (50戦) -> 29W21L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [11/36] ionos shard@150 (50戦) -> 19W31L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [12/36] ionos shard@100 (50戦) -> 23W27L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [13/36] mega_abomasnow shard@100 (50戦) -> 24W26L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [14/36] ionos shard@0 (50戦) -> 23W27L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [15/36] ionos shard@50 (50戦) -> 18W32L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [16/36] mega_abomasnow shard@150 (50戦) -> 24W26L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [17/36] bc_archaludon shard@100 (50戦) -> 23W27L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [18/36] bc_archaludon shard@0 (50戦) -> 25W25L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [19/36] bc_archaludon shard@50 (50戦) -> 27W23L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [20/36] bc_archaludon shard@150 (50戦) -> 21W29L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [21/36] bc_marnies_grimmsnarl shard@0 (50戦) -> 40W10L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [22/36] bc_marnies_grimmsnarl shard@100 (50戦) -> 43W7L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [23/36] bc_dudunsparce shard@100 (50戦) -> 35W15L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [24/36] bc_marnies_grimmsnarl shard@50 (50戦) -> 39W11L0D
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [25/36] bc_marnies_grimmsnarl shard@150 (50戦) -> 38W12L0D
+  [26/36] bc_mega_kangaskhan shard@50 (50戦) -> 10W40L0D
+  [27/36] bc_dudunsparce shard@50 (50戦) -> 32W17L1D
+  [28/36] bc_mega_kangaskhan shard@0 (50戦) -> 3W47L0D
+  [29/36] bc_dudunsparce shard@150 (50戦) -> 37W13L0D
+  [30/36] bc_mega_kangaskhan shard@100 (50戦) -> 8W42L0D
+  [31/36] bc_dudunsparce shard@0 (50戦) -> 39W11L0D
+  [32/36] bc_mega_kangaskhan shard@150 (50戦) -> 8W42L0D
+  [33/36] bc_rockets_mewtwo shard@100 (50戦) -> 45W5L0D
+  [34/36] bc_rockets_mewtwo shard@0 (50戦) -> 42W8L0D
+  [35/36] bc_rockets_mewtwo shard@50 (50戦) -> 41W9L0D
+  [36/36] bc_rockets_mewtwo shard@150 (50戦) -> 42W8L0D
+
+  vs mega_lucario             勝率 44.50%  [37.8%, 51.4%]  (89W 111L 0D / 200)
+  vs ionos                    勝率 41.50%  [34.9%, 48.4%]  (83W 117L 0D / 200)
+  vs dragapult                勝率 48.00%  [41.2%, 54.9%]  (96W 104L 0D / 200)
+  vs mega_abomasnow           勝率 51.50%  [44.6%, 58.3%]  (103W 97L 0D / 200)
+  vs bc_archaludon            勝率 48.00%  [41.2%, 54.9%]  (96W 104L 0D / 200)
+  vs bc_dudunsparce           勝率 71.50%  [64.9%, 77.3%]  (143W 56L 1D / 200)
+  vs bc_marnies_grimmsnarl    勝率 80.00%  [73.9%, 85.0%]  (160W 40L 0D / 200)
+  vs bc_mega_kangaskhan       勝率 14.50%  [10.3%, 20.0%]  (29W 171L 0D / 200)
+  vs bc_rockets_mewtwo        勝率 85.00%  [79.4%, 89.3%]  (170W 30L 0D / 200)
+--------------------------------------------------------------------
+  総合勝率(全試合合算) : 53.83%  [51.52%, 56.13%]  (969/1800)
+  平均勝率(相手ごと平均): 53.83%
+  この規模での「2構成の差」の95%帯: ±3.26pt
+  所要 161.9秒 (11.1戦/秒)
+
+結果を保存: results/pathA_teacher_legacy9_1800.json

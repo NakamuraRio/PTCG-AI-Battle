@@ -1,0 +1,81 @@
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+[fidelity] ホールドアウト生成 300戦 -> data/expert_soft_v3/HydrapplePathA_holdout
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Archaludon/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/Dudunsparce/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MarniesGrimmsnarl/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/MegaKangaskhan/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/RocketsMewtwo/models/human_bc_v1.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+[soft-v3] teacher=decks/HydrapplePathA/rulebase opponents=9: mega_lucario,ionos,dragapult,mega_abomasnow,bc_archaludon,bc_dudunsparce,bc_marnies_grimmsnarl,bc_mega_kangaskhan,bc_rockets_mewtwo
+[soft-v3] games=100/300 samples=7142
+[soft-v3] games=200/300 samples=14274
+[soft-v3] shard data/expert_soft_v3/HydrapplePathA_holdout/shard_0000.pt samples=20053
+[soft-v3] games=300/300 samples=21158
+[soft-v3] shard data/expert_soft_v3/HydrapplePathA_holdout/shard_0001.pt samples=1105
+
+[offline] 教師分布 n=21158
+  全体
+    all                      n= 21158  equiv= 94.7%  strict= 91.6%  枚数=100.0%
+  候補数別
+    2-4                      n=  7526  equiv= 95.6%  strict= 89.7%  枚数=100.0%
+    5-9                      n=  7105  equiv= 92.0%  strict= 89.6%  枚数=100.0%
+    10+                      n=  4010  equiv= 94.3%  strict= 93.5%  枚数=100.0%
+    1                        n=  2517  equiv=100.0%  strict=100.0%  枚数=100.0%
+  ターン帯別
+    T9+                      n=  7988  equiv= 95.0%  strict= 91.5%  枚数=100.0%
+    T4-8                     n=  7935  equiv= 95.3%  strict= 92.1%  枚数=100.0%
+    T1-3                     n=  5235  equiv= 93.4%  strict= 91.0%  枚数= 99.9%
+  文脈別
+    NONE                     n= 12481  equiv= 97.3%  strict= 96.3%  枚数=100.0%
+    7                        n=  3369  equiv= 81.0%  strict= 74.6%  枚数=100.0%
+    22                       n=  2628  equiv=100.0%  strict= 88.4%  枚数=100.0%
+    21                       n=   552  equiv= 98.6%  strict= 98.4%  枚数=100.0%
+    4                        n=   517  equiv= 99.2%  strict= 99.2%  枚数=100.0%
+    3                        n=   457  equiv= 92.8%  strict= 92.8%  枚数=100.0%
+    1                        n=   300  equiv=100.0%  strict= 99.7%  枚数=100.0%
+    30                       n=   271  equiv=100.0%  strict=100.0%  枚数=100.0%
+    DISCARD                  n=   215  equiv= 55.3%  strict= 55.3%  枚数=100.0%
+    41                       n=   150  equiv=100.0%  strict=100.0%  枚数=100.0%
+    2                        n=   148  equiv= 98.0%  strict= 98.0%  枚数= 98.0%
+    38                       n=    64  equiv=100.0%  strict=100.0%  枚数=100.0%
+    34                       n=     6  equiv=100.0%  strict=100.0%  枚数=100.0%
+
+[fidelity] on-policy 90戦
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[fidelity] onpolicy 20/90 decisions=1418
+[fidelity] onpolicy 40/90 decisions=2856
+[fidelity] onpolicy 60/90 decisions=4333
+[fidelity] onpolicy 80/90 decisions=5761
+[fidelity] DAgger教師データ 6475件 -> data/expert_soft_v3/HydrapplePathA_dagger1/shard_0000.pt
+
+[onpolicy] 生徒分布 n=6475
+  全体
+    all                      n=  6475  equiv= 94.0%  strict= 90.2%  枚数=100.0%
+  候補数別
+    2-4                      n=  2223  equiv= 95.5%  strict= 88.6%  枚数=100.0%
+    5-9                      n=  2141  equiv= 91.0%  strict= 87.7%  枚数=100.0%
+    10+                      n=  1344  equiv= 92.8%  strict= 91.4%  枚数=100.0%
+    1                        n=   767  equiv=100.0%  strict=100.0%  枚数=100.0%
+  ターン帯別
+    T9+                      n=  2530  equiv= 94.0%  strict= 89.5%  枚数=100.0%
+    T4-8                     n=  2335  equiv= 93.9%  strict= 90.4%  枚数=100.0%
+    T1-3                     n=  1610  equiv= 94.1%  strict= 91.1%  枚数=100.0%
+  文脈別
+    NONE                     n=  3824  equiv= 95.7%  strict= 94.1%  枚数=100.0%
+    7                        n=  1041  equiv= 82.4%  strict= 74.9%  枚数=100.0%
+    22                       n=   814  equiv=100.0%  strict= 87.1%  枚数=100.0%
+    21                       n=   165  equiv= 96.4%  strict= 96.4%  枚数=100.0%
+    4                        n=   161  equiv= 98.8%  strict= 98.8%  枚数=100.0%
+    3                        n=   121  equiv= 97.5%  strict= 97.5%  枚数=100.0%
+    1                        n=    90  equiv=100.0%  strict=100.0%  枚数=100.0%
+    30                       n=    73  equiv=100.0%  strict=100.0%  枚数=100.0%
+    DISCARD                  n=    70  equiv= 55.7%  strict= 55.7%  枚数=100.0%
+    41                       n=    45  equiv=100.0%  strict=100.0%  枚数=100.0%
+    2                        n=    45  equiv=100.0%  strict=100.0%  枚数=100.0%
+    38                       n=    25  equiv=100.0%  strict=100.0%  枚数=100.0%
+    15                       n=     1  equiv=100.0%  strict=100.0%  枚数=100.0%
+
+[判定] equiv一致率 offline 94.7% / onpolicy 94.0% / 乖離 +0.7pt
+  乖離が大きいほど共変量シフト＝DAggerラウンドの追加が効く
+
+-> results/pathA_clone_fidelity.json

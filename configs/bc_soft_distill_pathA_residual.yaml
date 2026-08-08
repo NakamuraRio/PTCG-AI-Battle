@@ -1,0 +1,65 @@
+# 残差蒸留 — HydrapplePathA（ルールベースを重みへ写さず、差分だけ学習する）
+#
+# 通常の複製（configs/bc_soft_distill_pathA.yaml）は一致率94%が上限で、
+# 1試合あたり1.47回の「明確な誤り(2+IQR)」が残った。そこを詰める代わりに、
+# **一致を構造で保証する**方式に切り替えたのがこの設定。
+#
+#   logits       = alpha * normalize(teacher_score) + Δθ(board)
+#   count_logits = beta  * onehot(teacher_count)    + Δθ_count(board)
+#   Δ側の最終層はゼロ初期化 → 初期状態の出力は教師と厳密一致（tests/test_residual_distill.py）
+#
+# alpha = 1/teacher_temperature = 1/0.7 にすること。Δ=0 の時点で方策分布が
+# 教師soft目標と厳密一致し、蒸留損失が理論最小から始まる。
+#
+# teacher_dropout=0.5 は「教師入力を落とした枝」を半分作る。その枝が NN 単独経路
+# なので、教師同梱時は厳密一致・教師なしでも自立、を1本の学習で両立させる。
+# RLが教師スコアへ寄りかかって探索しなくなるのも同時に防ぐ。
+#
+# 学習データは通常複製と同一（data/expert_soft_v3/HydrapplePathA/）。
+seed: 42
+device: auto
+
+data:
+  expert_glob: "data/expert_soft_v3/HydrapplePathA/shard_*.pt"
+  games: 6000
+  epsilon: 0.05
+  history_events: 96
+  shard_size: 20000
+
+model:
+  hidden_dim: 256
+  card_emb_dim: 64
+  history_dim: 128
+  type_emb_dim: 16
+  n_heads: 4
+  n_entity_layers: 2
+  dropout: 0.1
+
+  residual_teacher: true
+  residual_alpha_init: 1.4285714285714286   # = 1 / 0.7（train.teacher_temperature と一致必須）
+  residual_count_init: 4.0
+  # **0 のままにすること**。dropoutは学習時のみ効くが、PPOはロールアウトを
+  # net.train() で回すため、非ゼロだとRL中に確率pで教師入力が消え、方策が
+  # 別物になる。単独経路を育てたい実験でだけ上げること（その場合、方策は
+  # 教師と厳密一致しなくなる＝この設定の目的を失う点に注意）。
+  teacher_dropout: 0.0
+
+train:
+  epochs: 20
+  batch_size: 512
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  val_split: 0.1
+
+  teacher_temperature: 0.7
+  teacher_clip: 10.0
+
+  soft_weight: 1.0
+  equiv_weight: 0.5
+  count_weight: 0.5
+  value_weight: 0.1
+
+output:
+  checkpoint: "decks/HydrapplePathA/models/bc_residual_pathA.pt"
+  tensorboard: "decks/HydrapplePathA/runs/bc_residual_pathA"

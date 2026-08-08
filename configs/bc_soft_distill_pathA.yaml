@@ -1,0 +1,50 @@
+# Soft Rule-Score Distillation BC v3 — HydrapplePathA (受領 v57 / Path A の複製)
+#
+# 教師: decks/HydrapplePathA/rulebase/rule_agent_hydrapple_patha.py
+#       （受領物を無改変＋計測口のみ追加。既定ablation = B,C,G,I,J,K,L,Q ON）
+# 目的: RL/LoRA を載せられるNNへルールベースの基礎を写す。まず忠実度が全て。
+# データ: 8並列×750戦を data/expert_soft_v3/_pathA_parts/w{k} で生成し
+#         data/expert_soft_v3/HydrapplePathA/ へ集約。
+#   python scripts/gen_soft_distill_data.py --deck HydrapplePathA \
+#       --rulebase-dir rulebase --games 750 --opponents @legacy9 \
+#       --pool configs/opponent_pool.yaml --overwrite
+#   相手分布は評価軸 @legacy9 と一致させてある（別軸で集めて別軸で測る不整合を避ける）。
+seed: 42
+device: auto
+
+data:
+  expert_glob: "data/expert_soft_v3/HydrapplePathA/shard_*.pt"
+  games: 6000
+  epsilon: 0.05          # 教師からのランダム逸脱＝軽量DAgger（共変量シフト対策）
+  history_events: 96
+  shard_size: 20000
+
+model:
+  # HydrappleV31複製(val_equiv 0.985)と同一。まず既知の再現力を確認してから容量をいじる。
+  hidden_dim: 256
+  card_emb_dim: 64
+  history_dim: 128       # 永続ログGRU。教師の pre_turn_log/use_support 相当を補う要
+  type_emb_dim: 16
+  n_heads: 4
+  n_entity_layers: 2
+  dropout: 0.1
+
+train:
+  epochs: 20
+  batch_size: 512
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  val_split: 0.1
+
+  teacher_temperature: 0.7
+  teacher_clip: 10.0
+
+  soft_weight: 1.0
+  equiv_weight: 0.5
+  count_weight: 0.5
+  value_weight: 0.1      # criticも同時に温める（PPO接続時にゼロから立てない）
+
+output:
+  checkpoint: "decks/HydrapplePathA/models/bc_soft_distill_pathA.pt"
+  tensorboard: "decks/HydrapplePathA/runs/bc_soft_distill_pathA"

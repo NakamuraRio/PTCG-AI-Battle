@@ -1,0 +1,52 @@
+# HydrappleV31 複製BC → LoRA-PPO
+#
+# 前提: decks/HydrappleV31/models/bc_soft_distill_v31.pt が
+#       忠実度ゲート（scripts/measure_clone_fidelity.py）を通っていること。
+#       複製が甘いままRLに入れると「何が壊れたか」が切り分け不能になる。
+seed: 42
+device: auto
+
+bc_checkpoint: "decks/HydrappleV31/models/bc_soft_distill_v31.pt"
+history_events: 96
+
+ppo:
+  total_steps: 2000000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  gamma: 0.997
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 3.0e-4             # LoRAは学習対象が1割なので全パラ学習より上げてよい
+  self_play_ratio: 0.4
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+  # --- LoRA ---------------------------------------------------------
+  # 盤面の「世界モデル」(entity_encoder / candidate_attention) は凍結し、
+  # 候補スコアリングと各ヘッドだけを低ランク差分で動かす。
+  # entity_encoder と candidate_attention を targets に入れてはいけない:
+  # PyTorchの高速経路が linear.weight を直接読むため、アダプタが黙って
+  # 無視される（src/ptcg_rl/soft_distill_v3/lora.py の注記参照）。
+  lora:
+    enabled: true
+    r: 8
+    alpha: 16
+    targets: [candidate_proj, state_fuse, score, count_head, value_head]
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# LoRAは表現力の制約であって分布の制約ではない。忘却抑止にはKLアンカーが必要。
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 500000
+
+output:
+  save_dir: "decks/HydrappleV31/models"
+  tensorboard: "decks/HydrappleV31/runs/soft_ppo_v31_lora"

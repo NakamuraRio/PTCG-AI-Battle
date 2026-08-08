@@ -1,0 +1,11 @@
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[soft-v3] teacher=decks/HydrapplePathA/rulebase opponents=9: mega_lucario,ionos,dragapult,mega_abomasnow,bc_archaludon,bc_dudunsparce,bc_marnies_grimmsnarl,bc_mega_kangaskhan,bc_rockets_mewtwo
+[soft-v3] games=100/750 samples=7026
+[soft-v3] games=200/750 samples=14027
+[soft-v3] games=300/750 samples=20737
+[soft-v3] games=400/750 samples=27852
+[soft-v3] games=500/750 samples=34752
+[soft-v3] games=600/750 samples=41830
+[soft-v3] games=700/750 samples=48978
+[soft-v3] shard data/expert_soft_v3/_pathA_parts/w4/shard_0000.pt samples=52482
+[soft-v3] 完了: 52482 samples -> data/expert_soft_v3/_pathA_parts/w4

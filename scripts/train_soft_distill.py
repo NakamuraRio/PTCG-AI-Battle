@@ -13,8 +13,9 @@ if str(_REPO / "src") not in sys.path:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    default_config = "configs/bc_soft_distill_v3.yaml"
     parser.add_argument("--deck", default="Alakazam")
-    parser.add_argument("--config", default="configs/bc_soft_distill_v3.yaml")
+    parser.add_argument("--config", default=default_config)
     parser.add_argument("--expert-glob", default=None)
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
@@ -37,11 +38,14 @@ def main() -> None:
     if args.batch_size is not None:
         train_values["batch_size"] = args.batch_size
 
+    # 既定config（Alakazam向け）を他デッキで使い回すと、パスがAlakazamのまま
+    # 混線する。そのときだけデッキ名から導出し、**デッキ専用configを渡した
+    # 場合はconfigの宣言を尊重する**（複製元ごとに出力先を分けたいため）。
+    generic_config = Path(args.config) == Path(default_config)
     pattern = args.expert_glob or data_cfg.get(
         "expert_glob", f"data/expert_soft_v3/{args.deck}/shard_*.pt"
     )
-    # Config内のデッキ名だけを安全に差し替える。
-    if args.expert_glob is None and args.deck != "Alakazam":
+    if args.expert_glob is None and generic_config and args.deck != "Alakazam":
         pattern = f"data/expert_soft_v3/{args.deck}/shard_*.pt"
     samples = load_samples(pattern)
     if not samples:
@@ -55,7 +59,7 @@ def main() -> None:
     tb_dir = output_cfg.get(
         "tensorboard", f"decks/{args.deck}/runs/bc_soft_distill_v3"
     )
-    if args.deck != "Alakazam":
+    if generic_config and args.deck != "Alakazam":
         out = args.out or f"decks/{args.deck}/models/bc_soft_distill_v3.pt"
         tb_dir = f"decks/{args.deck}/runs/bc_soft_distill_v3"
 

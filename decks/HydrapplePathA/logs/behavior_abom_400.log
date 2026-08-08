@@ -1,0 +1,104 @@
+[behav] arm=ckpt:decks/HydrapplePathA/models/bc_soft_distill_pathA.pt
+[behav] base=rb:HydrapplePathA/rulebase
+[behav] deck=HydrapplePathA 相手1体 × 400ペア = 400ペア(= 800試合)
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+旧スキーマ(soft_distill_v3)の重みを読み込みます: decks/HydrapplePathA/models/bc_soft_distill_pathA.pt（v3.1でサーチ候補の特徴が変わっています。自エージェントの重みは作り直すこと）
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+  [1/16] mega_abomasnow@150 完了 (累計25ペア)
+  [2/16] mega_abomasnow@75 完了 (累計50ペア)
+  [3/16] mega_abomasnow@275 完了 (累計75ペア)
+  [4/16] mega_abomasnow@250 完了 (累計100ペア)
+  [5/16] mega_abomasnow@0 完了 (累計125ペア)
+  [6/16] mega_abomasnow@125 完了 (累計150ペア)
+  [7/16] mega_abomasnow@225 完了 (累計175ペア)
+  [8/16] mega_abomasnow@300 完了 (累計200ペア)
+  [9/16] mega_abomasnow@50 完了 (累計225ペア)
+  [10/16] mega_abomasnow@100 完了 (累計250ペア)
+  [11/16] mega_abomasnow@200 完了 (累計275ペア)
+  [12/16] mega_abomasnow@175 完了 (累計300ペア)
+  [13/16] mega_abomasnow@25 完了 (累計325ペア)
+  [14/16] mega_abomasnow@375 完了 (累計350ペア)
+  [15/16] mega_abomasnow@325 完了 (累計375ペア)
+  [16/16] mega_abomasnow@350 完了 (累計400ペア)
+
+===== ペア 400 件（同一シード・同一相手・同一スロット） =====
+完全同一試合: 7 (1.8%)  ← 方策差が一切出なかったペア
+勝率: アーム 50.2% / 基底 51.2% → Δ-1.0%  (n01=53 n10=57 McNemar p=7.75e-01)
+
+指標                             アーム        基底       ペア差   95%CI
+----------------------------------------------------------------------------
+ターン数                          9.95      9.83    +0.117   [-0.147, +0.380]
+自サイド取得                        2.00      2.08    -0.075   [-0.250, +0.105]
+相手サイド取得                       2.96      2.82    +0.145   [-0.015, +0.310]
+サイドレース差(自-相手)                -0.96     -0.74    -0.220   [-0.490, +0.055]
+攻撃回数                          5.48      5.67    -0.190   [-0.425, +0.043]
+攻撃/自ターン                       0.58      0.60    -0.021*  [-0.040, -0.003]
+与ダメージ合計                    1412.47   1487.38   -74.900   [-176.452, +28.879]
+攻撃あたり与ダメ                    236.49    242.25    -5.761   [-18.321, +7.426]
+0ダメ攻撃率                        0.06      0.06    +0.000   [-0.010, +0.010]
+被ダメージ合計                    1756.80   1707.70   +49.100   [-32.626, +134.951]
+KO獲得                          3.82      3.81    +0.003   [-0.125, +0.130]
+被KO                           6.47      6.49    -0.015   [-0.228, +0.203]
+進化回数                          7.73      7.93    -0.203   [-0.525, +0.130]
+エネ貼り回数                       19.07     19.20    -0.120   [-0.773, +0.528]
+入れ替え回数                        1.03      1.08    -0.050   [-0.195, +0.102]
+カード使用枚数                      29.67     29.34    +0.333   [-0.585, +1.285]
+ドロー枚数                        39.07     39.59    -0.517   [-1.845, +0.788]
+行動が分岐した最初のターン                 2.12      2.12    +0.000   [+0.000, +0.000]
+
+===== カード使用回数/試合（差の大きい順 上位25） =====
+カード                            アーム      基底        差   95%CI
+--------------------------------------------------------------------------
+セレビィ                          1.00    0.64   +0.362*  [+0.265, +0.458]
+オーガポン みどりのめんex                4.18    3.88   +0.305*  [+0.138, +0.468]
+キチキギスex                       0.74    0.97   -0.235*  [-0.347, -0.125]
+活力の森                          1.66    1.79   -0.130*  [-0.253, -0.010]
+チコリータ                         1.63    1.50   +0.128*  [+0.055, +0.207]
+リーリエの決心                       3.21    3.09   +0.117   [-0.103, +0.335]
+ヒカリ                           1.75    1.85   -0.100   [-0.233, +0.030]
+ボスの指令                         0.69    0.78   -0.080   [-0.193, +0.033]
+カジッチュ                         2.71    2.78   -0.077   [-0.217, +0.060]
+ポケギア3.0                       0.32    0.26   +0.060   [-0.018, +0.138]
+スイレンのお世話                      0.39    0.35   +0.043   [-0.048, +0.138]
+むしとりセット                       4.66    4.70   -0.040   [-0.265, +0.203]
+アンフェアスタンプ                     0.67    0.70   -0.033   [-0.128, +0.065]
+ハイパーボール                       0.97    0.94   +0.025   [-0.070, +0.128]
+ジャッジマン                        0.83    0.85   -0.015   [-0.128, +0.098]
+ポケパッド                         2.23    2.24   -0.007   [-0.155, +0.145]
+ロケット団の監視塔                     0.64    0.63   +0.007   [-0.100, +0.113]
+夜のタンカ                         0.91    0.91   +0.003   [-0.110, +0.120]
+テラスタルオーブ                      0.47    0.47   +0.000   [-0.083, +0.080]
+
+===== 相手別 =====
+  mega_abomasnow           n=400   アーム 50.2% 基底 51.2% Δ -1.0% 同一試合 1.8%
+
+-> results/pathA_behavior_abom_400.json
