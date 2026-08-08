@@ -1,0 +1,76 @@
+/home/nakamura/PTCG-AI-Battle/scripts/validate_submission.py:283: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  tf.extractall(agent_dir)
+[1/6] 形式チェック: v4_pathA-residual-base.tar.gz 12.482 MiB
+      メンバ: agent_config.json, cg/__init__.py, cg/api.py, cg/cg.dll, cg/game.py, cg/libcg-arm64.so, cg/libcg.dylib, cg/libcg.so, cg/sim.py, cg/utils.py, deck.csv, main.py, models/soft_policy.pt, ptcg_rl/__init__.py, ptcg_rl/envs/__init__.py, ptcg_rl/envs/sdk_adapter.py, ptcg_rl/features.py, ptcg_rl/soft_distill_v3/__init__.py, ptcg_rl/soft_distill_v3/features.py, ptcg_rl/soft_distill_v3/model.py, teacher_rulebase.py
+[2/6] 展開: /tmp/kaggle_sim_agent_g82aiw6r/agent（deck.csv 60枚）
+[3/6] 単独実行チェック（同梱ファイルのみでミラー戦 ×3）
+      同梱cg = /tmp/kaggle_sim_agent_g82aiw6r/agent/cg/api.py
+      ミラー#1 result=0 決定109 消費1.961s
+      ミラー#2 result=0 決定150 消費0.994s
+      ミラー#3 result=1 決定109 消費0.67s
+      import 0.0s / 最大1手 1236.6 ms
+      リポジトリ外・別cwdから import 成功（0.10s）
+[4/6] ミラー戦 ×2（本番Validation Episodeと同型）
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO: Successfully loaded OpenSpiel environments: 31.
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_amazons
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_backgammon
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_python_ant_foraging
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_checkers
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_chess
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_clobber
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_coin_game
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_coin_game_arena
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_connect_four
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_dark_hex
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_dots_and_boxes
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_gin_rummy
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_go
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_goofspiel
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_havannah
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_hearts
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_hex
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_lines_of_action
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_mancala
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_matching_pennies_3p
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_negotiation
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_oshi_zumo
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_othello
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_repeated_game
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_tic_tac_toe
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_ultimate_tic_tac_toe
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_snake
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_y
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_universal_poker
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_repeated_poker
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO:    open_spiel_python_repeated_pokerkit
+[kaggle_environments.envs.open_spiel_env.open_spiel_env] INFO: OpenSpiel games skipped: 0.
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+[ablation] 新要素ON: B,C,G,I,J,K,L,Q
+      mirror           先手 reward=   1 決定  82 消費  0.97s 最大0.239s
+      mirror           後手 reward=  -1 決定  17 消費  0.09s 最大0.006s
+[5/6] 公式サンプル相手 ×4試合
+      mega_lucario     先手 reward=  -1 決定  53 消費  0.33s 最大0.008s
+      mega_lucario     後手 reward=   1 決定  83 消費  0.62s 最大0.010s
+      mega_lucario     先手 reward=   1 決定  70 消費  0.45s 最大0.008s
+      mega_lucario     後手 reward=  -1 決定  10 消費  0.05s 最大0.006s
+      ionos            先手 reward=   1 決定  26 消費  0.14s 最大0.006s
+      ionos            後手 reward=  -1 決定  71 消費  0.49s 最大0.009s
+      ionos            先手 reward=   1 決定  55 消費  0.32s 最大0.007s
+      ionos            後手 reward=   1 決定  81 消費  0.59s 最大0.010s
+      dragapult        先手 reward=   1 決定  73 消費  0.48s 最大0.009s
+      dragapult        後手 reward=   1 決定  68 消費  0.45s 最大0.009s
+      dragapult        先手 reward=  -1 決定  97 消費  0.66s 最大0.010s
+      dragapult        後手 reward=  -1 決定  50 消費  0.31s 最大0.008s
+      mega_abomasnow   先手 reward=  -1 決定  51 消費  0.32s 最大0.007s
+      mega_abomasnow   後手 reward=   1 決定  61 消費  0.40s 最大0.009s
+      mega_abomasnow   先手 reward=   1 決定  47 消費  0.26s 最大0.007s
+      mega_abomasnow   後手 reward=  -1 決定  88 消費  0.62s 最大0.009s
+[6/6] 集計
+      クラッシュ 0 / 不正手 0
+      最悪の1試合消費 0.97s（バンク600s → 余裕 618.6倍）
+      最悪の1手 238.9 ms
+      ピークRSS 824 MiB（本番8GB）
+      サンプル相手 9/16 勝
+      ※ローカルは本番(1.6 vCPU)より高速なため、消費時間は保守側に見積もること
+
+判定: PASS

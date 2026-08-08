@@ -15,7 +15,10 @@ git tag: `rl-start-pathA-v1`
 | `bc_residual_pathA.pt` | `e22f57cd…` | 残差蒸留の土台（方策=教師と厳密一致 / Critic=学習済み） |
 | `v3_pathA-residual-base.meta.json` | — | 提出パッケージの来歴 |
 
-提出パッケージ本体: `submissions/v2_kamitsuorochi_orig/v3_pathA-residual-base.tar.gz`
+提出パッケージ本体: `submissions/v2_kamitsuorochi_orig/v4_pathA-residual-base.tar.gz`
+
+> **v3 は提出禁止**（2026-08-09 本番で189決定すべてが縮退値になった）。
+> `BROKEN_v3/README.md` に事故内容。v4 は縮退の梯子を直したもので、重みは同一。
 sha256 `4ed877ca59a956abcbd629f16132e5c34e292cb645cc3ae6a6bb5b22dd342209` / 12.48 MiB
 （head_commit `e1e8adb` でビルド。validate PASS: 最悪の1手 249.6ms / RSS 824MiB）
 （tar.gz は .gitignore 対象なので、失った場合は下記コマンドで**同一内容を再生成**できる）
@@ -28,8 +31,11 @@ sha256 `4ed877ca59a956abcbd629f16132e5c34e292cb645cc3ae6a6bb5b22dd342209` / 12.4
 - Critic は複製NN `bc_soft_distill_pathA.pt` から移植済み（PPOをゼロから立てない）
 - 提出 validate **PASS**: クラッシュ0 / 不正手0 / 最悪の1試合 0.70s（バンク600sの857倍余裕）/
   最悪の1手 249.6ms / ピークRSS 824MiB（本番8GB）
-- パッケージ内でNN経路が**実際に走っている**ことを確認済み（168決定を素で処理し例外0件・
-  教師との差0件）。2026-08-08 の「NN未実行のまま提出」事故と同じ轍を踏んでいない
+- **本番と同じ条件**（別プロセス・リポジトリのソースを sys.path から排除・agent dir は append・
+  `exec(compile(...), {})`）で `scripts/verify_packaged_agent.py` を通している:
+  - 通常: 623決定・教師との不一致 **0件**・縮退 **0件**
+  - **torch故障注入**: 614決定・教師との不一致 **0件**（教師のみで完走）
+  ＝ torchが死んでもルールベースと1手も違わない
 
 ## 戻し方
 

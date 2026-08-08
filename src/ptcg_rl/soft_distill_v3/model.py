@@ -1,6 +1,7 @@
 """Candidate cross-attention + History GRU を持つ Soft Distillation v3 方策。"""
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -617,7 +618,14 @@ def load_checkpoint(
     path: str,
     device: str | torch.device = "cpu",
 ) -> tuple[SoftDistillV3, dict]:
-    payload = torch.load(path, map_location=device, weights_only=False)
+    # 提出環境の torch は当方と別バージョンでありうる。`weights_only` は
+    # torch<1.13 に存在せず TypeError になるので、素の呼び出しへ落とす。
+    # 2026-08-09: 本番で load_checkpoint が全決定で失敗し、エージェントが
+    # 安全ラッパの range(minCount) を返し続けた事故の再発防止。
+    try:
+        payload = torch.load(path, map_location=device, weights_only=False)
+    except TypeError:
+        payload = torch.load(path, map_location=device)
     schema = payload.get("schema")
     if schema not in COMPATIBLE_SCHEMAS:
         raise ValueError(
@@ -629,7 +637,12 @@ def load_checkpoint(
         # 相手プールのBC重みを読み直すためだけに許容する。**自エージェントの
         # 重みは必ず v3.1 で作り直すこと**（旧重みは見えなかった前提で学習済み）。
         _log_legacy_schema(path, schema)
-    net = SoftDistillV3(ModelConfig(**payload["model_config"])).to(device)
+    # 未知キーは落とす（新しい版で保存した重みを古い同梱コードで読む場合の保険）。
+    # 落としたことで挙動が変わりうるので、提出経路では main.py 側の
+    # 「教師と一致するか」の自己検査が最終的な安全弁になる。
+    known = {f.name for f in dataclasses.fields(ModelConfig)}
+    model_cfg = {k: v for k, v in dict(payload["model_config"]).items() if k in known}
+    net = SoftDistillV3(ModelConfig(**model_cfg)).to(device)
     net.load_state_dict(payload["model"])
     net.eval()
     return net, payload

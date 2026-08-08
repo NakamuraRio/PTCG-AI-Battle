@@ -258,28 +258,37 @@ def agent(obs_dict):
 RESIDUAL_MAIN_TEMPLATE = '''"""Kaggle提出用エージェント: 残差蒸留（ルールベース教師 + NN補正）。
 
 方策 = alpha * 正規化(教師スコア) + Δθ(盤面)。Δの最終層がゼロの土台重みなら
-**出力はルールベースと厳密に一致**する（同一シード900試合で1手も違わないことを
-ローカルで実証済み）。RL/LoRAで学習が進むほどΔが効いてくる。
+出力はルールベースと厳密に一致する。RL/LoRAで学習が進むほどΔが効く。
 
-同梱物:
-  teacher_rulebase.py … 教師ルールベース（計測口つき・受領物と決定ロジック同一）
-  models/soft_policy.pt … 残差NN
-  cg/ , deck.csv , ptcg_rl/ … エンジン・デッキ・推論最小パッケージ
+**縮退の設計（2026-08-09 の事故を受けて全面的に作り直した）**
 
-安全設計: NN経路で何が起きても**必ず教師の選択を返す**。土台の時点で両者は
-同一出力なので、フォールバックしても強さは1ptも落ちない（縮退先が教師そのもの）。
+  本番で load_checkpoint が全決定で失敗し、エージェントが安全ラッパの
+  list(range(minCount)) を189決定すべてで返していた（＝サーチで何も持ってこない・
+  手札の先頭から捨てる）。原因は「NNの読み込みを try の外に置いたため、torchが
+  死ぬと**torch非依存の教師まで道連れ**になった」こと。
+
+  そこで縮退の梯子を次の順に固定する。上から順に必ず試す。
+
+    1. NN + 教師（正常時）
+    2. **教師のみ**  ← torch/numpy/重みが何であれ、ここは必ず生き残る
+    3. 教師自身の安全ラッパ（最後の砦）
+
+  さらに identity_check が有効なとき、NNの出力が教師と一致しない決定では
+  **教師の出力を採用する**。Δ=0 の土台では両者は厳密に一致するはずなので、
+  不一致は異常の証拠でしかない。これにより本エージェントは
+  **どう壊れてもルールベース以下にはならない**。
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 
 def _find_agent_dir():
     """同梱物が実際に置かれているディレクトリを突き止める。
 
-    **本番は `exec(compile(raw, path, "exec"), {})` で読むため `__file__` が
-    未定義**になる（2026-08-08 の提出で実際に踏み、安全ラッパが握り潰したため
-    外からは「弱いエージェント」にしか見えなかった）。実在確認しながら候補を試す。
+    本番は exec(compile(raw, path, "exec"), {}) で読むため __file__ が未定義。
+    実在確認をしながら候補を順に試す。
     """
     marker = os.path.join("models", "soft_policy.pt")
     cands = []
@@ -303,15 +312,25 @@ os.environ.setdefault("PTCG_SDK_DIR", _AGENT_DIR)
 if _AGENT_DIR not in sys.path:
     sys.path.insert(0, _AGENT_DIR)
 
-import torch  # noqa: E402
-
-torch.set_num_threads(1)
-
 _MODEL_PATH = os.path.join(_AGENT_DIR, "models", "soft_policy.pt")
 _DECK_PATH = os.path.join(_AGENT_DIR, "deck.csv")
 _TEACHER_PATH = os.path.join(_AGENT_DIR, "teacher_rulebase.py")
-_policy = None
+_CONFIG_PATH = os.path.join(_AGENT_DIR, "agent_config.json")
+
+try:
+    with open(_CONFIG_PATH) as _f:
+        _CONFIG = json.load(_f)
+except Exception:      # noqa: BLE001
+    _CONFIG = {}
+# 土台(Δ=0)では True。RLで学習した重みを出すときだけ False にする。
+_IDENTITY_CHECK = bool(_CONFIG.get("identity_check", True))
+
 _teacher = None
+_policy = None
+_nn_dead = False        # 一度でも失敗したら二度と試さない（毎決定リトライは時間の浪費）
+STATS = {"decisions": 0, "nn": 0, "teacher": 0, "nn_load_fail": 0,
+         "nn_call_fail": 0, "identity_mismatch": 0, "teacher_fail": 0,
+         "load_error": ""}
 
 
 def _read_deck():
@@ -319,51 +338,93 @@ def _read_deck():
         return [int(x.strip()) for x in f if x.strip()][:60]
 
 
-def _load_teacher():
-    """教師ルールベースを読む。cwd依存があるので agent dir で読み込む。"""
-    import importlib.util
-    old = os.getcwd()
-    os.chdir(_AGENT_DIR)          # rule_agent は cwd の deck.csv も探す
-    try:
-        spec = importlib.util.spec_from_file_location(
-            "_ptcg_teacher_rulebase", _TEACHER_PATH)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-    finally:
-        os.chdir(old)
-    return mod
+def _get_teacher():
+    """教師ルールベース。torch非依存＝ここが最後まで生き残る層。"""
+    global _teacher
+    if _teacher is None:
+        import importlib.util
+        old = os.getcwd()
+        os.chdir(_AGENT_DIR)          # rule_agent は cwd の deck.csv も探す
+        try:
+            spec = importlib.util.spec_from_file_location(
+                "_ptcg_teacher_rulebase", _TEACHER_PATH)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        finally:
+            try:
+                os.chdir(old)
+            except OSError:
+                pass
+        _teacher = mod
+    return _teacher
 
 
-def _get():
-    global _policy, _teacher
+def _get_policy(teacher):
+    """NN。読めなければ**恒久的に**Noneを返す（教師のみで戦う）。"""
+    global _policy, _nn_dead
+    if _nn_dead:
+        return None
     if _policy is None:
-        from ptcg_rl.soft_distill_v3.model import (SoftDistillPolicy,
-                                                   load_checkpoint)
-        _teacher = _load_teacher()
-        net, _ = load_checkpoint(_MODEL_PATH, "cpu")
-        _policy = SoftDistillPolicy(net, device="cpu", history_events=96,
-                                    teacher=_teacher)
-    return _policy, _teacher
+        try:
+            import torch
+            torch.set_num_threads(1)
+            from ptcg_rl.soft_distill_v3.model import (SoftDistillPolicy,
+                                                       load_checkpoint)
+            net, _ = load_checkpoint(_MODEL_PATH, "cpu")
+            _policy = SoftDistillPolicy(net, device="cpu", history_events=96,
+                                        teacher=teacher)
+        except BaseException as e:      # noqa: BLE001  MemoryError等も拾う
+            _nn_dead = True
+            STATS["nn_load_fail"] += 1
+            STATS["load_error"] = "%s: %s" % (type(e).__name__, e)
+            return None
+    return _policy
 
 
 def agent(obs_dict):
     if obs_dict.get("select") is None:
         return _read_deck()
-    policy, teacher = _get()
-    try:
-        return policy(obs_dict)
-    except Exception:      # noqa: BLE001
-        # NN側が何であれ落ちたら教師の判断をそのまま返す。policy() は内部で
-        # 先に teacher.agent() を呼ぶので、その結果が残っていればそれを使う。
-        out = list(getattr(teacher, "last_option_output", []) or [])
-        if out:
+    STATS["decisions"] += 1
+    teacher = _get_teacher()          # ここが落ちたら本当に打つ手なし（外側ラッパへ）
+    policy = _get_policy(teacher)
+
+    if policy is not None:
+        # 教師の直近出力を消してから呼ぶ。policy は内部で必ず教師を先に呼ぶので、
+        # 例外時に「その決定の教師の答え」が残っているかを空判定で見分けられる。
+        teacher.last_option_output = []
+        try:
+            out = list(policy(obs_dict))
+            expert = list(teacher.last_option_output)
+            if _IDENTITY_CHECK and expert and sorted(out) != sorted(expert):
+                # Δ=0 の土台では起きない。起きたら異常なので教師を採る。
+                STATS["identity_mismatch"] += 1
+                STATS["teacher"] += 1
+                return expert
+            STATS["nn"] += 1
             return out
-        return teacher.agent(obs_dict)
+        except BaseException as e:     # noqa: BLE001
+            _mark_nn_dead("%s: %s" % (type(e).__name__, e))
+            expert = list(teacher.last_option_output)
+            if expert:                 # 教師は既に答えを出していた
+                STATS["teacher"] += 1
+                return expert
+
+    STATS["teacher"] += 1
+    return list(teacher.agent(obs_dict))
+
+
+def _mark_nn_dead(msg):
+    global _nn_dead
+    _nn_dead = True
+    STATS["nn_call_fail"] += 1
+    if not STATS["load_error"]:
+        STATS["load_error"] = msg
 '''
 
 
 def _stage_residual(work: Path, deck: str, model: Path | None,
-                    rulebase_dir: Path | None) -> dict:
+                    rulebase_dir: Path | None,
+                    identity_check: bool = True) -> dict:
     """残差蒸留（教師ルールベース同梱 + NN補正）を配置する。
 
     `--agent soft` との違いは教師ルールベースを同梱し、推論時に毎決定呼ぶこと。
@@ -386,6 +447,11 @@ def _stage_residual(work: Path, deck: str, model: Path | None,
     _copy(deck_csv, work / "deck.csv")
     _copy(model, work / "models" / "soft_policy.pt")
     _copy(rb_files[0], work / "teacher_rulebase.py")
+    # identity_check=True: NNの出力が教師と違う決定では教師を採る。Δ=0の土台では
+    # 両者は厳密一致するので、この検査は「壊れてもルールベース以下にならない」保証に
+    # なる。RLで学習した重み（Δ≠0）を出すときは --no-identity-check で切ること。
+    (work / "agent_config.json").write_text(json.dumps(
+        {"identity_check": identity_check}, ensure_ascii=False, indent=2))
 
     src = REPO / "src" / "ptcg_rl"
     for rel in ("__init__.py", "features.py",
@@ -398,6 +464,7 @@ def _stage_residual(work: Path, deck: str, model: Path | None,
         '"""提出用の最小パッケージ（学習用importは含めない）。"""\n')
 
     info = {"agent_kind": "residual_distill",
+            "identity_check": identity_check,
             "model": str(model.relative_to(REPO)),
             "model_sha256": _sha256(model)[:16],
             "teacher_rulebase": str(rb_files[0].relative_to(REPO)),
@@ -668,7 +735,8 @@ def build(deck: str, version: str, name: str, agent_kind: str,
           rulebase_dir: Path | None, model: Path | None,
           fmt: str, out_dir: Path, from_head: bool,
           allow_dirty: bool, cg_dir: Path | None = None,
-          safety_wrapper: bool = True) -> tuple[Path, dict]:
+          safety_wrapper: bool = True,
+          identity_check: bool = True) -> tuple[Path, dict]:
     tag = f"{version}_{name}"
     work = REPO / "submissions" / f"_build_{tag}"
     if work.exists():
@@ -683,7 +751,7 @@ def build(deck: str, version: str, name: str, agent_kind: str,
     elif agent_kind == "soft":
         meta = _stage_soft(work, deck, model)
     elif agent_kind == "residual":
-        meta = _stage_residual(work, deck, model, rulebase_dir)
+        meta = _stage_residual(work, deck, model, rulebase_dir, identity_check)
     else:
         meta = _stage_policy(work, deck, model)
 
@@ -769,6 +837,9 @@ def main() -> None:
                     help="例外時フォールバックのラッパを付けない（非推奨）")
     ap.add_argument("--cg-dir", default=None,
                     help=f"同梱する cg SDK ディレクトリ（既定 {DEFAULT_CG_DIR.relative_to(REPO)}）")
+    ap.add_argument("--no-identity-check", action="store_true",
+                    help="--agent residual 用。NN出力が教師と違っても採用する。"
+                         "RLで学習した重み（Δ≠0）を出すときだけ指定すること")
     ap.add_argument("--out-dir", default="submissions")
     args = ap.parse_args()
 
@@ -781,6 +852,7 @@ def main() -> None:
         from_head=args.from_head, allow_dirty=args.allow_dirty,
         cg_dir=Path(args.cg_dir).resolve() if args.cg_dir else None,
         safety_wrapper=not args.no_safety_wrapper,
+        identity_check=not args.no_identity_check,
     )
 
     meta_path = out_path.parent / f"{meta['tag']}.meta.json"
