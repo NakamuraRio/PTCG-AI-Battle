@@ -1,0 +1,123 @@
+{
+  "agent_kind": "residual_distill",
+  "identity_check": false,
+  "delta_is_zero": true,
+  "max_divergence": 0.9,
+  "model": "decks/HydrapplePathA/models/bc_residual_pathA.pt",
+  "model_sha256": "e22f57cd78af71e2",
+  "teacher_rulebase": "decks/HydrapplePathA/rulebase/rule_agent_hydrapple_patha.py",
+  "teacher_sha256": "b91cf6192c18ba11",
+  "model_schema": "soft_distill_v3_1",
+  "residual_teacher": true,
+  "teacher_dropout": 0.0,
+  "residual_alpha_init": 1.4285714285714286,
+  "cg_dir": "data/raw/kaggle_cg/cg",
+  "cg_files": [
+    "__init__.py",
+    "api.py",
+    "cg.dll",
+    "game.py",
+    "libcg-arm64.so",
+    "libcg.dylib",
+    "libcg.so",
+    "sim.py",
+    "utils.py"
+  ],
+  "cg_libcg_so_sha256": "feafd4046b2f688b",
+  "safety_wrapper": true,
+  "tag": "v5_pathA-residual-nn",
+  "deck": "HydrapplePathA",
+  "format": "targz",
+  "file": "submissions/v2_kamitsuorochi_orig/v5_pathA-residual-nn.tar.gz",
+  "size_bytes": 13088951,
+  "size_mib": 12.483,
+  "sha256": "2473092097b10a7a374b1502f9b934abdb558147d04b45b5a2652018aaaf2f51",
+  "head_commit": "9b7153d0d17f24a127fe19c0f6600968f99c3816",
+  "built_at_utc": "2026-08-08T15:44:25+00:00",
+  "members": [
+    {
+      "name": "agent_config.json",
+      "size": 107
+    },
+    {
+      "name": "cg/__init__.py",
+      "size": 0
+    },
+    {
+      "name": "cg/api.py",
+      "size": 26933
+    },
+    {
+      "name": "cg/cg.dll",
+      "size": 1525248
+    },
+    {
+      "name": "cg/game.py",
+      "size": 2225
+    },
+    {
+      "name": "cg/libcg-arm64.so",
+      "size": 1296488
+    },
+    {
+      "name": "cg/libcg.dylib",
+      "size": 1245544
+    },
+    {
+      "name": "cg/libcg.so",
+      "size": 1342400
+    },
+    {
+      "name": "cg/sim.py",
+      "size": 2273
+    },
+    {
+      "name": "cg/utils.py",
+      "size": 1970
+    },
+    {
+      "name": "deck.csv",
+      "size": 291
+    },
+    {
+      "name": "main.py",
+      "size": 11302
+    },
+    {
+      "name": "models/soft_policy.pt",
+      "size": 12038933
+    },
+    {
+      "name": "ptcg_rl/__init__.py",
+      "size": 100
+    },
+    {
+      "name": "ptcg_rl/envs/__init__.py",
+      "size": 79
+    },
+    {
+      "name": "ptcg_rl/envs/sdk_adapter.py",
+      "size": 4542
+    },
+    {
+      "name": "ptcg_rl/features.py",
+      "size": 12357
+    },
+    {
+      "name": "ptcg_rl/soft_distill_v3/__init__.py",
+      "size": 79
+    },
+    {
+      "name": "ptcg_rl/soft_distill_v3/features.py",
+      "size": 14321
+    },
+    {
+      "name": "ptcg_rl/soft_distill_v3/model.py",
+      "size": 31132
+    },
+    {
+      "name": "teacher_rulebase.py",
+      "size": 89303
+    }
+  ]
+}

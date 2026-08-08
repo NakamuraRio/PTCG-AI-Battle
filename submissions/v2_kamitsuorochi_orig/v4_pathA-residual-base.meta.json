@@ -29,11 +29,11 @@
   "deck": "HydrapplePathA",
   "format": "targz",
   "file": "submissions/v2_kamitsuorochi_orig/v4_pathA-residual-base.tar.gz",
-  "size_bytes": 13088497,
-  "size_mib": 12.482,
-  "sha256": "258777bc482bd4f41648b4f03b9c7e2dcd8e33db8bebc023a91525958d7d380b",
-  "head_commit": "ee752a5565343773d73822b9a91f7b2f5ece940a",
-  "built_at_utc": "2026-08-08T15:29:23+00:00",
+  "size_bytes": 13088963,
+  "size_mib": 12.483,
+  "sha256": "61ad8bd96ee10dd191746d4236dc7b903db57e8856f91093cdfc7c7eba88bef6",
+  "head_commit": "9b7153d0d17f24a127fe19c0f6600968f99c3816",
+  "built_at_utc": "2026-08-08T15:34:32+00:00",
   "members": [
     {
       "name": "agent_config.json",
@@ -81,7 +81,7 @@
     },
     {
       "name": "main.py",
-      "size": 9903
+      "size": 11302
     },
     {
       "name": "models/soft_policy.pt",

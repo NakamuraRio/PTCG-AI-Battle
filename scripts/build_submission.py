@@ -401,12 +401,16 @@ def agent(obs_dict):
     policy = _get_policy(teacher)
 
     if policy is not None:
-        # 教師の直近出力を消してから呼ぶ。policy は内部で必ず教師を先に呼ぶので、
-        # 例外時に「その決定の教師の答え」が残っているかを空判定で見分けられる。
-        teacher.last_option_output = []
+        # 教師の計測口を**番兵**で潰してから呼ぶ。policy は内部で必ず教師を先に
+        # 呼ぶので、例外時に3状態を区別できる:
+        #   None のまま   … 教師は呼ばれていない → これから呼ぶのが正しい（初回）
+        #   [] になった   … 教師は呼ばれたが内部で例外（教師自身の安全弁が発火済み）
+        #                   → **二度呼んではいけない**（pre_turn_log等の簿記が二重進行する）
+        #   中身がある    … 教師は正常に答えた → その答えを使う
+        teacher.last_option_output = None
         try:
             out = list(policy(obs_dict))
-            expert = list(teacher.last_option_output)
+            expert = list(teacher.last_option_output or [])
             differs = bool(expert) and sorted(out) != sorted(expert)
             if differs:
                 STATS["divergence"] += 1
@@ -428,13 +432,33 @@ def agent(obs_dict):
             return out
         except BaseException as e:     # noqa: BLE001
             _mark_nn_dead("%s: %s" % (type(e).__name__, e))
-            expert = list(teacher.last_option_output)
-            if expert:                 # 教師は既に答えを出していた
+            marker = getattr(teacher, "last_option_output", None)
+            if marker:                 # 教師は既に正常な答えを出していた
                 STATS["teacher"] += 1
-                return expert
+                return list(marker)
+            if marker is not None:     # 教師は呼ばれて失敗済み（[]）
+                # 再入すると簿記が二重に進むので、教師の安全弁だけを直接呼ぶ。
+                STATS["teacher_fail"] += 1
+                STATS["teacher"] += 1
+                return list(_teacher_safe_fallback(teacher, obs_dict))
+            # marker is None: 教師はまだ呼ばれていない → 通常どおり呼ぶ
 
     STATS["teacher"] += 1
     return list(teacher.agent(obs_dict))
+
+
+def _teacher_safe_fallback(teacher, obs_dict):
+    """教師が既に失敗している決定で、簿記を再入させずに合法手を得る。"""
+    fb = getattr(teacher, "_ptcg_fallback", None)
+    if callable(fb):
+        try:
+            return fb(obs_dict)
+        except BaseException:      # noqa: BLE001
+            pass
+    sel = obs_dict.get("select") or {}
+    n = len(sel.get("option", []))
+    lo, hi = int(sel.get("minCount", 1)), int(sel.get("maxCount", 1))
+    return list(range(min(max(lo, 0), hi, n))) if n > 0 else []
 
 
 def _mark_nn_dead(msg):

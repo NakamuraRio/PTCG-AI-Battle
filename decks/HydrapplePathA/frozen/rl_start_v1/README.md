@@ -15,7 +15,13 @@ git tag: `rl-start-pathA-v1`
 | `bc_residual_pathA.pt` | `e22f57cd…` | 残差蒸留の土台（方策=教師と厳密一致 / Critic=学習済み） |
 | `v4_pathA-residual-base.meta.json` | — | 提出パッケージの来歴（v3は事故のため隔離） |
 
-提出パッケージ本体: `submissions/v2_kamitsuorochi_orig/v4_pathA-residual-base.tar.gz`
+提出パッケージ本体: `submissions/v2_kamitsuorochi_orig/v5_pathA-residual-nn.tar.gz`
+（identity_check **OFF** ＝ NN自身の判断で戦う版。複製が本番で効いているかを
+実際に検証するため、教師で上書きする機構は入れていない。
+sha256 `2473092097b10a7a374b1502f9b934abdb558147d04b45b5a2652018aaaf2f51`。
+identity_check ON の保険版は `v4_pathA-residual-base.tar.gz`）
+
+旧記述:
 
 > **v3 は提出禁止**（2026-08-09 本番で189決定すべてが縮退値になった）。
 > `BROKEN_v3/README.md` に事故内容。v4 は縮退の梯子を直したもので、重みは同一。
