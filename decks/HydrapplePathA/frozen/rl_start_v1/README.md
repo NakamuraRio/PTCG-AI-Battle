@@ -16,7 +16,8 @@ git tag: `rl-start-pathA-v1`
 | `v3_pathA-residual-base.meta.json` | — | 提出パッケージの来歴 |
 
 提出パッケージ本体: `submissions/v2_kamitsuorochi_orig/v3_pathA-residual-base.tar.gz`
-sha256 `daddf1fe9a0299f1bc0a534b6ac58a5db78571cc1cce99bd9010d0af8a825545` / 12.48 MiB
+sha256 `4ed877ca59a956abcbd629f16132e5c34e292cb645cc3ae6a6bb5b22dd342209` / 12.48 MiB
+（head_commit `e1e8adb` でビルド。validate PASS: 最悪の1手 249.6ms / RSS 824MiB）
 （tar.gz は .gitignore 対象なので、失った場合は下記コマンドで**同一内容を再生成**できる）
 
 ## この開始点の性質（実測）
@@ -26,7 +27,7 @@ sha256 `daddf1fe9a0299f1bc0a534b6ac58a5db78571cc1cce99bd9010d0af8a825545` / 12.4
 - 教師の実力: @legacy9 1,800戦 **53.83%** [51.5, 56.1]
 - Critic は複製NN `bc_soft_distill_pathA.pt` から移植済み（PPOをゼロから立てない）
 - 提出 validate **PASS**: クラッシュ0 / 不正手0 / 最悪の1試合 0.70s（バンク600sの857倍余裕）/
-  最悪の1手 241.5ms / ピークRSS 827MiB（本番8GB）
+  最悪の1手 249.6ms / ピークRSS 824MiB（本番8GB）
 - パッケージ内でNN経路が**実際に走っている**ことを確認済み（168決定を素で処理し例外0件・
   教師との差0件）。2026-08-08 の「NN未実行のまま提出」事故と同じ轍を踏んでいない
 

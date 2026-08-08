@@ -26,11 +26,11 @@
   "deck": "HydrapplePathA",
   "format": "targz",
   "file": "submissions/v2_kamitsuorochi_orig/v3_pathA-residual-base.tar.gz",
-  "size_bytes": 13086397,
+  "size_bytes": 13086413,
   "size_mib": 12.48,
-  "sha256": "daddf1fe9a0299f1bc0a534b6ac58a5db78571cc1cce99bd9010d0af8a825545",
-  "head_commit": "c6e53ea8570071a7950574cb2b6aa8e530fd803b",
-  "built_at_utc": "2026-08-08T14:39:24+00:00",
+  "sha256": "4ed877ca59a956abcbd629f16132e5c34e292cb645cc3ae6a6bb5b22dd342209",
+  "head_commit": "e1e8adbfd0d1f52fb6e4b9dc5ceae9d0852748cf",
+  "built_at_utc": "2026-08-08T14:43:48+00:00",
   "members": [
     {
       "name": "cg/__init__.py",
