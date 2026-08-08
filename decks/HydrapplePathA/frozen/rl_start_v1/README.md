@@ -13,14 +13,14 @@ git tag: `rl-start-pathA-v1`
 | `rule_agent_hydrapple_patha.py` | `b91cf619…` | 教師ルールベース（受領 v57 + 計測口3箇所） |
 | `deck.csv` | `c7bed0d0…` | 60枚デッキ |
 | `bc_residual_pathA.pt` | `e22f57cd…` | 残差蒸留の土台（方策=教師と厳密一致 / Critic=学習済み） |
-| `v3_pathA-residual-base.meta.json` | — | 提出パッケージの来歴 |
+| `v4_pathA-residual-base.meta.json` | — | 提出パッケージの来歴（v3は事故のため隔離） |
 
 提出パッケージ本体: `submissions/v2_kamitsuorochi_orig/v4_pathA-residual-base.tar.gz`
 
 > **v3 は提出禁止**（2026-08-09 本番で189決定すべてが縮退値になった）。
 > `BROKEN_v3/README.md` に事故内容。v4 は縮退の梯子を直したもので、重みは同一。
-sha256 `4ed877ca59a956abcbd629f16132e5c34e292cb645cc3ae6a6bb5b22dd342209` / 12.48 MiB
-（head_commit `e1e8adb` でビルド。validate PASS: 最悪の1手 249.6ms / RSS 824MiB）
+sha256 `9a3efc46d0215a49fbbfacd31909e5ff351507a18430ad2b6f381f3421d19e73` / 12.482 MiB
+（head_commit `ad5c092` でビルド。validate PASS: 最悪の1手 238.9ms / RSS 824MiB）
 （tar.gz は .gitignore 対象なので、失った場合は下記コマンドで**同一内容を再生成**できる）
 
 ## この開始点の性質（実測）
@@ -75,9 +75,25 @@ PTCG_SDK_DIR=engine_seeded/sdk .venv/bin/python scripts/compare_behavior_paired.
 .venv/bin/python scripts/build_submission.py --deck HydrapplePathA --agent residual \
     --model decks/HydrapplePathA/models/bc_residual_pathA.pt \
     --rulebase-dir decks/HydrapplePathA/rulebase \
-    --version v3 --name pathA-residual-base \
+    --version v4 --name pathA-residual-base \
     --out-dir submissions/v2_kamitsuorochi_orig --from-head
 ```
+
+## 提出前に必ず通すゲート（2026-08-09 の事故以降の必須手順）
+
+```bash
+# 1) 本番と同じ import 条件で、同梱コードだけを走らせ教師と1手ずつ突き合わせる
+.venv/bin/python scripts/verify_packaged_agent.py \
+    --package submissions/v2_kamitsuorochi_orig/v4_pathA-residual-base.tar.gz \
+    --deck HydrapplePathA --rulebase-dir rulebase --opponents @legacy9 --games 9
+# 2) torch を殺しても教師の手を打てるか（縮退の梯子の検査）
+.venv/bin/python scripts/verify_packaged_agent.py ... --break-torch
+# 3) 時間・メモリ・不正手
+.venv/bin/python scripts/validate_submission.py --package ... --games 4
+```
+
+`validate_submission.py` 単独では**不十分**。venvのeditable .pthで
+`<repo>/src` が sys.path に居るため、同梱コードを実行せずにPASSしてしまう。
 
 ## RLを回すときの注意（この土台を壊さないため）
 

@@ -1,5 +1,6 @@
 {
   "agent_kind": "residual_distill",
+  "identity_check": true,
   "model": "decks/HydrapplePathA/models/bc_residual_pathA.pt",
   "model_sha256": "e22f57cd78af71e2",
   "teacher_rulebase": "decks/HydrapplePathA/rulebase/rule_agent_hydrapple_patha.py",
@@ -22,16 +23,20 @@
   ],
   "cg_libcg_so_sha256": "feafd4046b2f688b",
   "safety_wrapper": true,
-  "tag": "v3_pathA-residual-base",
+  "tag": "v4_pathA-residual-base",
   "deck": "HydrapplePathA",
   "format": "targz",
-  "file": "submissions/v2_kamitsuorochi_orig/v3_pathA-residual-base.tar.gz",
-  "size_bytes": 13086413,
-  "size_mib": 12.48,
-  "sha256": "4ed877ca59a956abcbd629f16132e5c34e292cb645cc3ae6a6bb5b22dd342209",
-  "head_commit": "e1e8adbfd0d1f52fb6e4b9dc5ceae9d0852748cf",
-  "built_at_utc": "2026-08-08T14:43:48+00:00",
+  "file": "submissions/v2_kamitsuorochi_orig/v4_pathA-residual-base.tar.gz",
+  "size_bytes": 13087867,
+  "size_mib": 12.482,
+  "sha256": "9a3efc46d0215a49fbbfacd31909e5ff351507a18430ad2b6f381f3421d19e73",
+  "head_commit": "ad5c092ed2f0749329c6982f2a19c92c824aa80f",
+  "built_at_utc": "2026-08-08T15:19:07+00:00",
   "members": [
+    {
+      "name": "agent_config.json",
+      "size": 28
+    },
     {
       "name": "cg/__init__.py",
       "size": 0
@@ -74,7 +79,7 @@
     },
     {
       "name": "main.py",
-      "size": 5579
+      "size": 8146
     },
     {
       "name": "models/soft_policy.pt",
@@ -106,7 +111,7 @@
     },
     {
       "name": "ptcg_rl/soft_distill_v3/model.py",
-      "size": 30217
+      "size": 31132
     },
     {
       "name": "teacher_rulebase.py",
