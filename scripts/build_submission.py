@@ -400,8 +400,8 @@ class _TeacherProxy:
         globals()["last_option_output"] = v
 
 
-def agent(obs_dict):
-    """NNを試し、少しでも怪しければ**上のルールベースの答え**を返す。"""
+def _nn_agent_body(obs_dict):
+    """NNを試し、少しでも怪しければ**上のルールベースの答え**を返す本体。"""
     try:
         if obs_dict.get("select") is None:
             return _ptcg_rule_agent(obs_dict)
@@ -444,6 +444,24 @@ def agent(obs_dict):
                   or list(globals().get("_last_rule_out") or []))
         _NN_STATS["rule"] += 1
         return expert if expert else _ptcg_rule_agent(obs_dict)
+
+
+def agent(obs_dict):
+    """**最外殻**。main.py の一番最後に定義すること。
+
+    本番は `[v for v in env.values() if callable(v)][-1]` を採用するので、
+    この後ろに関数やクラスを足してはいけない（実測: 後ろに本体関数を置いたら
+    validate_submission が「採用されるのは _nn_agent_body」と検出した）。
+
+    builderの安全ラッパは付けない設計なので、ここから例外を漏らしてはならない。
+    漏らすと本番でエージェントがError扱いになる。全体を BaseException で覆い、
+    最後は必ず上のルールベース（v2と同一コード・自前の安全弁つき）へ落とす
+    ＝ v2 の最悪ケースと同じ場所に着地する。
+    """
+    try:
+        return _nn_agent_body(obs_dict)
+    except BaseException:      # noqa: BLE001
+        return _ptcg_rule_agent(obs_dict)
 '''
 
 

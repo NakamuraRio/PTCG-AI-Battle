@@ -600,7 +600,8 @@ class PrivilegedCritic(nn.Module):
 
 # v3.1 でサーチ候補の特徴が変わったが、アーキ（state_dictの形）は同一。
 # 相手プールの既存BC重みを読み続けるために旧スキーマも受け入れる。
-COMPATIBLE_SCHEMAS = ("soft_distill_v3", "soft_distill_v3_1")
+COMPATIBLE_SCHEMAS = ("soft_distill_v3", "soft_distill_v3_1",
+                      "soft_distill_v3_2")
 _legacy_warned: set[str] = set()
 
 
@@ -612,6 +613,35 @@ def _log_legacy_schema(path: str, schema: str) -> None:
     logging.getLogger("soft_distill_v3").warning(
         "旧スキーマ(%s)の重みを読み込みます: %s（v3.1でサーチ候補の特徴が"
         "変わっています。自エージェントの重みは作り直すこと）", schema, path)
+
+
+
+def _pad_candidate_cont(state: dict, net: "SoftDistillV3") -> dict:
+    """候補特徴の次元が増えた版のモデルへ、旧チェックポイントを読み込めるようにする。
+
+    v3.2 で候補contへ重複3特徴を足したため `candidate_proj` の入力次元が増えた。
+    旧重みは該当列を持たないので**ゼロで埋める**。ゼロ列は新特徴の値に関わらず
+    寄与0なので、旧チェックポイントの出力は1ビットも変わらない
+    （相手プールのBC5体と残差土台をそのまま使い続けるためにこれが要る）。
+    """
+    key = None
+    for name, module in net.candidate_proj.named_modules():
+        if isinstance(module, nn.Linear):
+            key = f"candidate_proj.{name}.weight"
+            break
+    if key is None or key not in state:
+        return state
+    want = net.state_dict()[key]
+    have = state[key]
+    if have.shape == want.shape:
+        return state
+    if have.dim() != 2 or have.shape[0] != want.shape[0] or have.shape[1] > want.shape[1]:
+        return state          # 想定外の形はそのまま渡して load_state_dict に判定させる
+    padded = torch.zeros_like(want)
+    padded[:, : have.shape[1]] = have.to(want.dtype)
+    state = dict(state)
+    state[key] = padded
+    return state
 
 
 def load_checkpoint(
@@ -643,7 +673,8 @@ def load_checkpoint(
     known = {f.name for f in dataclasses.fields(ModelConfig)}
     model_cfg = {k: v for k, v in dict(payload["model_config"]).items() if k in known}
     net = SoftDistillV3(ModelConfig(**model_cfg)).to(device)
-    net.load_state_dict(payload["model"])
+    state = _pad_candidate_cont(payload["model"], net)
+    net.load_state_dict(state)
     net.eval()
     return net, payload
 

@@ -55,7 +55,8 @@ import json, os, sys, traceback
 
 AGENT_DIR = os.path.abspath(sys.argv[1])
 REPO = os.path.abspath(sys.argv[2])
-BREAK_TORCH = len(sys.argv) > 3 and sys.argv[3] == "break-torch"
+BREAK_TORCH = "break-torch" in sys.argv[3:]
+CHDIR_AGENT = "chdir-agent" in sys.argv[3:]
 
 if BREAK_TORCH:
     # フォールト注入: torch を import できなくする。本番で実際に起きた事象
@@ -85,6 +86,12 @@ def _is_repo_source(p):
 sys.path = [p for p in sys.path if p and not _is_repo_source(p)]
 # 2) 本番と同じく **append**（insert(0) ではない）。
 sys.path.append(AGENT_DIR)
+if CHDIR_AGENT:
+    # 本番の agent dir は実際に /kaggle_simulations/agent なので、ルールベースが
+    # ハードコードしている候補が当たって deck.csv が見つかる。こちらの一時展開先は
+    # そのパスではないため、cwd を合わせて同じ解決性を与える。
+    # **厳格ゲートでは使わない**（自己位置解決の弱さを隠してしまうため）。
+    os.chdir(AGENT_DIR)
 
 
 env = {}
@@ -126,12 +133,15 @@ for line in sys.stdin:
 class PackagedAgent:
     """別プロセスで動く同梱エージェントへのクライアント。"""
 
-    def __init__(self, agent_dir: Path, break_torch: bool = False) -> None:
+    def __init__(self, agent_dir: Path, break_torch: bool = False,
+                 chdir_agent: bool = False) -> None:
         child = agent_dir.parent / "_child_runner.py"     # パッケージ外に置く
         child.write_text(CHILD)
         argv = [sys.executable, "-u", str(child), str(agent_dir), str(_REPO)]
         if break_torch:
             argv.append("break-torch")
+        if chdir_agent:
+            argv.append("chdir-agent")
         self.proc = subprocess.Popen(
             argv,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,

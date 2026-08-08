@@ -17,7 +17,7 @@ from ..envs import sdk_adapter
 
 # v3.1: サーチ候補(area=1)を select["deck"] から解決するよう修正。旧データ/旧重みとは
 # 特徴量の意味が変わるため、混在事故を防ぐ目的でスキーマ名を変える。
-SCHEMA_VERSION = "soft_distill_v3_1"
+SCHEMA_VERSION = "soft_distill_v3_2"
 NUM_AREAS = 13                 # AreaType 0..12
 ENTITY_POS_DIM = NUM_AREAS + 1 # area one-hot + slot index
 NUM_ATTACK_IDS = 2048          # 現行SDK max=1556。未知値は末尾へclip。
@@ -27,11 +27,19 @@ NUM_LOG_TYPES = 32             # LogType 0..23 (+ padding)
 MAX_SELECT_COUNT = 60
 
 HISTORY_CONT_DIM = 8
+# 末尾3つ(v3.2で追加)は「同名カードが自分より前に何枚あるか」を候補へ直接渡す枠。
+# 候補どうしは互いを見られない設計（cross-attentionの相手は盤面エンティティであって
+# 他の候補ではない）ため、これが無いと**重複を数えること自体が原理的に不可能**だった。
+# 教師はサーチ採点ループで `hand_counts[card.id] += 1` を回し、同名の2枚目以降を
+# -100000(基本草は-200)する。その述語が
+#   (手札にある同名の枚数) + (自分より前にある同名候補の数) > 0
+# なので、この2成分とその論理和をそのまま特徴にする。
 CANDIDATE_CONT_DIM = (
     base.OPTION_CONT_DIM
     + 2 * base.ENTITY_CONT_DIM
     + 2 * NUM_AREAS
     + 7
+    + 3
 )
 
 _AREA_TO_ZONE = {
@@ -348,6 +356,7 @@ def encode_observation_v3(
                 min_count / 60.0,
                 max_count / 60.0,
             ]
+            + [0.0, 0.0, 0.0]      # v3.2: 重複3特徴。全候補を見終えてから後段で埋める
         )
 
         type_ids.append(typ)
@@ -364,6 +373,24 @@ def encode_observation_v3(
             context_card_id, effect_card_id, attack_id, opt,
             source_cont, target_cont, source_is_me, target_is_me,
         ))
+
+    # --- v3.2: 同名カードの重複特徴を後段で埋める -------------------------
+    # dup_before … 自分より前にある同じカードIDの候補数（教師の逐次カウンタと同義）
+    # hand_same  … その時点で手札にある同じカードIDの枚数
+    # already    … 上2つの合計が1以上か（教師の減点述語そのもの）
+    _hand_same_count: dict[int, int] = {}
+    for _c in (cur.get("players") or [{}, {}])[me].get("hand") or []:
+        _cid = int(_get(_c, "id", 0) or 0)
+        _hand_same_count[_cid] = _hand_same_count.get(_cid, 0) + 1
+    _seen_before: dict[int, int] = {}
+    for _i, _sid in enumerate(source_ids):
+        _dup = _seen_before.get(_sid, 0)
+        _hand = _hand_same_count.get(_sid, 0) if _sid else 0
+        candidate_cont[_i][-3] = min(_dup, 4) / 4.0
+        candidate_cont[_i][-2] = min(_hand, 4) / 4.0
+        candidate_cont[_i][-1] = 1.0 if (_dup + _hand) > 0 else 0.0
+        if _sid:
+            _seen_before[_sid] = _dup + 1
 
     group_table: dict[tuple, int] = {}
     equiv_ids: list[int] = []
