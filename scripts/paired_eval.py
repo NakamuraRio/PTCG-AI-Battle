@@ -116,6 +116,22 @@ def _make_arm(spec: str, deck: list[int]):
         finally:
             os.chdir(old)
         return mod.agent
+    if kind == "sd":
+        # soft_distill_v3 の重みを**教師入力なし**で動かす腕（NN単体の実力を測る）。
+        # 残差重み(residual_teacher=True)を教師なしで読むと、教師バイアスが消えて
+        # Δだけの方策になるため、複製NN(residual_teacher=False)専用と考えること。
+        sys.path.insert(0, str(_HERE / "src"))
+        from ptcg_rl.soft_distill_v3.model import (SoftDistillPolicy,
+                                                   load_checkpoint)
+        net, _ = load_checkpoint(ref, "cpu")
+        pol = SoftDistillPolicy(net, device="cpu", history_events=96)
+
+        def policy(obs_dict):
+            if obs_dict.get("select") is None:
+                return list(deck)
+            return pol(obs_dict)
+        policy.reset = pol.reset     # ハーネスが試合ごとに呼ぶ
+        return policy
     if kind == "pkg":
         # 提出物(tar.gz)の**同梱コードそのもの**を本番と同じ条件で動かす腕。
         # **プロセス内で使い回す**こと。_make_arm はシャードごとに呼ばれるため、
@@ -201,6 +217,11 @@ def run_shard(arms: list[tuple[str, str]], deck_csv: str, entries: list[dict],
         opp, seed, side = e["opponent"], int(e["seed"]), int(e["side"])
         for label, _spec in arms:
             my_policy = policies[label]
+            # 自腕も試合ごとに状態を落とす（NN腕は試合内履歴を持つ）。
+            # HistoryTracker はターン巻き戻りで自動リセットされるが、
+            # 依存すると腕の実装差で壊れるので明示的に呼ぶ。
+            if hasattr(my_policy, "reset"):
+                my_policy.reset()
             opp_deck, opp_policy = load_any_opponent(
                 opp, pool_path=str(_HERE / "configs/opponent_pool.yaml"))
             if hasattr(opp_policy, "reset"):
@@ -361,7 +382,7 @@ def pair_up(records: list[dict], la: str, lb: str) -> tuple[list[tuple[int, int]
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arm-a", help="nn:<pth> / rb:<dir> / pool:<name> / pkg:<tar.gz>")
+    ap.add_argument("--arm-a", help="nn:<pth> / rb:<dir> / pool:<name> / pkg:<tar.gz> / sd:<v3ckpt>")
     ap.add_argument("--arm-b", default=None)
     ap.add_argument("--label-a", default="A")
     ap.add_argument("--label-b", default="B")
