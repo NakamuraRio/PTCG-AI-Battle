@@ -273,10 +273,19 @@ RESIDUAL_MAIN_TEMPLATE = '''"""Kaggle提出用エージェント: 残差蒸留�
     2. **教師のみ**  ← torch/numpy/重みが何であれ、ここは必ず生き残る
     3. 教師自身の安全ラッパ（最後の砦）
 
-  さらに identity_check が有効なとき、NNの出力が教師と一致しない決定では
-  **教師の出力を採用する**。Δ=0 の土台では両者は厳密に一致するはずなので、
-  不一致は異常の証拠でしかない。これにより本エージェントは
-  **どう壊れてもルールベース以下にはならない**。
+  identity_check（agent_config.json）は**重みから自動で決まる**:
+
+    Δ=0（未学習の土台）  → ON : NN出力が教師と違えば教師を採る。
+                               両者は構造上つねに一致するはずなので、
+                               不一致＝異常。ルールベース以下には決してならない。
+    Δ≠0（学習済み）      → OFF: NNの判断をそのまま使う。**RLの成果はここで効く**。
+                               人間がフラグを切り忘れて学習成果を無言で捨てる、
+                               という事故が起きない設計にしてある。
+
+  学習済み(OFF)のときの安全網は identity ではなく**乖離率**で見る。
+  教師との不一致が max_divergence を超え続けたら（＝NNが教師を完全に無視した
+  別物になっている）恒久的に教師へ縮退する。健全な学習済みモデルの乖離は
+  ローカル実測で数割なので、既定0.9は正常な改善を一切妨げない。
 """
 from __future__ import annotations
 
@@ -322,15 +331,18 @@ try:
         _CONFIG = json.load(_f)
 except Exception:      # noqa: BLE001
     _CONFIG = {}
-# 土台(Δ=0)では True。RLで学習した重みを出すときだけ False にする。
+# 土台(Δ=0)では True、学習済み(Δ≠0)では False。ビルド時に重みから自動決定される。
 _IDENTITY_CHECK = bool(_CONFIG.get("identity_check", True))
+# 学習済みモデル用の安全網: 教師との乖離がこの率を超え続けたら教師へ恒久縮退。
+_MAX_DIV = float(_CONFIG.get("max_divergence", 0.9))
+_DIV_WARMUP = int(_CONFIG.get("divergence_warmup", 100))
 
 _teacher = None
 _policy = None
 _nn_dead = False        # 一度でも失敗したら二度と試さない（毎決定リトライは時間の浪費）
 STATS = {"decisions": 0, "nn": 0, "teacher": 0, "nn_load_fail": 0,
          "nn_call_fail": 0, "identity_mismatch": 0, "teacher_fail": 0,
-         "load_error": ""}
+         "divergence": 0, "divergence_trip": 0, "load_error": ""}
 
 
 def _read_deck():
@@ -395,11 +407,23 @@ def agent(obs_dict):
         try:
             out = list(policy(obs_dict))
             expert = list(teacher.last_option_output)
-            if _IDENTITY_CHECK and expert and sorted(out) != sorted(expert):
-                # Δ=0 の土台では起きない。起きたら異常なので教師を採る。
+            differs = bool(expert) and sorted(out) != sorted(expert)
+            if differs:
+                STATS["divergence"] += 1
+            if _IDENTITY_CHECK and differs:
+                # Δ=0 の土台では構造上起きない。起きたら異常なので教師を採る。
                 STATS["identity_mismatch"] += 1
                 STATS["teacher"] += 1
                 return expert
+            if (not _IDENTITY_CHECK and STATS["decisions"] >= _DIV_WARMUP
+                    and STATS["divergence"] > _MAX_DIV * STATS["decisions"]):
+                # 学習済みモデルが教師を完全に無視した別物になっている＝壊れた疑い。
+                # 正常な改善（乖離は数割）はここに掛からない。
+                STATS["divergence_trip"] += 1
+                _mark_nn_dead("divergence %.2f > %.2f" % (
+                    STATS["divergence"] / max(STATS["decisions"], 1), _MAX_DIV))
+                STATS["teacher"] += 1
+                return expert if expert else list(teacher.agent(obs_dict))
             STATS["nn"] += 1
             return out
         except BaseException as e:     # noqa: BLE001
@@ -422,9 +446,40 @@ def _mark_nn_dead(msg):
 '''
 
 
+
+def _residual_delta_is_zero(payload: dict) -> bool | None:
+    """残差Δ（score/count_head の最終層）が完全にゼロか判定する。
+
+    Δ=0 なら方策は教師と厳密一致する＝**まだ何も学習していない土台**。
+    Δ≠0 なら学習済みで、教師と違う手を打つのが正常。
+    identity_check（教師と違ったら教師を採る）はこの判定から**自動で**決める。
+    人間が `--no-identity-check` を思い出す設計にすると、忘れた瞬間に
+    学習成果が無言で全部捨てられる（2026-08-09 の事故と同じ種類の罠）。
+    """
+    sd = payload.get("model")
+    if not isinstance(sd, dict):
+        return None
+    zero = True
+    for head in ("score", "count_head"):
+        keys = sorted(
+            (k for k in sd
+             if k.startswith(head + ".") and k.endswith(".weight")
+             and hasattr(sd[k], "dim") and sd[k].dim() == 2),
+            key=lambda k: int(k.split(".")[1]))
+        if not keys:
+            return None
+        last_w = keys[-1]
+        last_b = last_w[:-len("weight")] + "bias"
+        zero = zero and bool((sd[last_w] == 0).all())
+        if last_b in sd:
+            zero = zero and bool((sd[last_b] == 0).all())
+    return zero
+
+
 def _stage_residual(work: Path, deck: str, model: Path | None,
                     rulebase_dir: Path | None,
-                    identity_check: bool = True) -> dict:
+                    identity_check: str = "auto",
+                    max_divergence: float = 0.9) -> dict:
     """残差蒸留（教師ルールベース同梱 + NN補正）を配置する。
 
     `--agent soft` との違いは教師ルールベースを同梱し、推論時に毎決定呼ぶこと。
@@ -447,11 +502,37 @@ def _stage_residual(work: Path, deck: str, model: Path | None,
     _copy(deck_csv, work / "deck.csv")
     _copy(model, work / "models" / "soft_policy.pt")
     _copy(rb_files[0], work / "teacher_rulebase.py")
-    # identity_check=True: NNの出力が教師と違う決定では教師を採る。Δ=0の土台では
-    # 両者は厳密一致するので、この検査は「壊れてもルールベース以下にならない」保証に
-    # なる。RLで学習した重み（Δ≠0）を出すときは --no-identity-check で切ること。
+    # identity_check は**重みから自動で決める**（下記 _residual_delta_is_zero）。
+    #   Δ=0（未学習の土台）  → ON : 教師と違ったら教師を採る＝異常検知として働く
+    #   Δ≠0（学習済み）      → OFF: NNの判断をそのまま使う＝学習成果を殺さない
+    # 明示指定（--identity-check on/off）があればそちらを優先する。
+    payload = None
+    try:
+        import torch as _torch
+        try:
+            payload = _torch.load(model, map_location="cpu", weights_only=False)
+        except TypeError:
+            payload = _torch.load(model, map_location="cpu")
+    except Exception:      # noqa: BLE001
+        payload = None
+    delta_zero = _residual_delta_is_zero(payload) if payload else None
+    if identity_check == "auto":
+        if delta_zero is None:
+            sys.exit("[ERROR] 重みからΔ=0かを判定できませんでした。"
+                     "--identity-check on/off を明示してください。")
+        resolved = bool(delta_zero)
+    else:
+        resolved = (identity_check == "on")
+    if resolved and delta_zero is False:
+        print("[WARN] Δ≠0（学習済み）なのに identity_check=on です。"
+              "NNが教師と違う手を打つたびに教師で上書きされ、学習成果は出ません。")
+    print(f"[residual] Δ=0(未学習の土台)={delta_zero} → identity_check={resolved}"
+          + ("（自動判定）" if identity_check == "auto" else "（明示指定）"))
     (work / "agent_config.json").write_text(json.dumps(
-        {"identity_check": identity_check}, ensure_ascii=False, indent=2))
+        {"identity_check": resolved,
+         "delta_is_zero": delta_zero,
+         "max_divergence": max_divergence,
+         "divergence_warmup": 100}, ensure_ascii=False, indent=2))
 
     src = REPO / "src" / "ptcg_rl"
     for rel in ("__init__.py", "features.py",
@@ -464,16 +545,16 @@ def _stage_residual(work: Path, deck: str, model: Path | None,
         '"""提出用の最小パッケージ（学習用importは含めない）。"""\n')
 
     info = {"agent_kind": "residual_distill",
-            "identity_check": identity_check,
+            "identity_check": resolved,
+            "delta_is_zero": delta_zero,
+            "max_divergence": max_divergence,
             "model": str(model.relative_to(REPO)),
             "model_sha256": _sha256(model)[:16],
             "teacher_rulebase": str(rb_files[0].relative_to(REPO)),
             "teacher_sha256": _sha256(rb_files[0])[:16]}
     try:
-        import torch as _torch
-        payload = _torch.load(model, map_location="cpu", weights_only=False)
-        cfg = payload.get("model_config") or {}
-        info["model_schema"] = payload.get("schema")
+        cfg = (payload or {}).get("model_config") or {}
+        info["model_schema"] = (payload or {}).get("schema")
         info["residual_teacher"] = bool(cfg.get("residual_teacher"))
         info["teacher_dropout"] = cfg.get("teacher_dropout")
         info["residual_alpha_init"] = cfg.get("residual_alpha_init")
@@ -528,7 +609,7 @@ def _stage_soft(work: Path, deck: str, model: Path | None) -> dict:
             "model": str(model.relative_to(REPO)),
             "model_sha256": _sha256(model)[:16]}
     if isinstance(payload, dict):
-        info["model_schema"] = payload.get("schema")
+        info["model_schema"] = (payload or {}).get("schema")
         info["model_epoch"] = payload.get("epoch")
         info["model_best_val"] = payload.get("best_val")
         info["lora_merged"] = "lora" in payload
@@ -736,7 +817,8 @@ def build(deck: str, version: str, name: str, agent_kind: str,
           fmt: str, out_dir: Path, from_head: bool,
           allow_dirty: bool, cg_dir: Path | None = None,
           safety_wrapper: bool = True,
-          identity_check: bool = True) -> tuple[Path, dict]:
+          identity_check: str = "auto",
+          max_divergence: float = 0.9) -> tuple[Path, dict]:
     tag = f"{version}_{name}"
     work = REPO / "submissions" / f"_build_{tag}"
     if work.exists():
@@ -751,7 +833,8 @@ def build(deck: str, version: str, name: str, agent_kind: str,
     elif agent_kind == "soft":
         meta = _stage_soft(work, deck, model)
     elif agent_kind == "residual":
-        meta = _stage_residual(work, deck, model, rulebase_dir, identity_check)
+        meta = _stage_residual(work, deck, model, rulebase_dir,
+                               identity_check, max_divergence)
     else:
         meta = _stage_policy(work, deck, model)
 
@@ -837,9 +920,17 @@ def main() -> None:
                     help="例外時フォールバックのラッパを付けない（非推奨）")
     ap.add_argument("--cg-dir", default=None,
                     help=f"同梱する cg SDK ディレクトリ（既定 {DEFAULT_CG_DIR.relative_to(REPO)}）")
-    ap.add_argument("--no-identity-check", action="store_true",
-                    help="--agent residual 用。NN出力が教師と違っても採用する。"
-                         "RLで学習した重み（Δ≠0）を出すときだけ指定すること")
+    ap.add_argument("--max-divergence", type=float, default=0.9,
+                    help="学習済み(Δ≠0)提出の粗い安全網。教師との乖離率がこれを"
+                         "超え続けたら教師へ恒久縮退する。**ローカルで実測した"
+                         "乖離率+0.2 程度**を入れること。既定0.9は『完全に別物に"
+                         "なった』しか捕まえない（ランダムなΔでも78%だった実測あり）")
+    ap.add_argument("--identity-check", choices=["auto", "on", "off"],
+                    default="auto",
+                    help="--agent residual 用。NN出力が教師と違うとき教師を採るか。"
+                         "既定 auto は**重みのΔがゼロか**で自動決定する"
+                         "（Δ=0の土台→on / 学習済み→off）。人間が切り忘れて"
+                         "学習成果を無言で捨てる事故を防ぐため auto を推奨")
     ap.add_argument("--out-dir", default="submissions")
     args = ap.parse_args()
 
@@ -852,7 +943,8 @@ def main() -> None:
         from_head=args.from_head, allow_dirty=args.allow_dirty,
         cg_dir=Path(args.cg_dir).resolve() if args.cg_dir else None,
         safety_wrapper=not args.no_safety_wrapper,
-        identity_check=not args.no_identity_check,
+        identity_check=args.identity_check,
+        max_divergence=args.max_divergence,
     )
 
     meta_path = out_path.parent / f"{meta['tag']}.meta.json"

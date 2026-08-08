@@ -1,6 +1,8 @@
 {
   "agent_kind": "residual_distill",
   "identity_check": true,
+  "delta_is_zero": true,
+  "max_divergence": 0.9,
   "model": "decks/HydrapplePathA/models/bc_residual_pathA.pt",
   "model_sha256": "e22f57cd78af71e2",
   "teacher_rulebase": "decks/HydrapplePathA/rulebase/rule_agent_hydrapple_patha.py",
@@ -27,15 +29,15 @@
   "deck": "HydrapplePathA",
   "format": "targz",
   "file": "submissions/v2_kamitsuorochi_orig/v4_pathA-residual-base.tar.gz",
-  "size_bytes": 13087867,
+  "size_bytes": 13088497,
   "size_mib": 12.482,
-  "sha256": "9a3efc46d0215a49fbbfacd31909e5ff351507a18430ad2b6f381f3421d19e73",
-  "head_commit": "ad5c092ed2f0749329c6982f2a19c92c824aa80f",
-  "built_at_utc": "2026-08-08T15:19:07+00:00",
+  "sha256": "258777bc482bd4f41648b4f03b9c7e2dcd8e33db8bebc023a91525958d7d380b",
+  "head_commit": "ee752a5565343773d73822b9a91f7b2f5ece940a",
+  "built_at_utc": "2026-08-08T15:29:23+00:00",
   "members": [
     {
       "name": "agent_config.json",
-      "size": 28
+      "size": 106
     },
     {
       "name": "cg/__init__.py",
@@ -79,7 +81,7 @@
     },
     {
       "name": "main.py",
-      "size": 8146
+      "size": 9903
     },
     {
       "name": "models/soft_policy.pt",

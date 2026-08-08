@@ -17,9 +17,16 @@
     - main.py を exec(compile(...), {}) で読む（__file__ 未定義も本番同様）
   という条件を作り、そこへ親プロセスから観測をJSONで送って行動を受け取る。
 
+照合相手は重みで決まる（--expect auto）:
+  Δ=0（未学習の土台）  … **教師**と1手ずつ突き合わせる。構造上つねに一致するはず
+  Δ≠0（学習済み）      … **同じ重みをローカルで動かした結果**と突き合わせる。
+                        学習済みモデルを教師と比べても当然ズレるので無意味。
+                        ここで見たいのは「梱包した結果が手元の結果と同じか」であり、
+                        それが同じなら本番でも手元と同じ強さが出る。
+
 判定（すべて満たせば PASS）:
-  - 教師（ルールベース）との**行動不一致 0 件**
-  - 同梱エージェントの自己申告 STATS で **フォールバック発火 0 件**
+  - 照合相手との**行動不一致 0 件**
+  - 同梱エージェントの自己申告 STATS で **縮退（教師フォールバック）0 件**
   - 例外・タイムアウト 0 件
 
 使い方:
@@ -166,6 +173,10 @@ def main() -> None:
     ap.add_argument("--opponents", default="@legacy9")
     ap.add_argument("--pool", default="configs/opponent_pool.yaml")
     ap.add_argument("--games", type=int, default=18)
+    ap.add_argument("--expect", choices=["auto", "teacher", "model"],
+                    default="auto",
+                    help="照合相手。auto は同梱 agent_config.json の delta_is_zero "
+                         "から決める（Δ=0→teacher / 学習済み→model）")
     ap.add_argument("--break-torch", action="store_true",
                     help="フォールト注入: torch を import 不能にして、それでも"
                          "教師の手を打てるか（縮退の梯子が効くか）を検査する")
@@ -185,7 +196,33 @@ def main() -> None:
     print(f"[verify] 展開: {agent_dir}")
     print(f"[verify] 子プロセスの sys.path から {_REPO} 由来を全排除して起動する")
 
+    # 照合相手の決定。学習済み重みを教師と比べるのは無意味なので自動で切り替える。
+    cfg_path = agent_dir / "agent_config.json"
+    delta_zero = None
+    if cfg_path.exists():
+        delta_zero = json.loads(cfg_path.read_text()).get("delta_is_zero")
+    expect = args.expect
+    if expect == "auto":
+        if delta_zero is None:
+            raise SystemExit("agent_config.json から判定できません。--expect を明示してください")
+        expect = "teacher" if delta_zero else "model"
+    print(f"[verify] Δ=0(未学習の土台)={delta_zero} → 照合相手 = "
+          f"{'教師ルールベース' if expect == 'teacher' else '同じ重みのローカル実行'}")
+
     deck, teacher = load_scored_rulebase(args.deck, "verify", args.rulebase_dir)
+    reference = None
+    if expect == "model":
+        # 同梱の重みを**リポジトリ側のコード**でローカル実行し、それを正解とする。
+        import torch  # noqa: F401
+        from ptcg_rl.soft_distill_v3.model import (SoftDistillPolicy,
+                                                   load_checkpoint)
+        _, ref_teacher = load_scored_rulebase(args.deck, "verify_ref",
+                                              args.rulebase_dir)
+        net, _ = load_checkpoint(str(agent_dir / "models" / "soft_policy.pt"), "cpu")
+        reference = SoftDistillPolicy(
+            net, device="cpu", history_events=96,
+            teacher=ref_teacher if getattr(net.config, "residual_teacher", False)
+            else None)
     names = _resolve_opponent_names(
         [x.strip() for x in args.opponents.split(",") if x.strip()], args.pool)
     table = {n: load_any_opponent(n, pool_path=args.pool) for n in names}
@@ -200,6 +237,8 @@ def main() -> None:
             if hasattr(opp, "reset"):
                 opp.reset()
             side = game_id % 2
+            if reference is not None:
+                reference.reset()
             g = PTCGGame(deck if side == 0 else opp_deck,
                          opp_deck if side == 0 else deck)
             obs = g.reset()
@@ -212,7 +251,10 @@ def main() -> None:
                     continue
                 if g.acting_player == side:
                     got = client.act(obs)          # 同梱エージェント（本番条件）
-                    want = list(teacher.agent(obs))  # 教師（あるべき手）
+                    if reference is not None:
+                        want = list(reference(obs))     # 同じ重みのローカル実行
+                    else:
+                        want = list(teacher.agent(obs))  # 教師（あるべき手）
                     n_dec += 1
                     if sorted(got) != sorted(want):
                         n_diff += 1
@@ -242,22 +284,28 @@ def main() -> None:
                 + int(stats.get("nn_call_fail", 0))
                 + int(stats.get("identity_mismatch", 0)))
     print(f"\n===== 判定 =====")
-    print(f"  決定 {n_dec} 件 / 教師との不一致 {n_diff} 件")
+    label = "教師" if expect == "teacher" else "ローカル実行"
+    print(f"  決定 {n_dec} 件 / {label}との不一致 {n_diff} 件")
     print(f"  NN経路で処理 {stats.get('nn', 0)} 件 / 縮退・不一致の合計 {fallback} 件")
     for d in diffs:
         print(f"    ★ game{d['game']} ctx={d['context']} n={d['n_options']} "
               f"min={d['min']} 同梱={d['packaged']} 教師={d['teacher']}")
     if args.break_torch:
-        # torch を殺した状態では NN経路0・教師経路で全決定、かつ教師と完全一致が合格。
-        ok = (n_diff == 0 and int(stats.get("nn", 0)) == 0
-              and int(stats.get("teacher", 0)) == n_dec)
-        print("  （フォールト注入モード: 教師のみで完走し一致0なら合格）")
+        # torch を殺した状態では NN経路0・教師経路で全決定。照合相手が教師のときのみ
+        # 一致0も要求する（学習済みモデルは教師と違って当然なので一致は問わない）。
+        ok = (int(stats.get("nn", 0)) == 0
+              and int(stats.get("teacher", 0)) == n_dec
+              and (n_diff == 0 or expect == "model"))
+        print("  （フォールト注入モード: 教師のみで完走できれば合格。"
+              "学習済み重みでは教師との一致は問わない）")
     else:
         ok = (n_diff == 0 and fallback == 0 and int(stats.get("nn", 0)) == n_dec)
     print(f"\n判定: {'PASS' if ok else 'FAIL'}")
     if args.out:
         Path(args.out).write_text(json.dumps(
-            {"package": args.package, "decisions": n_dec, "mismatch": n_diff,
+            {"package": args.package, "expect": expect,
+             "delta_is_zero": delta_zero,
+             "decisions": n_dec, "mismatch": n_diff,
              "stats": stats, "diffs": diffs, "pass": ok},
             ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"-> {args.out}")
