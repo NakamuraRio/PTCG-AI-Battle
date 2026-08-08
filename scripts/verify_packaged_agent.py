@@ -108,7 +108,7 @@ for line in sys.stdin:
         continue
     msg = json.loads(line)
     if msg.get("cmd") == "stats":
-        st = env.get("STATS", {})
+        st = env.get("_NN_STATS") or env.get("STATS") or {}
         sys.stdout.write(json.dumps({"stats": st}) + "\n")
         sys.stdout.flush()
         continue
@@ -280,9 +280,11 @@ def main() -> None:
     print("\n===== 同梱エージェントの自己申告 =====")
     for k, v in stats.items():
         print(f"  {k:<20} {v}")
-    fallback = (int(stats.get("teacher", 0)) + int(stats.get("nn_load_fail", 0))
-                + int(stats.get("nn_call_fail", 0))
-                + int(stats.get("identity_mismatch", 0)))
+    # キー名は版で違う（v5: teacher/nn_load_fail/nn_call_fail、v6: rule/load_fail/call_fail）
+    _rule = int(stats.get("teacher", stats.get("rule", 0)))
+    _lf = int(stats.get("nn_load_fail", stats.get("load_fail", 0)))
+    _cf = int(stats.get("nn_call_fail", stats.get("call_fail", 0)))
+    fallback = _rule + _lf + _cf + int(stats.get("identity_mismatch", 0))
     print(f"\n===== 判定 =====")
     label = "教師" if expect == "teacher" else "ローカル実行"
     print(f"  決定 {n_dec} 件 / {label}との不一致 {n_diff} 件")
@@ -294,7 +296,7 @@ def main() -> None:
         # torch を殺した状態では NN経路0・教師経路で全決定。照合相手が教師のときのみ
         # 一致0も要求する（学習済みモデルは教師と違って当然なので一致は問わない）。
         ok = (int(stats.get("nn", 0)) == 0
-              and int(stats.get("teacher", 0)) == n_dec
+              and _rule == n_dec
               and (n_diff == 0 or expect == "model"))
         print("  （フォールト注入モード: 教師のみで完走できれば合格。"
               "学習済み重みでは教師との一致は問わない）")

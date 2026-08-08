@@ -255,220 +255,196 @@ def agent(obs_dict):
 '''
 
 
-RESIDUAL_MAIN_TEMPLATE = '''"""Kaggle提出用エージェント: 残差蒸留（ルールベース教師 + NN補正）。
+RESIDUAL_PREAMBLE = '''# --- 同梱物の位置を先に確定させるプリアンブル（builderが付与） -------------
+# 本番は exec(compile(raw, path, "exec"), {}) で読むため `__file__` が未定義になる。
+# 直下のルールベースは deck.csv を「__file__の隣 → cwd → /kaggle_simulations/agent」
+# の順で探すので、__file__ が無く cwd も違う環境では最後の候補頼みになる。
+# ここで **deck.csv が実在するディレクトリを先に見つけて __file__ を定義**しておくと、
+# その不確実性が消える（見つからなければ何もしないので、従来と完全に同じ挙動）。
+import os as _pre_os
+import sys as _pre_sys
 
-方策 = alpha * 正規化(教師スコア) + Δθ(盤面)。Δの最終層がゼロの土台重みなら
-出力はルールベースと厳密に一致する。RL/LoRAで学習が進むほどΔが効く。
+if "__file__" not in globals():
+    for _pre_d in (["/kaggle_simulations/agent", _pre_os.getcwd()]
+                   + [p for p in _pre_sys.path if p]):
+        try:
+            if _pre_os.path.exists(_pre_os.path.join(_pre_d, "deck.csv")):
+                globals()["__file__"] = _pre_os.path.join(
+                    _pre_os.path.abspath(_pre_d), "main.py")
+                break
+        except OSError:
+            continue
 
-**縮退の設計（2026-08-09 の事故を受けて全面的に作り直した）**
+'''
 
-  本番で load_checkpoint が全決定で失敗し、エージェントが安全ラッパの
-  list(range(minCount)) を189決定すべてで返していた（＝サーチで何も持ってこない・
-  手札の先頭から捨てる）。原因は「NNの読み込みを try の外に置いたため、torchが
-  死ぬと**torch非依存の教師まで道連れ**になった」こと。
 
-  そこで縮退の梯子を次の順に固定する。上から順に必ず試す。
+RESIDUAL_NN_LAYER = '''
 
-    1. NN + 教師（正常時）
-    2. **教師のみ**  ← torch/numpy/重みが何であれ、ここは必ず生き残る
-    3. 教師自身の安全ラッパ（最後の砦）
+# ==========================================================================
+# 残差NN層（scripts/build_submission.py が **ルールベース本体の後ろ** へ連結）
+#
+# 設計の要点（2026-08-09 に2回失敗して確定した教訓）:
+#   v3/v5 は「新しい main.py が別ファイルのルールベースを importlib で読む」形だった。
+#   その読み込みが本番でだけ失敗し、**torch非依存の教師まで道連れ**になって
+#   全決定が安全ラッパの list(range(minCount)) に落ちた（v3=189/189, v5=772/772）。
+#   ローカルでは同条件で再現できず、原因を静的に特定できなかった。
+#
+#   そこで**推測をやめ、失敗クラスごと消す**。この main.py は
+#   レート733の実績がある v2 のルールベース本体を**そのまま冒頭に置いた**もので、
+#   NNはその後ろに乗るだけ。importlib も os.chdir も別ファイルも使わない
+#   ＝ v2 に無かった操作が1つも増えない。
+#   NN層が何をしようと、上の `agent`（＝v2と同一コード）は既に定義済みで動く。
+# ==========================================================================
+_ptcg_rule_agent = agent          # ← 直上のルールベース（安全ラッパ込み）
+del agent
 
-  identity_check（agent_config.json）は**重みから自動で決まる**:
+import os as _os
+import sys as _sys
 
-    Δ=0（未学習の土台）  → ON : NN出力が教師と違えば教師を採る。
-                               両者は構造上つねに一致するはずなので、
-                               不一致＝異常。ルールベース以下には決してならない。
-    Δ≠0（学習済み）      → OFF: NNの判断をそのまま使う。**RLの成果はここで効く**。
-                               人間がフラグを切り忘れて学習成果を無言で捨てる、
-                               という事故が起きない設計にしてある。
+_NN_STATS = {"decisions": 0, "nn": 0, "rule": 0, "load_fail": 0,
+             "call_fail": 0, "identity_mismatch": 0, "divergence": 0,
+             "error": ""}
+_nn_policy = None
+_nn_dead = False
+_last_rule_out = None       # プロキシ経由で得た直近のルールベースの答え
 
-  学習済み(OFF)のときの安全網は identity ではなく**乖離率**で見る。
-  教師との不一致が max_divergence を超え続けたら（＝NNが教師を完全に無視した
-  別物になっている）恒久的に教師へ縮退する。健全な学習済みモデルの乖離は
-  ローカル実測で数割なので、既定0.9は正常な改善を一切妨げない。
-"""
-from __future__ import annotations
 
-import json
-import os
-import sys
-
-def _find_agent_dir():
-    """同梱物が実際に置かれているディレクトリを突き止める。
-
-    本番は exec(compile(raw, path, "exec"), {}) で読むため __file__ が未定義。
-    実在確認をしながら候補を順に試す。
-    """
-    marker = os.path.join("models", "soft_policy.pt")
+def _nn_dir():
+    """同梱物の場所。models/soft_policy.pt の実在で確認する。"""
+    marker = _os.path.join("models", "soft_policy.pt")
     cands = []
     _f = globals().get("__file__")
     if _f:
-        cands.append(os.path.dirname(os.path.abspath(_f)))
+        cands.append(_os.path.dirname(_os.path.abspath(_f)))
     cands.append("/kaggle_simulations/agent")
-    cands.append(os.getcwd())
-    cands.extend(p for p in sys.path if p)
+    cands.append(_os.getcwd())
+    cands.extend(p for p in _sys.path if p)
     for d in cands:
         try:
-            if os.path.exists(os.path.join(d, marker)):
-                return os.path.abspath(d)
+            if _os.path.exists(_os.path.join(d, marker)):
+                return _os.path.abspath(d)
         except OSError:
             continue
-    return os.getcwd()
+    return None
 
 
-_AGENT_DIR = _find_agent_dir()
-os.environ.setdefault("PTCG_SDK_DIR", _AGENT_DIR)
-if _AGENT_DIR not in sys.path:
-    sys.path.insert(0, _AGENT_DIR)
-
-_MODEL_PATH = os.path.join(_AGENT_DIR, "models", "soft_policy.pt")
-_DECK_PATH = os.path.join(_AGENT_DIR, "deck.csv")
-_TEACHER_PATH = os.path.join(_AGENT_DIR, "teacher_rulebase.py")
-_CONFIG_PATH = os.path.join(_AGENT_DIR, "agent_config.json")
-
-try:
-    with open(_CONFIG_PATH) as _f:
-        _CONFIG = json.load(_f)
-except Exception:      # noqa: BLE001
-    _CONFIG = {}
-# 土台(Δ=0)では True、学習済み(Δ≠0)では False。ビルド時に重みから自動決定される。
-_IDENTITY_CHECK = bool(_CONFIG.get("identity_check", True))
-# 学習済みモデル用の安全網: 教師との乖離がこの率を超え続けたら教師へ恒久縮退。
-_MAX_DIV = float(_CONFIG.get("max_divergence", 0.9))
-_DIV_WARMUP = int(_CONFIG.get("divergence_warmup", 100))
-
-_teacher = None
-_policy = None
-_nn_dead = False        # 一度でも失敗したら二度と試さない（毎決定リトライは時間の浪費）
-STATS = {"decisions": 0, "nn": 0, "teacher": 0, "nn_load_fail": 0,
-         "nn_call_fail": 0, "identity_mismatch": 0, "teacher_fail": 0,
-         "divergence": 0, "divergence_trip": 0, "load_error": ""}
+def _nn_config(agent_dir):
+    try:
+        import json as _json
+        with open(_os.path.join(agent_dir, "agent_config.json")) as f:
+            return _json.load(f)
+    except Exception:      # noqa: BLE001
+        return {}
 
 
-def _read_deck():
-    with open(_DECK_PATH) as f:
-        return [int(x.strip()) for x in f if x.strip()][:60]
-
-
-def _get_teacher():
-    """教師ルールベース。torch非依存＝ここが最後まで生き残る層。"""
-    global _teacher
-    if _teacher is None:
-        import importlib.util
-        old = os.getcwd()
-        os.chdir(_AGENT_DIR)          # rule_agent は cwd の deck.csv も探す
-        try:
-            spec = importlib.util.spec_from_file_location(
-                "_ptcg_teacher_rulebase", _TEACHER_PATH)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-        finally:
-            try:
-                os.chdir(old)
-            except OSError:
-                pass
-        _teacher = mod
-    return _teacher
-
-
-def _get_policy(teacher):
-    """NN。読めなければ**恒久的に**Noneを返す（教師のみで戦う）。"""
-    global _policy, _nn_dead
+def _nn_get():
+    """NN方策。1度でも失敗したら以後は永久にNone（ルールベースで戦う）。"""
+    global _nn_policy, _nn_dead
     if _nn_dead:
         return None
-    if _policy is None:
+    if _nn_policy is None:
         try:
+            d = _nn_dir()
+            if d is None:
+                raise RuntimeError("agent dir not found")
+            if d not in _sys.path:
+                _sys.path.insert(0, d)
+            _os.environ.setdefault("PTCG_SDK_DIR", d)
             import torch
             torch.set_num_threads(1)
             from ptcg_rl.soft_distill_v3.model import (SoftDistillPolicy,
                                                        load_checkpoint)
-            net, _ = load_checkpoint(_MODEL_PATH, "cpu")
-            _policy = SoftDistillPolicy(net, device="cpu", history_events=96,
-                                        teacher=teacher)
-        except BaseException as e:      # noqa: BLE001  MemoryError等も拾う
+            net, _ = load_checkpoint(_os.path.join(d, "models", "soft_policy.pt"),
+                                     "cpu")
+            cfg = _nn_config(d)
+            globals()["_NN_IDENTITY_CHECK"] = bool(cfg.get("identity_check", True))
+            globals()["_NN_MAX_DIV"] = float(cfg.get("max_divergence", 0.9))
+            globals()["_NN_WARMUP"] = int(cfg.get("divergence_warmup", 100))
+            # 教師は**このモジュール自身**（別ファイルではない）。
+            # `_sys.modules[__name__]` は使えない: 本番は exec(compile(...), {}) で
+            # 読まれるため __name__ が "builtins" になり、まったく別のモジュールを
+            # 掴む（実測: AttributeError: module 'builtins' has no attribute 'agent'）。
+            # 常に自前プロキシで globals() を直接見る。
+            _nn_policy = SoftDistillPolicy(net, device="cpu", history_events=96,
+                                           teacher=_TeacherProxy())
+        except BaseException as e:      # noqa: BLE001
             _nn_dead = True
-            STATS["nn_load_fail"] += 1
-            STATS["load_error"] = "%s: %s" % (type(e).__name__, e)
+            _NN_STATS["load_fail"] += 1
+            _NN_STATS["error"] = "%s: %s" % (type(e).__name__, e)
             return None
-    return _policy
+    return _nn_policy
+
+
+class _TeacherProxy:
+    """このモジュール自身をSoftDistillPolicyへ教師として渡すための薄い窓。
+
+    agent は**安全ラッパ込みの方**を呼ぶ（素のinnerを呼ぶと例外がNN側へ伝播し、
+    こちらの後始末でもう一度ルールベースを呼ぶことになって内部簿記が二重に進む）。
+    """
+
+    def agent(self, obs_dict):
+        out = _ptcg_rule_agent(obs_dict)
+        globals()["_last_rule_out"] = list(out)
+        return out
+
+    @property
+    def last_option_scores(self):
+        return globals().get("last_option_scores", [])
+
+    @property
+    def last_option_output(self):
+        return globals().get("last_option_output", [])
+
+    @last_option_output.setter
+    def last_option_output(self, v):
+        globals()["last_option_output"] = v
 
 
 def agent(obs_dict):
-    if obs_dict.get("select") is None:
-        return _read_deck()
-    STATS["decisions"] += 1
-    teacher = _get_teacher()          # ここが落ちたら本当に打つ手なし（外側ラッパへ）
-    policy = _get_policy(teacher)
+    """NNを試し、少しでも怪しければ**上のルールベースの答え**を返す。"""
+    try:
+        if obs_dict.get("select") is None:
+            return _ptcg_rule_agent(obs_dict)
+    except Exception:      # noqa: BLE001
+        return _ptcg_rule_agent(obs_dict)
 
-    if policy is not None:
-        # 教師の計測口を**番兵**で潰してから呼ぶ。policy は内部で必ず教師を先に
-        # 呼ぶので、例外時に3状態を区別できる:
-        #   None のまま   … 教師は呼ばれていない → これから呼ぶのが正しい（初回）
-        #   [] になった   … 教師は呼ばれたが内部で例外（教師自身の安全弁が発火済み）
-        #                   → **二度呼んではいけない**（pre_turn_log等の簿記が二重進行する）
-        #   中身がある    … 教師は正常に答えた → その答えを使う
-        teacher.last_option_output = None
-        try:
-            out = list(policy(obs_dict))
-            expert = list(teacher.last_option_output or [])
-            differs = bool(expert) and sorted(out) != sorted(expert)
-            if differs:
-                STATS["divergence"] += 1
-            if _IDENTITY_CHECK and differs:
-                # Δ=0 の土台では構造上起きない。起きたら異常なので教師を採る。
-                STATS["identity_mismatch"] += 1
-                STATS["teacher"] += 1
-                return expert
-            if (not _IDENTITY_CHECK and STATS["decisions"] >= _DIV_WARMUP
-                    and STATS["divergence"] > _MAX_DIV * STATS["decisions"]):
-                # 学習済みモデルが教師を完全に無視した別物になっている＝壊れた疑い。
-                # 正常な改善（乖離は数割）はここに掛からない。
-                STATS["divergence_trip"] += 1
-                _mark_nn_dead("divergence %.2f > %.2f" % (
-                    STATS["divergence"] / max(STATS["decisions"], 1), _MAX_DIV))
-                STATS["teacher"] += 1
-                return expert if expert else list(teacher.agent(obs_dict))
-            STATS["nn"] += 1
-            return out
-        except BaseException as e:     # noqa: BLE001
-            _mark_nn_dead("%s: %s" % (type(e).__name__, e))
-            marker = getattr(teacher, "last_option_output", None)
-            if marker:                 # 教師は既に正常な答えを出していた
-                STATS["teacher"] += 1
-                return list(marker)
-            if marker is not None:     # 教師は呼ばれて失敗済み（[]）
-                # 再入すると簿記が二重に進むので、教師の安全弁だけを直接呼ぶ。
-                STATS["teacher_fail"] += 1
-                STATS["teacher"] += 1
-                return list(_teacher_safe_fallback(teacher, obs_dict))
-            # marker is None: 教師はまだ呼ばれていない → 通常どおり呼ぶ
+    _NN_STATS["decisions"] += 1
+    policy = _nn_get()
+    if policy is None:
+        _NN_STATS["rule"] += 1
+        return _ptcg_rule_agent(obs_dict)
 
-    STATS["teacher"] += 1
-    return list(teacher.agent(obs_dict))
-
-
-def _teacher_safe_fallback(teacher, obs_dict):
-    """教師が既に失敗している決定で、簿記を再入させずに合法手を得る。"""
-    fb = getattr(teacher, "_ptcg_fallback", None)
-    if callable(fb):
-        try:
-            return fb(obs_dict)
-        except BaseException:      # noqa: BLE001
-            pass
-    sel = obs_dict.get("select") or {}
-    n = len(sel.get("option", []))
-    lo, hi = int(sel.get("minCount", 1)), int(sel.get("maxCount", 1))
-    return list(range(min(max(lo, 0), hi, n))) if n > 0 else []
-
-
-def _mark_nn_dead(msg):
-    global _nn_dead
-    _nn_dead = True
-    STATS["nn_call_fail"] += 1
-    if not STATS["load_error"]:
-        STATS["load_error"] = msg
+    globals()["last_option_output"] = None
+    try:
+        out = list(policy(obs_dict))
+        expert = list(globals().get("last_option_output") or [])
+        differs = bool(expert) and sorted(out) != sorted(expert)
+        if differs:
+            _NN_STATS["divergence"] += 1
+        if globals().get("_NN_IDENTITY_CHECK", True) and differs:
+            _NN_STATS["identity_mismatch"] += 1
+            _NN_STATS["rule"] += 1
+            return expert
+        if (not globals().get("_NN_IDENTITY_CHECK", True)
+                and _NN_STATS["decisions"] >= globals().get("_NN_WARMUP", 100)
+                and _NN_STATS["divergence"]
+                > globals().get("_NN_MAX_DIV", 0.9) * _NN_STATS["decisions"]):
+            global _nn_dead
+            _nn_dead = True
+            _NN_STATS["rule"] += 1
+            return expert if expert else _ptcg_rule_agent(obs_dict)
+        _NN_STATS["nn"] += 1
+        return out
+    except BaseException as e:      # noqa: BLE001
+        globals()["_nn_dead"] = True
+        _NN_STATS["call_fail"] += 1
+        if not _NN_STATS["error"]:
+            _NN_STATS["error"] = "%s: %s" % (type(e).__name__, e)
+        expert = (list(globals().get("last_option_output") or [])
+                  or list(globals().get("_last_rule_out") or []))
+        _NN_STATS["rule"] += 1
+        return expert if expert else _ptcg_rule_agent(obs_dict)
 '''
-
 
 
 def _residual_delta_is_zero(payload: dict) -> bool | None:
@@ -522,10 +498,19 @@ def _stage_residual(work: Path, deck: str, model: Path | None,
     if missing:
         sys.exit("[ERROR] 見つかりません: " + ", ".join(str(p) for p in missing))
 
-    (work / "main.py").write_text(RESIDUAL_MAIN_TEMPLATE)
+    # **v2(レート733)のルールベース本体をそのまま冒頭に置き**、NN層を後ろへ連結する。
+    # 別ファイル化して importlib で読む形は本番で2回落ちた（v3/v5とも全決定が
+    # 安全ラッパの range(minCount)）。読み込み経路を増やさないのが唯一確実な対策。
+    rule_src = rb_files[0].read_text()
+    if "def agent(" not in rule_src:
+        sys.exit(f"[ERROR] {rb_files[0]} に agent() がありません")
+    if "_ptcg_inner_agent" not in rule_src:
+        sys.exit("[ERROR] 受領ルールベースに安全ラッパ(_ptcg_inner_agent)がありません。"
+                 "NN層は素のagentを直接呼ぶ前提なので、想定と違う実装です")
+    (work / "main.py").write_text(
+        RESIDUAL_PREAMBLE + rule_src + RESIDUAL_NN_LAYER)
     _copy(deck_csv, work / "deck.csv")
     _copy(model, work / "models" / "soft_policy.pt")
-    _copy(rb_files[0], work / "teacher_rulebase.py")
     # identity_check は**重みから自動で決める**（下記 _residual_delta_is_zero）。
     #   Δ=0（未学習の土台）  → ON : 教師と違ったら教師を採る＝異常検知として働く
     #   Δ≠0（学習済み）      → OFF: NNの判断をそのまま使う＝学習成果を殺さない
@@ -574,7 +559,7 @@ def _stage_residual(work: Path, deck: str, model: Path | None,
             "max_divergence": max_divergence,
             "model": str(model.relative_to(REPO)),
             "model_sha256": _sha256(model)[:16],
-            "teacher_rulebase": str(rb_files[0].relative_to(REPO)),
+            "teacher_inlined_from": str(rb_files[0].relative_to(REPO)),
             "teacher_sha256": _sha256(rb_files[0])[:16]}
     try:
         cfg = (payload or {}).get("model_config") or {}
