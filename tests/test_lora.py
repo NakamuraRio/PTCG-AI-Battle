@@ -23,7 +23,7 @@ def _sample(n_ent: int = 4, n_cand: int = 5, n_hist: int = 3) -> dict:
         "entity_card_ids": rng.integers(1, 100, n_ent),
         "entity_cont": rng.random((n_ent, V3.base.ENTITY_CONT_DIM)).astype("f4"),
         "entity_pos": rng.random((n_ent, V3.ENTITY_POS_DIM)).astype("f4"),
-        "global_feats": rng.random(V3.base.GLOBAL_DIM).astype("f4"),
+        "global_feats": rng.random(V3.GLOBAL_DIM_V3).astype("f4"),
         "history_type_ids": rng.integers(1, 5, n_hist),
         "history_player_ids": rng.integers(0, 3, n_hist),
         "history_card_ids": rng.integers(1, 100, n_hist),

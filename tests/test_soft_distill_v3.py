@@ -119,7 +119,8 @@ def test_soft_ppo_collect_ratio_zero_routes_all_to_opponent(monkeypatch):
 
     def fake_vs_opp(policy, deck):
         calls["opp"] += 1
-        return [], True, 10
+        # 4つ目はゲート/ペアbaselineの試合統計（ゲート無効なら発火0）
+        return [], True, 10, {"decisions": 0, "gate_decisions": 0}
 
     def fake_self():
         calls["self"] += 1
@@ -172,7 +173,7 @@ def _sample(seed: int, n_entities: int = 5, n_candidates: int = 4) -> dict:
         "entity_pos": rng.normal(
             size=(n_entities, V3.ENTITY_POS_DIM)
         ).astype(np.float32),
-        "global_feats": rng.normal(size=base.GLOBAL_DIM).astype(np.float32),
+        "global_feats": rng.normal(size=V3.GLOBAL_DIM_V3).astype(np.float32),
         "candidate_type_ids": rng.integers(
             0, 17, n_candidates, dtype=np.int64
         ),

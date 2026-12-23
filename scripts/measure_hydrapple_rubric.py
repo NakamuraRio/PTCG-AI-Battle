@@ -29,9 +29,9 @@ POOL_DEFAULT = ("mega_lucario", "ionos", "dragapult", "mega_abomasnow",
                 "bc_mega_kangaskhan", "bc_rockets_mewtwo")
 
 
-def load_rb(rb_dir: str):
+def load_rb(rb_dir: str, deck: str = "Hydrapple"):
     old = os.getcwd()
-    os.chdir(f"decks/Hydrapple/{rb_dir}")
+    os.chdir(f"decks/{deck}/{rb_dir}")
     import glob
     path = sorted(glob.glob("rule_agent_*.py"))[0]
     spec = importlib.util.spec_from_file_location("_rb_hyd_rubric", path)
@@ -46,8 +46,8 @@ def g_entries(p) -> int:
 
 
 def run(args):
-    mod = load_rb(args.rulebase_dir)
-    my_deck = [int(x) for x in open("decks/Hydrapple/deck.csv").read().split()]
+    mod = load_rb(args.rulebase_dir, args.deck)
+    my_deck = [int(x) for x in open(f"decks/{args.deck}/deck.csv").read().split()]
     opponents = args.opponents.split(",") if args.opponents else list(POOL_DEFAULT)
 
     M = defaultdict(int)      # 分子/分母カウンタ
@@ -252,5 +252,7 @@ if __name__ == "__main__":
     ap.add_argument("--games-per-opp", type=int, default=15)
     ap.add_argument("--opponents", default=None)
     ap.add_argument("--rulebase-dir", default="rulebase")
+    ap.add_argument("--deck", default="Hydrapple",
+                    help="decks/<deck>/ 配下の deck.csv と rulebase-dir を使う (V31移植版は HydrappleV31 --rulebase-dir rulebase_port)")
     ap.add_argument("--out", default=None)
     run(ap.parse_args())

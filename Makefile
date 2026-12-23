@@ -26,10 +26,10 @@ _MODEL_OPT = $(if $(MODEL),--model $(MODEL),) $(if $(HIDDEN),--hidden $(HIDDEN),
 .PHONY: setup test selfplay selfplay-bg selfplay-resume-bg attach \
         selfplay-pbrs selfplay-pbrs-bg selfplay-pbrs-resume-bg \
         tb tb-bg replay replay-all show train il gen-expert bc bc-dagger \
-        gen-soft-expert bc-soft bc-soft-bg eval-soft eval-hybrid eval-turn-search eval-turn-search-bg rollout-labels rollout-labels-bg rollout-labels-gate rudder-phase0 rudder-collect rudder-collect-bg rudder-validate rudder-phase2 rudder-phase2-bg rudder-phase3 rudder-phase3-bg soft-ppo soft-ppo-bg train-exploiter train-exploiter-bg train-nashpg train-nashpg-bg train-nashpg-oracle train-nashpg-oracle-bg bcrl-bg bcrl-resume-bg \
+        gen-soft-expert bc-soft bc-soft-bg eval-soft clone-fidelity eval-hybrid eval-turn-search eval-turn-search-bg rollout-labels rollout-labels-bg rollout-labels-gate rudder-phase0 rudder-collect rudder-collect-bg rudder-validate rudder-phase2 rudder-phase2-bg rudder-phase3 rudder-phase3-bg soft-ppo soft-ppo-bg train-exploiter train-exploiter-bg train-nashpg train-nashpg-bg train-nashpg-oracle train-nashpg-oracle-bg bcrl-bg bcrl-resume-bg \
         episodes-filter episodes-leaderboard episodes-download episodes-audit episodes-convert \
         human-bc human-bc-bg value-phi value-phi-bg eval-phi \
-        arena eval submit clean
+        arena eval eval-screen eval-full eval-compare eval-replay submit clean
 
 setup:                ## venv作成 + 依存導入 + editable install
 	# この環境の python3.13 は ensurepip 非搭載のため virtualenv を使う
@@ -128,26 +128,39 @@ bc-dagger:            ## DAgger+MARWILでBC温め（ロールイン再ラベル�
 	    $(if $(ITERS),--iters $(ITERS),) $(if $(GAMES),--games $(GAMES),) \
 	    $(if $(PTEACHER),--p-teacher $(PTEACHER),) $(if $(MARWIL),--marwil-beta $(MARWIL),)
 
-gen-soft-expert:      ## v3 Soft Rule-Score教師データ生成（旧教師データと分離）
+gen-soft-expert:      ## v3 Soft Rule-Score教師データ生成（旧教師データと分離）。RBDIR/OPPONENTS/POOL指定可
 	$(PY) scripts/gen_soft_distill_data.py --deck $(DECK) \
-	    $(if $(GAMES),--games $(GAMES),) $(if $(EPSILON),--epsilon $(EPSILON),)
+	    $(if $(GAMES),--games $(GAMES),) $(if $(EPSILON),--epsilon $(EPSILON),) \
+	    $(if $(RBDIR),--rulebase-dir $(RBDIR),) \
+	    $(if $(OPPONENTS),--opponents $(OPPONENTS),) $(if $(POOL),--pool $(POOL),)
 
-bc-soft:              ## v3 Soft Distillation BC（Candidate/同値Count/History GRU）
+bc-soft:              ## v3 Soft Distillation BC（Candidate/同値Count/History GRU）。CONFIG指定可
 	$(PY) scripts/train_soft_distill.py --deck $(DECK) \
+	    $(if $(CONFIG),--config $(CONFIG),) \
 	    $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),)
 
-bc-soft-bg:           ## v3 Soft Distillation BCをscreen背景実行
+bc-soft-bg:           ## v3 Soft Distillation BCをscreen背景実行。CONFIG指定可
 	screen -dmS ptcg-softbc-$(DECK)$(_RUN_SUFFIX) bash -c \
 	    "cd $(CURDIR) && mkdir -p decks/$(DECK)/logs && .venv/bin/python -u scripts/train_soft_distill.py --deck $(DECK) \
+	        $(if $(CONFIG),--config $(CONFIG),) \
 	        $(if $(EPOCHS),--epochs $(EPOCHS),) $(if $(BATCH),--batch-size $(BATCH),) \
 	        > decks/$(DECK)/logs/train_soft_v3.log 2>&1" \
 	&& echo "Soft Distillation v3開始: ptcg-softbc-$(DECK)$(_RUN_SUFFIX)" \
 	|| { echo "同名セッションが起動中です"; exit 1; }
 
-eval-soft:            ## v3 Soft Distillationモデルを4相手で評価
+eval-soft:            ## v3 Soft Distillationモデルを評価。OPPONENTS=@legacy9 等で軸指定可
 	$(PY) scripts/eval_soft_distill.py --deck $(DECK) \
 	    --checkpoint $(or $(CHECKPOINT),decks/$(DECK)/models/bc_soft_distill_v3.pt) \
-	    $(if $(GAMES),--games $(GAMES),) $(if $(OUT),--out $(OUT),)
+	    $(if $(GAMES),--games $(GAMES),) $(if $(OUT),--out $(OUT),) \
+	    $(if $(OPPONENTS),--opponents $(OPPONENTS),) $(if $(POOL),--pool $(POOL),)
+
+clone-fidelity:       ## ルールベース複製NNの忠実度ゲート（offline/on-policy一致率）
+	$(PY) scripts/measure_clone_fidelity.py --deck $(DECK) \
+	    --ckpt $(or $(CHECKPOINT),decks/$(DECK)/models/bc_soft_distill_v3.pt) \
+	    $(if $(RBDIR),--rulebase-dir $(RBDIR),) \
+	    $(if $(OPPONENTS),--opponents $(OPPONENTS),) $(if $(POOL),--pool $(POOL),) \
+	    $(if $(HOLDOUT),--holdout-games $(HOLDOUT),) \
+	    $(if $(ONPOLICY),--onpolicy-games $(ONPOLICY),) $(if $(OUT),--out $(OUT),)
 
 eval-hybrid:          ## Opening Rule + PPO + Critical/Endgame PIMC-MCTS評価
 	$(PY) scripts/eval_hybrid_mcts.py \
@@ -516,6 +529,35 @@ eval:                 ## エージェント評価（統一窓口）。AGENT=poli
 	      $(if $(GAMES),--games $(GAMES),) $(if $(OUT),--out $(OUT),) ;; \
 	  *) echo "AGENT は policy か rulebase を指定してください（指定値: $(AGENT)）"; exit 1 ;; \
 	esac
+
+# --- 公式評価プロトコル v1（docs/エージェント評価プロトコル.md）-----------------
+# 勝率は非劣性ガードであり主判定ではない。必ず S1→S2→S3→S4 の順に踏むこと。
+#   例) make eval-screen DECK=Hydrapple A=rb:decks/Hydrapple/rulebase B=nn:base.pth SLUG=boss_relax
+_EVAL_DECK_CSV = decks/$(DECK)/deck.csv
+_EVAL_ARMS = --arm-a $(A) --label-a new --arm-b $(B) --label-b base
+
+eval-screen:          ## S1 スクリーニング（相手プール×50ペア）。A/B/SLUG必須。DECK/POOL/PAIRS指定可
+	$(PY) scripts/paired_eval.py $(_EVAL_ARMS) --deck-csv $(_EVAL_DECK_CSV) \
+	    --opponents $(or $(POOL),@legacy9) --pairs $(or $(PAIRS),50) \
+	    --base-seed $(or $(BASE_SEED),20260809) --workers $(or $(WORKERS),12) \
+	    --tag $(SLUG)_screen --out results/eval/$(SLUG)_screen.json
+
+eval-full:            ## S2 本審査（正準バッテリー受験）。A/B/SLUG必須。BATTERY指定可
+	$(PY) scripts/paired_eval.py $(_EVAL_ARMS) --deck-csv $(_EVAL_DECK_CSV) \
+	    --battery $(or $(BATTERY),results/seed_battery_v1.json) \
+	    --workers $(or $(WORKERS),12) --tag $(SLUG) --out results/eval/$(SLUG).json
+
+eval-compare:         ## S3 多観点集計＋リプレイ指名。SLUG必須。PREREG指定推奨
+	$(PY) scripts/eval_compare.py \
+	    --a results/eval/$(SLUG).json --label-a new \
+	    --b results/eval/$(SLUG).json --label-b base \
+	    $(if $(PREREG),--prereg $(PREREG),) --out results/eval/$(SLUG)_cmp
+
+eval-replay:          ## S4 指名試合の分岐比較。SLUG/OPP/SEED/SIDE必須
+	$(PY) scripts/eval_replay.py \
+	    --result results/eval/$(SLUG).json --label new \
+	    --result-b results/eval/$(SLUG).json --label-b base \
+	    --opponent $(OPP) --seed $(SEED) --side $(SIDE) --diff
 
 submit:               ## 提出zip生成。DECK/VER/NAME/MODEL で指定 (例: make submit DECK=ver01 VER=v1 NAME=ppo-selfplay)
 	$(PY) scripts/build_submission.py \

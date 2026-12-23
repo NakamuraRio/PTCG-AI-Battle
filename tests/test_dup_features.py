@@ -68,7 +68,8 @@ def test_dup_before_counts_earlier_same_card():
     enc = V3.encode_observation_v3(_obs([], [96, 96, 96, 150]), None)
     cont = enc["candidate_cont"]
     assert cont.shape[1] == V3.CANDIDATE_CONT_DIM
-    dup = [round(float(x) * 4) for x in cont[:, -3]]
+    o = V3.CAND_ORACLE_DIM          # v3.3 で末尾に6列増えたぶんのオフセット
+    dup = [round(float(x) * 4) for x in cont[:, -3 - o]]
     assert dup == [0, 1, 2, 0], dup
 
 
@@ -77,8 +78,9 @@ def test_hand_same_reflects_hand_and_already_is_the_predicate():
     # 手札にオーガポン(96)が1枚。候補は 96, 150, 150。
     enc = V3.encode_observation_v3(_obs([96], [96, 150, 150]), None)
     cont = enc["candidate_cont"]
-    hand_same = [round(float(x) * 4) for x in cont[:, -2]]
-    already = [float(x) for x in cont[:, -1]]
+    o = V3.CAND_ORACLE_DIM
+    hand_same = [round(float(x) * 4) for x in cont[:, -2 - o]]
+    already = [float(x) for x in cont[:, -1 - o]]
     assert hand_same == [1, 0, 0], hand_same
     # 96: 手札に1枚あるので already=1 / 150の1枚目は0 / 2枚目は前に1枚あるので1
     assert already == [1.0, 0.0, 1.0], already
@@ -88,7 +90,8 @@ def test_features_are_zero_when_no_duplicates():
     """重複が無い局面では3特徴とも0（従来と同じ入力に見える）。"""
     enc = V3.encode_observation_v3(_obs([], [96, 150, 655]), None)
     cont = enc["candidate_cont"]
-    assert np.allclose(cont[:, -3:], 0.0)
+    o = V3.CAND_ORACLE_DIM
+    assert np.allclose(cont[:, -3 - o:cont.shape[1] - o], 0.0)
 
 
 def test_old_checkpoint_loads_and_output_is_unchanged(tmp_path):
@@ -104,23 +107,31 @@ def test_old_checkpoint_loads_and_output_is_unchanged(tmp_path):
     # 旧版相当: candidate_proj の入力を3列だけ削ったstate_dictを作る
     state = {k: v.clone() for k, v in net_new.state_dict().items()}
     key = "candidate_proj.0.weight"
-    state[key] = state[key][:, :-3].clone()
+    n_new = 3 + V3.CAND_ORACLE_DIM      # v3.2の重複3列 + v3.3のオラクル6列
+    state[key] = state[key][:, :-n_new].clone()
+    gkey = "global_proj.0.weight"
+    state[gkey] = state[gkey][:, :-V3.STATE_ORACLE_DIM].clone()
     torch.save({"schema": "soft_distill_v3_1", "model_config": cfg.__dict__,
                 "model": state}, tmp_path / "old.pt")
 
     net_old, _ = load_checkpoint(str(tmp_path / "old.pt"), "cpu")
     padded = net_old.state_dict()[key]
-    assert torch.allclose(padded[:, -3:], torch.zeros_like(padded[:, -3:]))
+    assert torch.allclose(padded[:, -n_new:], torch.zeros_like(padded[:, -n_new:]))
+    gp = net_old.state_dict()[gkey]
+    assert torch.allclose(gp[:, -V3.STATE_ORACLE_DIM:],
+                          torch.zeros_like(gp[:, -V3.STATE_ORACLE_DIM:]))
 
     # 新特徴に非ゼロを入れても、ゼロ列なので出力は変わらない
     samples = [_sample(i) for i in range(3)]
     for s in samples:
-        s["candidate_cont"][:, -3:] = 1.0      # 新特徴に非ゼロを入れる
+        s["candidate_cont"][:, -n_new:] = 1.0      # 新特徴に非ゼロを入れる
+        s["global_feats"][-V3.STATE_ORACLE_DIM:] = 1.0
     batch = collate_v3(samples)
     with torch.no_grad():
         logits_a, _, _ = net_old(batch)
     for s in samples:
-        s["candidate_cont"][:, -3:] = 0.0
+        s["candidate_cont"][:, -n_new:] = 0.0
+        s["global_feats"][-V3.STATE_ORACLE_DIM:] = 0.0
     with torch.no_grad():
         logits_b, _, _ = net_old(collate_v3(samples))
     assert torch.equal(logits_a, logits_b)

@@ -57,6 +57,34 @@ def make_rb_hydrapple():
     return _make("rb_hydrapple")
 
 
+def make_rb_hydrapple_v31():
+    """V31移植版rulebase_port（≈49.7%・Q採用済み）。opponent_pool.yamlを経由せず
+    直接ロードする（進行中の評価プール母集団を汚さないため・2026-08-05）。"""
+    if "rb_hydrapple_v31" not in _cache:
+        import glob
+        import importlib.util
+        rb = _OUR_ROOT + "/decks/HydrappleV31/rulebase_port"
+        old_cwd = os.getcwd()
+        try:
+            os.chdir(rb)
+            path = sorted(glob.glob("rule_agent_*.py"))[0]
+            spec = importlib.util.spec_from_file_location("_rb_hyd_v31_ext", path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            deck = [int(x) for x in open("deck.csv").read().split() if x.strip()][:60]
+        finally:
+            os.chdir(old_cwd)
+        _cache["rb_hydrapple_v31"] = (deck, mod.agent)
+    deck, policy = _cache["rb_hydrapple_v31"]
+
+    def agent(obs_dict):
+        if obs_dict.get("select") is None:
+            return list(deck)
+        return policy(obs_dict)
+
+    return agent
+
+
 def make_bc_marnies():
     return _make("bc_marnies_grimmsnarl")
 

@@ -30,10 +30,12 @@ from ..eval.rating import RatingTracker
 from ..eval.rule_based_opponents import load_all_opponents
 from ..utils.logging import TBLogger, get_logger
 from . import features as V3
+from .decision_gate import get_gate
 from .guarded_policy import (ALL_RULES, HARD_RULES, GuardConfig, GuardedPolicy,
                              hard_ban_indices)
 from .model import (BatchV3, ModelConfig, PrivilegedCritic, SoftDistillPolicy,
-                    SoftDistillV3, collate_v3, load_checkpoint, pool_opp_hand)
+                    SoftDistillV3, collate_v3, load_checkpoint, pool_opp_hand,
+                    topk_stable)
 
 log = get_logger("soft_ppo")
 _NEG = -1e9
@@ -141,6 +143,12 @@ class TransitionV3:
     # logp再計算でも同じマスクを適用し on-policy 整合を保つ。空= ガード非発火
     # またはガード無効（既定＝完全後方互換）。
     banned: tuple[int, ...] = ()
+    # 決定クラス・ゲートの内側か。ゲート無効時は全て True（＝従来どおり全決定が
+    # 方策勾配に寄与する）。False の決定は
+    #   - 収集時に**教師と厳密一致の決定的手**を打つ（サンプリングしない）
+    #   - 方策損失(pg/entropy/KL)から外す（Δの勾配が構造的にゼロなので無意味）
+    # 一方、**value/Critic には必ず入れる**（Criticは全状態を評価する必要がある）。
+    gated: bool = True
 
 
 def pbrs_shaped_rewards(
@@ -226,6 +234,50 @@ class SoftPPOTrainer:
                     "だとRL中に教師入力が確率的に消えます。0にしてください")
             log.info("残差蒸留: 教師=%s ・席ごとに独立インスタンス%d体", rel,
                      len(self._teachers))
+        # --- 決定クラス・ゲート（重みのmodel_config側に書いてある） -----------
+        # 学習・推論・評価プラグインが**同じ述語**を呼ぶことをここで保証する。
+        gate_name = str(getattr(self.net.config, "residual_gate", "") or "")
+        self._gate = get_gate(gate_name) if gate_name else None
+        self._gate_name = gate_name
+        if self._gate is not None:
+            log.info("決定クラス・ゲート有効: %s（ゲート外はΔ強制ゼロ＝教師と厳密一致・"
+                     "方策損失からも外す。Criticはゲートしない）", gate_name)
+        # --- ペアロールアウト baseline ----------------------------------------
+        # 同一シード・同一相手・同一先後で教師決定的プレイを並走させ、
+        # advantage の基準を R_learner − R_teacher にする（共通乱数で山札の分散を相殺）。
+        pair_cfg = dict(cfg.get("paired_baseline") or {})
+        self._pair_on = bool(pair_cfg.get("enabled", False))
+        self._pair_drop_zero_gate = bool(
+            pair_cfg.get("drop_zero_gate_episodes", True))
+        self._pair_teacher = None
+        if self._pair_on:
+            if not self._teachers:
+                raise ValueError(
+                    "paired_baseline は残差蒸留(教師同梱)の重みでのみ使えます")
+            if self._gate is None:
+                raise ValueError(
+                    "paired_baseline は決定クラス・ゲート前提の設計です"
+                    "（ゲート外が教師と一致しないと R_teacher が対照にならない）")
+            if float(cfg.get("self_play_ratio", 0.5)) > 0.0:
+                raise ValueError(
+                    "paired_baseline は自己対戦に対応していません"
+                    "（2席とも学習側だと『同一条件の教師プレイ』が一意に決まらない）。"
+                    "self_play_ratio: 0.0 にしてください")
+            from ..envs import sdk_adapter
+            _, game_mod = sdk_adapter.load_sdk()
+            if not hasattr(game_mod, "NEXT_SEED"):
+                raise RuntimeError(
+                    "ペアロールアウトには乱数種を指定できるエンジンが要ります。"
+                    "PTCG_SDK_DIR=engine_seeded/sdk で起動してください")
+            self._game_mod = game_mod
+            # 並走教師は学習側の教師インスタンスと**別の1体**にする
+            # （ルールベースはモジュール全域変数で試合状態を持つため）。
+            from .residual_teacher import load_teacher_instances
+            self._pair_teacher = load_teacher_instances(
+                cfg["residual_rulebase"], n=1)[0]
+            log.info("ペアロールアウトbaseline有効: 同一シードで教師決定的プレイを並走し"
+                     " R_learner-R_teacher を終端報酬にする（ゲート0決定の試合は%s）",
+                     "破棄" if self._pair_drop_zero_gate else "保持")
         # 非対称(特権情報)Critic: state + 相手手札プール → V。Actorとは別モジュール
         # にすることで既存チェックポイント互換を保つ。
         self.critic = PrivilegedCritic(
@@ -313,6 +365,36 @@ class SoftPPOTrainer:
         # TrueSkill μ（旧PPOと同じくローカルスキル推定, μ0=600）
         self._rating = RatingTracker()
 
+    # ---- ゲート外の決定: 推論(SoftDistillPolicy)と1ビットも違わない手を打つ ----
+    def _teacher_exact_action(
+        self,
+        sel: dict,
+        cand_logits: torch.Tensor,
+        count_logits: torch.Tensor,
+        banned: tuple[int, ...],
+    ) -> tuple[int, list[int]]:
+        """`SoftDistillPolicy.__call__` と**同一手順**で決定的に選ぶ。
+
+        ゲート外はΔ=0なので logits = alpha*正規化(教師スコア) となり、教師の順位が
+        そのまま残る。ただし順位が残っていても**並べ替えの規約が違えば別の手になる**
+        （同点は小さいindex優先。`topk_stable` の docstring 参照）。`sample_action`
+        の deterministic 経路は argmax の逐次適用でタイブレーク規約が保証されない
+        ため使わず、推論と同じ `topk_stable` を通す。
+        """
+        n = min(len(sel["option"]), int(cand_logits.shape[-1]))
+        lo = max(0, int(sel["minCount"]))
+        hi = min(int(sel["maxCount"]), n, V3.MAX_SELECT_COUNT)
+        count_mask = torch.zeros_like(count_logits, dtype=torch.bool)
+        count_mask[lo:hi + 1] = True
+        k = int(count_logits.masked_fill(~count_mask, _NEG).argmax().item())
+        if k <= 0:
+            return 0, []
+        scores = cand_logits[:n]
+        if banned:
+            scores = scores.clone()
+            scores[[i for i in banned if i < n]] = _NEG
+        return k, topk_stable(scores, k)
+
     # ---- 1決定の forward → サンプル ----
     def _act(self, obs: dict, tracker: V3.HistoryTracker,
              opp_hand_ids: list[int] | None = None, seat: int = 0):
@@ -320,6 +402,12 @@ class SoftPPOTrainer:
         sample = V3.encode_observation_v3(obs, tracker.observe(obs))
         # 特権情報: 相手の直近手番でキャッシュした手札IDを遷移へ焼き込む。
         sample["opp_hand_ids"] = np.asarray(opp_hand_ids or [], dtype=np.int64)
+        gated = True
+        if self._gate is not None:
+            # ゲート値は**遷移に焼き込む**。更新時の再forwardで収集時と同じ
+            # Δの入り方（＝同じlogits）を再現するため、ここを落とすと比率が壊れる。
+            gated = bool(self._gate(obs))
+            sample["residual_gate"] = 1.0 if gated else 0.0
         if self._teachers:
             # 残差蒸留: 教師スコアを毎決定つける。**遷移(sample)に焼き込む**ので、
             # 更新時の再forwardでも収集時と同じ logits が再現される（ここを
@@ -346,12 +434,20 @@ class SoftPPOTrainer:
                 valid = valid.clone()
                 valid[list(banned)] = False
                 hi = min(hi, int(valid.sum().item()))
-        k, chosen, logp = sample_action(
-            cand_logits[0], count_logits[0], valid, lo, hi
-        )
+        if gated:
+            k, chosen, logp = sample_action(
+                cand_logits[0], count_logits[0], valid, lo, hi
+            )
+            logp_f = float(logp)
+        else:
+            # ゲート外は探索しない。Δがゼロなので方策は教師そのものであり、
+            # ここでサンプリングすると「教師と厳密一致」が崩れてペアの対照が壊れる。
+            k, chosen = self._teacher_exact_action(
+                sel, cand_logits[0], count_logits[0], banned)
+            logp_f = 0.0     # 方策損失から外すので使わない
         tr = TransitionV3(
             sample=sample, chosen=chosen, k=k, lo=lo, hi=hi,
-            logp=float(logp), value=float(value[0]), banned=banned,
+            logp=logp_f, value=float(value[0]), banned=banned, gated=gated,
         )
         return tr, chosen
 
@@ -404,11 +500,57 @@ class SoftPPOTrainer:
                 bufs[p][-1].reward = r
         return bufs[0], bufs[1], winner, turns
 
+    def _seed_env(self, seed: int | None) -> None:
+        """次の battle_start をこのシードで決定論化し、エージェント側乱数も揃える。
+
+        ペアの2本（学習側と教師側）で**同じ乱数列**を使うことが分散低減の全て。
+        相手方策が内部乱数を持つ場合、ここを揃えないと共通乱数にならない。
+        """
+        if seed is None:
+            return
+        import random as _r
+
+        _r.seed(seed)
+        np.random.seed(seed % (2 ** 32))
+        torch.manual_seed(seed)
+        self._game_mod.NEXT_SEED = int(seed)
+
+    @torch.no_grad()
+    def _teacher_return(self, opp_policy: Policy, opp_deck: list[int],
+                        side: int, seed: int) -> float:
+        """同一 (相手, シード, 先後) で教師決定的プレイを走らせた終端報酬。
+
+        学習方策の行動に一切依存しないので、baseline として**不偏**。共通乱数で
+        引き運が相殺されるぶんだけ分散が落ちる。
+        """
+        opp_reset = getattr(opp_policy, "reset", None)
+        if callable(opp_reset):
+            opp_reset()
+        self._seed_env(seed)
+        g = PTCGGame(self.deck if side == 0 else opp_deck,
+                     opp_deck if side == 0 else self.deck)
+        obs = g.reset()
+        self._game_mod.NEXT_SEED = None
+        steps = 0
+        while not g.is_terminal() and steps < 20000:
+            if obs.get("select") is None:
+                obs = g.step([]); steps += 1; continue
+            act = (self._pair_teacher.agent(obs)
+                   if g.acting_player == side else opp_policy(obs))
+            obs = g.step(act)
+            steps += 1
+        winner = g.winner()
+        g.finish()
+        if winner not in (0, 1):
+            return 0.0
+        return 1.0 if winner == side else -1.0
+
     @torch.no_grad()
     def _play_vs_opp(
         self, opp_policy: Policy, opp_deck: list[int]
-    ) -> tuple[list[TransitionV3], bool, int]:
+    ) -> tuple[list[TransitionV3], bool, int, dict]:
         side = self._rng.randint(0, 1)
+        seed = self._rng.randrange(2 ** 31) if self._pair_on else None
         deck0 = self.deck if side == 0 else opp_deck
         deck1 = opp_deck if side == 0 else self.deck
         # 状態を持つ相手（ルールベースのモジュール変数・凍結方策の履歴Tracker）を
@@ -417,8 +559,11 @@ class SoftPPOTrainer:
         opp_reset = getattr(opp_policy, "reset", None)
         if callable(opp_reset):
             opp_reset()
+        self._seed_env(seed)
         g = PTCGGame(deck0, deck1)
         obs = g.reset()
+        if seed is not None:
+            self._game_mod.NEXT_SEED = None
         tracker = V3.HistoryTracker(self.history_events)
         buf: list[TransitionV3] = []
         opp_cached: list[int] = []  # 相手(ルールベース)の直近手番の手札ID
@@ -442,9 +587,21 @@ class SoftPPOTrainer:
         g.finish()
         won = (winner == side)
         r = 0.0 if winner < 0 else (1.0 if won else -1.0)
+        info: dict = {"gate_decisions": sum(1 for t in buf if t.gated),
+                      "decisions": len(buf)}
+        if self._pair_on:
+            r_teacher = self._teacher_return(opp_policy, opp_deck, side, seed)
+            info["r_learner"] = r
+            info["r_teacher"] = r_teacher
+            # ゲート決定が0＝学習側は全決定で教師と同じ手を打っている。共通乱数の
+            # 下では**必ず同じ試合**になるはずなので、ここで差が出たらゲートか
+            # 決定的経路の実装バグ（黙って混ぜず統計に出す）。
+            if info["gate_decisions"] == 0 and abs(r - r_teacher) > 1e-9:
+                info["pair_mismatch"] = 1
+            r = r - r_teacher
         if buf:
             buf[-1].reward = r
-        return buf, won, turns
+        return buf, won, turns, info
 
     # ---- 開始状態プール（HSD-RC Phase 1: restart分布への注入） ----
     def _ensure_start_pool(self) -> bool:
@@ -598,6 +755,9 @@ class SoftPPOTrainer:
         use_pool = pool_ratio > 0.0 and self._ensure_start_pool()
         pool_ctr = Counter()          # games/wins/adrena_games 全体
         pool_layer = Counter()        # (layer, "games"/"wins"/"adrena")
+        gate_ctr: Counter = Counter()   # ゲート発火・ペアbaselineの収集統計
+        pair_teacher_r: list[float] = []
+        pair_adv: list[float] = []
         for _ in range(n_games):
             if use_pool and self._rng.random() < pool_ratio:
                 entry = self._start_pool.sample(self._rng)
@@ -623,7 +783,25 @@ class SoftPPOTrainer:
             if names and self._rng.random() >= ratio:
                 name = self._rng.choice(names)
                 opp_deck, opp_policy = self._opponents[name]
-                buf, won, turns = self._play_vs_opp(opp_policy, opp_deck)
+                buf, won, turns, info = self._play_vs_opp(opp_policy, opp_deck)
+                gate_ctr["decisions"] += info["decisions"]
+                gate_ctr["gate_decisions"] += info["gate_decisions"]
+                gate_ctr["episodes"] += 1
+                if "r_teacher" in info:
+                    gate_ctr["pair_games"] += 1
+                    pair_teacher_r.append(info["r_teacher"])
+                    pair_adv.append(info["r_learner"] - info["r_teacher"])
+                    gate_ctr["pair_mismatch"] += info.get("pair_mismatch", 0)
+                if info["gate_decisions"] == 0:
+                    gate_ctr["zero_gate_episodes"] += 1
+                    if self._gate is not None and self._pair_drop_zero_gate:
+                        # ゲート決定0＝方策勾配を1つも生まないエピソード。
+                        # 破棄するが、**捨てた数は必ず出す**（想定21.9%。大きく
+                        # 外れたらゲート述語のバグ）。
+                        gate_ctr["dropped_episodes"] += 1
+                        opp_games += 1; opp_wins += int(won)
+                        turns_all.append(turns)
+                        continue
                 self._apply_pbrs(buf)
                 self._gae(buf)
                 data.extend(buf)
@@ -660,13 +838,37 @@ class SoftPPOTrainer:
             stats["guard_g1_fire_rate"] = gc["fired"] / max(gc["decisions"], 1)
             stats["guard_g1_banned_options"] = gc["banned_options"]
             stats["guard_safety_skips"] = gc["safety_skip"]
+        if self._gate is not None:
+            ep = max(gate_ctr["episodes"], 1)
+            stats["gate_decisions_per_game"] = gate_ctr["gate_decisions"] / ep
+            stats["gate_share"] = (
+                gate_ctr["gate_decisions"] / max(gate_ctr["decisions"], 1))
+            stats["gate_zero_episodes"] = gate_ctr["zero_gate_episodes"]
+            stats["gate_zero_rate"] = gate_ctr["zero_gate_episodes"] / ep
+            stats["gate_dropped_episodes"] = gate_ctr["dropped_episodes"]
+        if self._pair_on:
+            pg_ = max(gate_ctr["pair_games"], 1)
+            stats["pair_games"] = gate_ctr["pair_games"]
+            stats["pair_teacher_return"] = sum(pair_teacher_r) / pg_
+            stats["pair_advantage"] = sum(pair_adv) / pg_
+            # 不変条件: ゲート決定0の試合は教師と同じ試合になるはず。>0 は実装バグ。
+            stats["pair_mismatch"] = gate_ctr["pair_mismatch"]
+            if gate_ctr["pair_mismatch"]:
+                log.error("[ペア不整合] ゲート決定0の試合で R_learner≠R_teacher が"
+                          "%d件。ゲート述語かゲート外の決定的経路にバグがあります",
+                          gate_ctr["pair_mismatch"])
         return data, stats
 
     def update(self, data: list[TransitionV3]) -> dict:
         self.net.train()  # GRUのcudnn backwardに必須（evaluate後の復帰も兼ねる）
         dev = self.device
         adv = torch.tensor([t.adv for t in data], device=dev)
-        adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+        # 正規化はゲート内の分布で取る。ゲート外の advantage は方策損失に入らない
+        # のに平均/分散だけ動かしてしまい、実効的な学習率がゲート密度で変わる。
+        gated_all = torch.tensor([t.gated for t in data], device=dev,
+                                 dtype=torch.bool)
+        norm_src = adv[gated_all] if bool(gated_all.any()) else adv
+        adv = (adv - norm_src.mean()) / (norm_src.std() + 1e-8)
         ret = torch.tensor([t.ret for t in data], device=dev)
         old_lp = torch.tensor([t.logp for t in data], device=dev)
         idx = np.arange(len(data))
@@ -674,7 +876,8 @@ class SoftPPOTrainer:
         use_kl = self._bc_net is not None and self._kl_coef > 0
         # ウォームアップ中は特権Criticのみ学習し、方策(pg/ent/kl)は据え置く。
         warmup = self._warmup_left > 0
-        agg = {"pg": 0.0, "vf": 0.0, "ent": 0.0, "kl": 0.0, "kl_bc": 0.0}
+        agg = {"pg": 0.0, "vf": 0.0, "ent": 0.0, "kl": 0.0, "kl_bc": 0.0,
+               "gate_rows": 0.0}
         nb = 0
         for _ in range(int(self.cfg["epochs"])):
             np.random.shuffle(idx)
@@ -687,8 +890,14 @@ class SoftPPOTrainer:
                 # 逆伝播させない（推論時にActorが使えない情報で trunk を歪めない）。
                 opp_pool = pool_opp_hand(self.net.card_emb, batch).detach()
                 value = self.critic(state.detach(), opp_pool)
+                # 方策損失はゲート内の遷移だけで取る。ゲート外はΔがゼロ倍されて
+                # 勾配が構造的に流れないうえ、収集時に**決定的**な手を打っている
+                # ので on-policy でもない（比率の意味が無い）。Criticは下の vf で
+                # ミニバッチ全行を使う＝ゲートしない。
+                pol_rows = [r for r, i in enumerate(sl) if data[i].gated]
                 lps, ents = [], []
-                for r, i in enumerate(sl):
+                for r in pol_rows:
+                    i = sl[r]
                     # 収集時にG1でマスクした遷移は、更新時のlogp/エントロピーも
                     # 同じマスク後分布で計算する（on-policy整合。banned空=従来通り）。
                     valid_r = batch.candidate_mask[r]
@@ -700,16 +909,21 @@ class SoftPPOTrainer:
                         data[i].lo, data[i].hi, data[i].k, data[i].chosen,
                     )
                     lps.append(lp); ents.append(ent)
-                new_lp = torch.stack(lps)
-                entropy = torch.stack(ents).mean()
-                r_t = torch.exp(new_lp - old_lp[sl])
-                a = adv[sl]
-                pg = -torch.min(
-                    r_t * a, torch.clamp(r_t, 1 - clip, 1 + clip) * a
-                ).mean()
+                zero = cand_logits.new_zeros(())
+                if pol_rows:
+                    rows = torch.as_tensor(pol_rows, device=dev)
+                    new_lp = torch.stack(lps)
+                    entropy = torch.stack(ents).mean()
+                    r_t = torch.exp(new_lp - old_lp[sl][rows])
+                    a = adv[sl][rows]
+                    pg = -torch.min(
+                        r_t * a, torch.clamp(r_t, 1 - clip, 1 + clip) * a
+                    ).mean()
+                else:
+                    new_lp, entropy, pg = zero, zero, zero
                 vf = 0.5 * (ret[sl] - value).pow(2).mean()
                 loss = float(self.cfg["vf_coef"]) * vf
-                if not warmup:
+                if not warmup and pol_rows:
                     loss = loss + pg - float(self.cfg["ent_coef"]) * entropy
                     if use_kl:
                         # KL(π‖π_BC) は意図的に「ガード前の全有効候補」で取る。
@@ -724,8 +938,13 @@ class SoftPPOTrainer:
                             cand_logits.masked_fill(~valid, _NEG), -1)
                         log_q = F.log_softmax(
                             bc_logits.masked_fill(~valid, _NEG), -1)
-                        kl_bc = (log_p.exp() * (log_p - log_q)).masked_fill(
-                            ~valid, 0.0).sum(-1).mean()
+                        kl_row = (log_p.exp() * (log_p - log_q)).masked_fill(
+                            ~valid, 0.0).sum(-1)
+                        # ゲート有効時はゲート内の行だけで平均する。ゲート外は
+                        # 定義上 KL=0 なので全行平均にすると密度(約8.5%)ぶん
+                        # アンカーが薄まり、kl_coef の意味が設定間で変わる。
+                        kl_bc = (kl_row[rows].mean() if self._gate is not None
+                                 else kl_row.mean())
                         loss = loss + self._kl_coef * kl_bc
                         agg["kl_bc"] += float(kl_bc.detach())
                 self.opt.zero_grad()
@@ -735,9 +954,12 @@ class SoftPPOTrainer:
                     float(self.cfg["max_grad_norm"]))
                 self.opt.step()
                 with torch.no_grad():
-                    agg["kl"] += float((old_lp[sl] - new_lp).mean())
+                    if pol_rows:
+                        agg["kl"] += float(
+                            (old_lp[sl][rows] - new_lp).mean())
                 agg["pg"] += float(pg.detach()); agg["vf"] += float(vf.detach())
                 agg["ent"] += float(entropy.detach()); nb += 1
+                agg["gate_rows"] += len(pol_rows)
         if warmup:
             self._warmup_left -= 1
         self.updates += 1
@@ -756,13 +978,26 @@ class SoftPPOTrainer:
         self.net.eval()
         results: dict[str, dict] = {}
         if self._guard_rules:
+            if self._teachers:
+                raise ValueError(
+                    "残差蒸留の評価はGuardedPolicy未対応（教師入力を渡せない）")
             # 学習(収集)と同じハード規則のみで評価し、行動空間を一致させる。
             learner = GuardedPolicy(
                 self.net, self.device, self.history_events,
                 config=self._guard_cfg, rules=self._guard_rules,
             )
         else:
-            learner = SoftDistillPolicy(self.net, self.device, self.history_events)
+            # 残差蒸留の重みは教師入力なしでは方策にならない（Δしか残らない）。
+            # 学習用の席インスタンスを流用すると簿記が混ざるので専用に1体持つ。
+            teacher = None
+            if self._teachers:
+                if getattr(self, "_eval_teacher", None) is None:
+                    from .residual_teacher import load_teacher_instances
+                    self._eval_teacher = load_teacher_instances(
+                        self.cfg["residual_rulebase"], n=1)[0]
+                teacher = self._eval_teacher
+            learner = SoftDistillPolicy(self.net, self.device,
+                                        self.history_events, teacher=teacher)
         for name, (opp_deck, opp_policy) in self._opponents.items():
             w = l = d = 0
             turns: list[int] = []
@@ -916,6 +1151,18 @@ class SoftPPOTrainer:
                 f" | G1発火{cstats['guard_g1_fire_rate']:.3f}"
                 if "guard_g1_fire_rate" in cstats else ""
             )
+            gate_note = ""
+            if "gate_share" in cstats:
+                gate_note = (
+                    f" | ゲート{cstats['gate_decisions_per_game']:.2f}/試合"
+                    f"({100*cstats['gate_share']:.1f}%)"
+                    f" 0決定{cstats['gate_zero_episodes']}試合"
+                    f"(破棄{cstats['gate_dropped_episodes']})")
+            if "pair_advantage" in cstats:
+                gate_note += (
+                    f" | 教師baseline{cstats['pair_teacher_return']:+.3f}"
+                    f" 差{cstats['pair_advantage']:+.3f}"
+                    f" 不整合{cstats['pair_mismatch']}")
             pool_note = ""
             if cstats.get("pool_games"):
                 pool_note = (
@@ -928,7 +1175,7 @@ class SoftPPOTrainer:
                 it, self.global_step, cstats["mean_turns"], cstats["vs_opp_winrate"],
                 ustats.get("pg", 0), ustats.get("vf", 0), ustats.get("ent", 0),
                 ustats.get("kl", 0), ustats.get("kl_bc", 0), self._kl_coef,
-                guard_note, pool_note,
+                guard_note + gate_note, pool_note,
             )
             if self.tb:
                 # タグ名は旧PPO(ppo_ptcg)と揃え、TensorBoardで同一グラフに比較できるようにする
@@ -951,6 +1198,14 @@ class SoftPPOTrainer:
                     "pool_layer0_winrate": "7_開始プール/勝率_層0(終局側)",
                     "pool_layer0_adrena_rate": "7_開始プール/アドレナ発動試合率_層0",
                     "pool_restore_fail": "7_開始プール/復元失敗累計",
+                    "gate_decisions_per_game": "8_ゲート/ゲート内決定_試合あたり",
+                    "gate_share": "8_ゲート/ゲート内決定_比率",
+                    "gate_zero_rate": "8_ゲート/ゲート決定0の試合率",
+                    "gate_dropped_episodes": "8_ゲート/破棄エピソード数",
+                    "gate_rows": "8_ゲート/更新に使ったゲート内遷移数",
+                    "pair_teacher_return": "9_ペア/教師baseline_平均リターン",
+                    "pair_advantage": "9_ペア/R_learner-R_teacher",
+                    "pair_mismatch": "9_ペア/不整合(ゲート0で結果違い)",
                 }
                 for k, v in {**cstats, **ustats, "beta_kl": self._kl_coef}.items():
                     if isinstance(v, (int, float)):

@@ -465,6 +465,266 @@ def agent(obs_dict):
 '''
 
 
+LETHAL_INLINE_HEADER = '''
+# ==========================================================================
+# 確定リーサル・オーバーライド層（scripts/build_submission.py が連結）
+#
+# 構造は v6 と同一: 上に v2 系ルールベース本体（レート733の実績）がそのまま置かれ、
+# この層はその後ろに乗るだけ。**importlib も os.chdir も別ファイル参照も使わない**
+# （v3/v5 はそれで本番だけ落ち、torch非依存の教師まで道連れになった）。
+# NN は載せない ＝ torch 依存ゼロ。オラクルは純算術で、同梱 cg のカード表だけを使う。
+#
+# 構造保証: 決定ごとに try/except で包み、**何かあれば教師の選択をそのまま返す**。
+# したがって最悪ケースは v6 と同一挙動になる。
+#
+# オラクル本体は3モジュールのソースを**文字列として埋め込み**、ModuleType へ
+# exec して組み立てる。ファイルを読まないので v3/v5 の失敗クラスは持ち込まない。
+# ==========================================================================
+_ptcg_rule_agent = agent          # ← 直上のルールベース（安全ラッパ込み）
+del agent
+
+_LETHAL_STATS = {"decisions": 0, "forced": 0, "build_fail": 0, "call_fail": 0,
+                 "rejected": 0, "error": ""}
+_lethal_hook = None
+_lethal_dead = False
+_lethal_last_turn = -1
+_lethal_index = 0
+
+
+class _LethalView:
+    """フックが触るフィールドだけを持つ窓（carrier.DecisionView と同じ契約）。"""
+
+    __slots__ = ("obs", "chosen", "context", "index", "turn", "side")
+
+    def __init__(self, obs, chosen, index):
+        cur = (obs or {}).get("current") or {}
+        self.obs = obs
+        self.chosen = list(chosen or [])
+        self.context = int(((obs or {}).get("select") or {}).get("context", -1))
+        self.index = int(index)
+        self.turn = int(cur.get("turn", 0) or 0)
+        self.side = int(cur.get("yourIndex", 0) or 0)
+
+
+def _lethal_build():
+    """3モジュールを ModuleType へ exec して組み立て、フックを返す。"""
+    import types as _t
+    mods = {}
+    for _name, _src in (("lethal_oracle", _LETHAL_SRC_ORACLE),
+                        ("tier2_lethal", _LETHAL_SRC_TIER2),
+                        ("lethal_override", _LETHAL_SRC_OVERRIDE)):
+        m = _t.ModuleType("_ptcg_" + _name)
+        m.__dict__["LO"] = mods.get("lethal_oracle")
+        m.__dict__["T2"] = mods.get("tier2_lethal")
+        exec(compile(_src, "<" + _name + ">", "exec"), m.__dict__)
+        mods[_name] = m
+    return mods["lethal_override"].LethalOverride(enabled=True)
+
+
+def _lethal_get(turn):
+    """フック。1度でも失敗したら以後は永久に None（＝v6 と同一挙動へ落ちる）。"""
+    global _lethal_hook, _lethal_dead, _lethal_last_turn
+    if _lethal_dead:
+        return None
+    # ターンが巻き戻ったら新しい試合。1プロセスが複数エピソードを捌く場合に
+    # 前の試合の簿記（にげる計画・自己軽減の追跡）を持ち越さないための再生成。
+    if _lethal_hook is not None and turn < _lethal_last_turn:
+        _lethal_hook = None
+    _lethal_last_turn = turn
+    if _lethal_hook is None:
+        try:
+            _lethal_hook = _lethal_build()
+        except BaseException as e:      # noqa: BLE001
+            _lethal_dead = True
+            _LETHAL_STATS["build_fail"] += 1
+            _LETHAL_STATS["error"] = "%s: %s" % (type(e).__name__, e)
+            return None
+    return _lethal_hook
+
+
+def _lethal_legal(forced, sel):
+    """強制した選択が**そのまま提出できる形か**を確かめる最後の安全弁。
+
+    範囲外の添字・重複・個数違反を返すと本番で不正手になる。
+    少しでも怪しければ False を返し、呼び出し側は教師の答えへ戻す。
+    """
+    opts = (sel or {}).get("option") or []
+    lo = int((sel or {}).get("minCount", 1) or 0)
+    hi = int((sel or {}).get("maxCount", 1) or 0)
+    if not forced:
+        return False
+    idx = []
+    for i in forced:
+        j = int(i)
+        if j < 0 or j >= len(opts) or j in idx:
+            return False
+        idx.append(j)
+    return lo <= len(idx) <= max(hi, lo)
+
+
+def _lethal_agent_body(obs_dict):
+    """教師の答えを**必ず先に**得てから、確定リーサルのときだけ差し替える。"""
+    global _lethal_index
+    out = _ptcg_rule_agent(obs_dict)
+    try:
+        sel = (obs_dict or {}).get("select")
+        if not sel:
+            return out
+        _LETHAL_STATS["decisions"] += 1
+        cur = (obs_dict or {}).get("current") or {}
+        hook = _lethal_get(int(cur.get("turn", 0) or 0))
+        if hook is None:
+            return out
+        forced = hook(_LethalView(obs_dict, out, _lethal_index))
+        _lethal_index += 1
+        if forced is None:
+            return out
+        if not _lethal_legal(forced, sel):
+            _LETHAL_STATS["rejected"] += 1
+            return out
+        _LETHAL_STATS["forced"] += 1
+        return [int(i) for i in forced]
+    except BaseException as e:      # noqa: BLE001
+        _LETHAL_STATS["call_fail"] += 1
+        if not _LETHAL_STATS["error"]:
+            _LETHAL_STATS["error"] = "%s: %s" % (type(e).__name__, e)
+        return out
+
+
+def agent(obs_dict):
+    """**最外殻**。main.py の一番最後に定義すること（後ろに callable を置かない）。
+
+    本番は `[v for v in env.values() if callable(v)][-1]` を採用する。
+    ここから例外を漏らすとエージェントが Error 扱いになるので、
+    全体を BaseException で覆い、最後は必ず上のルールベースへ落とす。
+    """
+    try:
+        return _lethal_agent_body(obs_dict)
+    except BaseException:      # noqa: BLE001
+        return _ptcg_rule_agent(obs_dict)
+'''
+
+
+#: 二部マッチングのコスト支払い判定。`arithmetic_labels` の実装をそのまま持ち込む
+#: （提出物から board_reading パッケージへの参照を消すため）。
+LETHAL_CANPAY_SRC = '''
+E_COLORLESS, E_PSYCHIC, E_DARKNESS = 0, 5, 7
+E_RAINBOW, E_TEAM_ROCKET = 10, 11
+
+
+def _can_pay_one(attached, cost):
+    if cost == E_COLORLESS:
+        return True
+    if attached == cost:
+        return True
+    if attached == E_RAINBOW:
+        return True
+    if attached == E_TEAM_ROCKET and cost in (E_PSYCHIC, E_DARKNESS):
+        return True
+    return False
+
+
+def _cp(cost, attached):
+    if not cost:
+        return True
+    if len(attached) < len(cost):
+        return False
+    match_of_attached = {}
+
+    def augment(ci, seen):
+        for ai, a in enumerate(attached):
+            if ai in seen or not _can_pay_one(int(a), int(cost[ci])):
+                continue
+            seen.add(ai)
+            if ai not in match_of_attached or augment(match_of_attached[ai], seen):
+                match_of_attached[ai] = ci
+                return True
+        return False
+
+    for ci in range(len(cost)):
+        if not augment(ci, set()):
+            return False
+    return True
+
+'''
+
+
+def _lethal_sources() -> dict:
+    """3モジュールのソースを提出用に自己完結化する（置換は全件 assert する）。"""
+    root = REPO / "src" / "ptcg_rl" / "board_reading"
+    lo = (root / "lethal_oracle.py").read_text()
+    t2 = (root / "tier2_lethal.py").read_text()
+    ov = (root / "lethal_override.py").read_text()
+
+    def sub(src, old, new, name=""):
+        if old not in src:
+            sys.exit(f"[ERROR] インライン化の置換対象が見つかりません({name}): "
+                     f"{old[:70]!r}")
+        return src.replace(old, new)
+
+    # (1) カード表は sdk_adapter 経由をやめ、同梱 cg から直接引く
+    lo = sub(lo,
+             "    from ..envs import sdk_adapter\n"
+             "    return sdk_adapter.card_table(), sdk_adapter.attack_table()",
+             "    import cg.api as _api\n"
+             "    return ({c.cardId: c for c in _api.all_card_data()},\n"
+             "            {a.attackId: a for a in _api.all_attack()})",
+             name="card_table")
+    # (2) can_pay は arithmetic_labels への相対importをやめ、冒頭へ inline する
+    # **順序が重要**: 4スペース版は12スペース版の部分文字列なので、
+    # 深い方から消さないと 12スペース行の後半だけが消えて壊れる。
+    lo = sub(lo, "            from .arithmetic_labels import can_pay as _cp\n", "",
+             name="can_pay(indent12)")
+    lo = sub(lo, "    from .arithmetic_labels import can_pay as _cp\n", "",
+             name="can_pay(indent4)")
+    lo = lo.replace("from functools import lru_cache",
+                    "from functools import lru_cache\n" + LETHAL_CANPAY_SRC, 1)
+    # (3) モジュール間の相対importは、exec 時に注入済みの LO/T2 を使う
+    t2 = sub(t2, "from . import lethal_oracle as LO\n", "", name="t2->LO")
+    ov = sub(ov, "from . import lethal_oracle as LO\n", "", name="ov->LO")
+    ov = sub(ov, "from . import tier2_lethal as T2\n", "", name="ov->T2")
+    for name, src in (("lethal_oracle", lo), ("tier2_lethal", t2),
+                      ("lethal_override", ov)):
+        for bad in ("from .", "importlib", "os.chdir"):
+            if bad in src:
+                sys.exit(f"[ERROR] {name} に {bad!r} が残っています（提出不可）")
+    return {"lethal_oracle": lo, "tier2_lethal": t2, "lethal_override": ov}
+
+
+def _stage_lethal(work: Path, deck: str, rulebase_dir: Path | None) -> dict:
+    """教師ルールベース＋確定リーサル・オーバーライド（torch非依存）を配置する。"""
+    deck_root = REPO / "decks" / deck
+    deck_csv = deck_root / "deck.csv"
+    rb = rulebase_dir or (deck_root / "rulebase")
+    rb_files = sorted(rb.glob("rule_agent_*.py")) if rb.exists() else []
+    if not rb_files:
+        sys.exit(f"[ERROR] 教師ルールベースが見つかりません: {rb}/rule_agent_*.py")
+    if not deck_csv.exists():
+        sys.exit(f"[ERROR] 見つかりません: {deck_csv}")
+    rule_src = rb_files[0].read_text()
+    if "def agent(" not in rule_src or "_ptcg_inner_agent" not in rule_src:
+        sys.exit("[ERROR] 受領ルールベースの形が想定と違います（agent/安全ラッパ）")
+
+    srcs = _lethal_sources()
+    embed = "".join(
+        "_LETHAL_SRC_%s = %r\n\n" % (tag, srcs[key])
+        for tag, key in (("ORACLE", "lethal_oracle"),
+                         ("TIER2", "tier2_lethal"),
+                         ("OVERRIDE", "lethal_override")))
+    layer = LETHAL_INLINE_HEADER.replace(
+        "_LETHAL_STATS = {", embed + "_LETHAL_STATS = {", 1)
+    (work / "main.py").write_text(RESIDUAL_PREAMBLE + rule_src + layer)
+    _copy(deck_csv, work / "deck.csv")
+    return {"agent_kind": "lethal_override",
+            "torch_free": True,
+            "nn_included": False,
+            "teacher_inlined_from": str(rb_files[0].relative_to(REPO)),
+            "teacher_sha256": _sha256(rb_files[0])[:16],
+            "oracle_modules": {
+                k: hashlib.sha256(v.encode()).hexdigest()[:16]
+                for k, v in srcs.items()}}
+
+
 def _residual_delta_is_zero(payload: dict) -> bool | None:
     """残差Δ（score/count_head の最終層）が完全にゼロか判定する。
 
@@ -562,9 +822,13 @@ def _stage_residual(work: Path, deck: str, model: Path | None,
          "divergence_warmup": 100}, ensure_ascii=False, indent=2))
 
     src = REPO / "src" / "ptcg_rl"
+    # decision_gate.py は model.py が import する（決定クラス・ゲートの述語）。
+    # 落とすと同梱コードが import 時に落ち、本番で安全ラッパの
+    # range(minCount) へ直行する（v3/v5 の全滅と同じ壊れ方）。
     for rel in ("__init__.py", "features.py",
                 "envs/sdk_adapter.py",
-                "soft_distill_v3/features.py", "soft_distill_v3/model.py"):
+                "soft_distill_v3/features.py", "soft_distill_v3/model.py",
+                "soft_distill_v3/decision_gate.py"):
         _copy(src / rel, work / "ptcg_rl" / rel)
     (work / "ptcg_rl" / "envs" / "__init__.py").write_text(
         '"""提出用の最小パッケージ（学習用importは含めない）。"""\n')
@@ -614,9 +878,13 @@ def _stage_soft(work: Path, deck: str, model: Path | None) -> dict:
     _copy(model, work / "models" / "soft_policy.pt")
 
     src = REPO / "src" / "ptcg_rl"
+    # decision_gate.py は model.py が import する（決定クラス・ゲートの述語）。
+    # 落とすと同梱コードが import 時に落ち、本番で安全ラッパの
+    # range(minCount) へ直行する（v3/v5 の全滅と同じ壊れ方）。
     for rel in ("__init__.py", "features.py",
                 "envs/sdk_adapter.py",
-                "soft_distill_v3/features.py", "soft_distill_v3/model.py"):
+                "soft_distill_v3/features.py", "soft_distill_v3/model.py",
+                "soft_distill_v3/decision_gate.py"):
         _copy(src / rel, work / "ptcg_rl" / rel)
     # envs/__init__.py と soft_distill_v3/__init__.py は学習用の重い import を
     # 引き込む（dummy_env / train 系）。提出物では空パッケージにして、
@@ -749,7 +1017,10 @@ SAFETY_WRAPPER = '''
 # 元の位置のままになり最後のcallableが別物になる。`del agent` してから
 # `def agent` で定義し直すことで、確実に最後へ挿入する。
 # ============================================================================
-_ptcg_inner_agent = agent
+# 名前は絶対に _ptcg_inner_agent にしないこと: インライン展開されたルールベース自身の
+# 安全ラッパが同名グローバルを呼び出し時に引くため、再束縛すると無限再帰で全決定が
+# 縮退する（2026-08-10 C5検出・BROKEN_v7dry_recursion）。
+_ptcg_submission_wrapped = agent
 del agent
 
 
@@ -771,7 +1042,7 @@ def _ptcg_fallback(obs_dict):
 
 def agent(obs_dict):
     try:
-        return _ptcg_inner_agent(obs_dict)
+        return _ptcg_submission_wrapped(obs_dict)
     except Exception:
         return _ptcg_fallback(obs_dict)
 '''
@@ -859,6 +1130,8 @@ def build(deck: str, version: str, name: str, agent_kind: str,
         meta = _stage_kaihara(work, deck, model)
     elif agent_kind == "soft":
         meta = _stage_soft(work, deck, model)
+    elif agent_kind == "lethal":
+        meta = _stage_lethal(work, deck, rulebase_dir)
     elif agent_kind == "residual":
         meta = _stage_residual(work, deck, model, rulebase_dir,
                                identity_check, max_divergence)
@@ -926,7 +1199,8 @@ def main() -> None:
     ap.add_argument("--version", required=True, help="バージョン識別子 (例: v1)")
     ap.add_argument("--name", required=True, help="説明用の名前 (例: rulebase-v2)")
     ap.add_argument("--agent",
-                    choices=["rulebase", "policy", "kaihara", "soft", "residual"],
+                    choices=["rulebase", "policy", "kaihara", "soft", "residual",
+                             "lethal"],
                     default="policy",
                     help="rulebase=ルールベース教師 / policy=旧PointerActorCritic / "
                          "kaihara=kaihara系NN / soft=Soft Distillation v3"

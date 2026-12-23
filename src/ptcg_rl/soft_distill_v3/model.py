@@ -11,6 +11,7 @@ import torch.nn as nn
 
 from .. import features as base
 from . import features as V3
+from .decision_gate import get_gate
 
 _NEG = -1e9
 
@@ -112,6 +113,15 @@ class ModelConfig:
     # 「教師同梱時は厳密一致・教師なしでも自立して動く」を1本の学習で両立させる。
     # RLが教師スコアへ寄りかかって探索しなくなるのも同時に防ぐ。
     teacher_dropout: float = 0.0
+    # --- 決定クラス・ゲート ---------------------------------------------
+    # 空文字＝ゲート無し（従来どおりΔを全決定に流す＝完全後方互換）。
+    # `decision_gate.GATES` の名前（例 "boss_orders"）を入れると、述語が真の決定
+    # だけΔが生き、それ以外は **Δを強制ゼロ**＝方策が教師と厳密一致のままになる。
+    # **重みと一緒にcheckpointへ保存される**ので、学習・推論・提出の3経路が同じ
+    # 述語を使うことが構造的に保証される（設定の付け忘れが起きない）。
+    # ゲートするのは方策の残差(score / count_head)だけで、**value_head は
+    # ゲートしない**（Criticは全状態を評価する必要がある）。
+    residual_gate: str = ""
 
 
 @dataclass
@@ -143,6 +153,9 @@ class BatchV3:
     teacher_scores: torch.Tensor | None = None
     # 教師が実際に選んだ枚数。残差経路の count バイアスに使う（無ければ None）。
     teacher_count: torch.Tensor | None = None
+    # 決定クラス・ゲート [B]（1=Δを流す / 0=Δを強制ゼロ）。
+    # サンプルの "residual_gate" キーから collate が組む。全サンプルに無ければ None。
+    residual_gate: torch.Tensor | None = None
     equiv_ids: torch.Tensor | None = None
     selected: list[list[int]] | None = None
     values: torch.Tensor | None = None
@@ -176,7 +189,7 @@ def collate_v3(
         batch_size, n_entities, V3.ENTITY_POS_DIM, dtype=torch.float32
     )
     entity_mask = torch.zeros(batch_size, n_entities, dtype=torch.bool)
-    global_feats = torch.zeros(batch_size, base.GLOBAL_DIM, dtype=torch.float32)
+    global_feats = torch.zeros(batch_size, V3.GLOBAL_DIM_V3, dtype=torch.float32)
 
     candidate_types = torch.zeros(batch_size, n_candidates, dtype=torch.long)
     candidate_source_ids = torch.zeros(batch_size, n_candidates, dtype=torch.long)
@@ -330,6 +343,13 @@ def collate_v3(
         )
         if selected is not None else None
     )
+    # 決定クラス・ゲート。**全サンプルに揃っていなければ None**（部分的に付いた
+    # バッチを黙って「全開」扱いすると、学習と推論でΔの入り方がずれる）。
+    residual_gate = (
+        torch.as_tensor([float(s["residual_gate"]) for s in samples],
+                        dtype=torch.float32)
+        if all("residual_gate" in s for s in samples) else None
+    )
 
     kwargs: dict[str, Any] = {}
     for name, value in locals().copy().items():
@@ -372,7 +392,8 @@ class SoftDistillV3(nn.Module):
         )
         self.state_token = nn.Parameter(torch.zeros(1, 1, h))
         nn.init.normal_(self.state_token, std=0.02)
-        self.global_proj = _mlp([base.GLOBAL_DIM, h, h])
+        # v3.3: global の末尾に状態オラクル特徴(f6a/f6b)を足したぶん入力が増える
+        self.global_proj = _mlp([V3.GLOBAL_DIM_V3, h, h])
 
         history_in = ce * 2 + te * 2 + 4 + V3.HISTORY_CONT_DIM
         self.history_proj = _mlp([history_in, c.history_dim, c.history_dim])
@@ -405,6 +426,11 @@ class SoftDistillV3(nn.Module):
                 last = [m for m in head if isinstance(m, nn.Linear)][-1]
                 nn.init.zeros_(last.weight)
                 nn.init.zeros_(last.bias)
+        elif c.residual_gate:
+            # ゲートは「教師スコアに足す残差」を切る仕組みなので、残差経路が
+            # 無い重みに付けても意味を持たない（黙って無効化させない）。
+            raise ValueError(
+                "residual_gate は residual_teacher=True の重みにしか使えません")
 
     def _apply_teacher_residual(
         self,
@@ -417,9 +443,31 @@ class SoftDistillV3(nn.Module):
         学習時は確率 `teacher_dropout` で教師入力を**サンプル単位で**落とす。
         スコアと枚数は必ず同時に落とすこと（片方だけ残すと、教師を見ていない
         盤面理解に教師由来の枚数が混ざり、単独経路の評価が汚れる）。
+
+        `residual_gate` が設定されていれば、述語が偽の決定は**Δ側をゼロにする**。
+        入ってくる logits / count_logits はこの時点ではまだ純粋なΔ（教師バイアス
+        を足す前）なので、ここで掛ければゲート外は `alpha*t_norm` / `beta*onehot`
+        だけになり、教師の順位そのものが残る＝方策が教師と厳密一致する。
+        score と count_head は**必ず同時に**ゲートする（片方だけ残すと、教師由来の
+        枚数と学習済みスコアが混ざった別方策になる）。
         """
+        gate_name = getattr(self.config, "residual_gate", "") or ""
         if not self.config.residual_teacher or b.teacher_scores is None:
+            if gate_name:
+                # 教師入力なしでゲート付き残差重みを動かすと、ゲート外の logits が
+                # 全ゼロ（＝完全な同点）になり、方策として意味を成さない。
+                raise ValueError(
+                    "residual_gate 付きの重みは教師入力なしでは動かせません"
+                    "（SoftDistillPolicy に teacher= を渡すこと）")
             return logits, count_logits
+        if gate_name:
+            if b.residual_gate is None:
+                raise ValueError(
+                    f"residual_gate={gate_name!r} の重みなのにバッチにゲート値が"
+                    "ありません（sample['residual_gate'] を必ず付けること）")
+            g = b.residual_gate.to(logits.dtype).unsqueeze(1)
+            logits = logits * g
+            count_logits = count_logits * g
         # tie_eps は残差バイアス側にだけ入れる（soft目標の定義は変えない）。
         t_norm = normalize_teacher_scores(
             b.teacher_scores, b.candidate_mask, tie_eps=1e-6)
@@ -601,7 +649,9 @@ class PrivilegedCritic(nn.Module):
 # v3.1 でサーチ候補の特徴が変わったが、アーキ（state_dictの形）は同一。
 # 相手プールの既存BC重みを読み続けるために旧スキーマも受け入れる。
 COMPATIBLE_SCHEMAS = ("soft_distill_v3", "soft_distill_v3_1",
-                      "soft_distill_v3_2")
+                      "soft_distill_v3_2", "soft_distill_v3_3",
+                      "soft_distill_v3_4",
+                      "soft_distill_v3_5")
 _legacy_warned: set[str] = set()
 
 
@@ -616,18 +666,19 @@ def _log_legacy_schema(path: str, schema: str) -> None:
 
 
 
-def _pad_candidate_cont(state: dict, net: "SoftDistillV3") -> dict:
-    """候補特徴の次元が増えた版のモデルへ、旧チェックポイントを読み込めるようにする。
+def _pad_first_linear(state: dict, net: "SoftDistillV3", head: nn.Module,
+                      prefix: str) -> dict:
+    """head の最初の Linear の**入力次元が増えた**とき、旧重みをゼロ埋めして読む。
 
-    v3.2 で候補contへ重複3特徴を足したため `candidate_proj` の入力次元が増えた。
-    旧重みは該当列を持たないので**ゼロで埋める**。ゼロ列は新特徴の値に関わらず
-    寄与0なので、旧チェックポイントの出力は1ビットも変わらない
-    （相手プールのBC5体と残差土台をそのまま使い続けるためにこれが要る）。
+    v3.2 で候補contへ重複3特徴、v3.3 で候補contへオラクル6特徴・global へ状態2特徴を
+    足したため入力次元が増えた。旧重みは該当列を持たないので**末尾をゼロで埋める**。
+    ゼロ列は新特徴の値に関わらず寄与0なので、**旧チェックポイントの出力は1ビットも
+    変わらない**（相手プールのBC5体と残差土台をそのまま使い続けるためにこれが要る）。
     """
     key = None
-    for name, module in net.candidate_proj.named_modules():
+    for name, module in head.named_modules():
         if isinstance(module, nn.Linear):
-            key = f"candidate_proj.{name}.weight"
+            key = f"{prefix}.{name}.weight"
             break
     if key is None or key not in state:
         return state
@@ -641,6 +692,13 @@ def _pad_candidate_cont(state: dict, net: "SoftDistillV3") -> dict:
     padded[:, : have.shape[1]] = have.to(want.dtype)
     state = dict(state)
     state[key] = padded
+    return state
+
+
+def _pad_candidate_cont(state: dict, net: "SoftDistillV3") -> dict:
+    """旧チェックポイント互換のためのゼロ埋め（候補cont と global の両方）。"""
+    state = _pad_first_linear(state, net, net.candidate_proj, "candidate_proj")
+    state = _pad_first_linear(state, net, net.global_proj, "global_proj")
     return state
 
 
@@ -704,6 +762,12 @@ class SoftDistillPolicy:
             raise ValueError(
                 "teacher を渡すには residual_teacher=True の重みが必要です"
                 "（教師入力を足す経路がモデル側にありません）")
+        # 決定クラス・ゲート。重み(model_config)側に書いてあるので、推論側で
+        # 付け忘れる余地が無い。学習(ppo._act)と同じ述語をここでも呼ぶ。
+        gate_name = getattr(net.config, "residual_gate", "") or ""
+        self.gate = get_gate(gate_name) if gate_name else None
+        # 直近の決定がゲート内だったか（計測口。方策には影響しない）
+        self.last_gate = False
 
     def reset(self) -> None:
         self.history.reset()
@@ -715,6 +779,9 @@ class SoftDistillPolicy:
             return []
         history = self.history.observe(obs)
         sample = V3.encode_observation_v3(obs, history)
+        if self.gate is not None:
+            self.last_gate = bool(self.gate(obs))
+            sample["residual_gate"] = 1.0 if self.last_gate else 0.0
         if self.teacher is not None:
             sample["selected"] = list(self.teacher.agent(obs))
             sample["teacher_scores"] = np.asarray(

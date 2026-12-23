@@ -80,6 +80,10 @@ def main() -> None:
     ap.add_argument("--sides", default="0,1",
                     help="自分のスロット。0=自分が選択権を持つ(=先攻) / 1=後攻")
     ap.add_argument("--out-dir", default=None)
+    ap.add_argument("--plan-log-dir", default=None,
+                    help="プラン品質ログの出力先（要件書§3/§5-3）。指定すると "
+                         "PTCG_PLAN_LOG/PTCG_PLAN_GAME を立て、game id を "
+                         "リプレイHTMLのファイル名に一致させる（=索引がそのまま対応表）")
     args = ap.parse_args()
 
     from ptcg_rl.data.expert_gen import load_rulebase
@@ -99,10 +103,21 @@ def main() -> None:
     print(f"  相手 {len(names)}体 × スロット{sides} = {len(names) * len(sides)}本")
     print("  ※チェリーピックなし。出た結果をそのまま保存する\n")
 
+    if args.plan_log_dir:
+        import os
+        pl = Path(args.plan_log_dir)
+        pl.mkdir(parents=True, exist_ok=True)
+        os.environ["PTCG_PLAN_LOG"] = str(pl / f"dec_{args.prefix}_replays.jsonl")
+
     index: list[dict] = []
     for name in names:
         opp_agent, kind = _load_opponent_agent(name, args.pool)
         for side in sides:
+            tag0 = "first" if side == 0 else "second"
+            if args.plan_log_dir:
+                # game id = リプレイHTMLのstem。索引(index json)がそのまま
+                # 「プランログのgame → 見るべきHTML」の対応表になる
+                os.environ["PTCG_PLAN_GAME"] = f"{args.prefix}_{name}_{tag0}"
             # 毎試合ルールベースを読み直す（モジュール状態を試合間で持ち越さない）
             _, rb_agent = load_rulebase(args.deck, instance=f"s{side}",
                                         rulebase_dir=args.rulebase_dir)
@@ -113,13 +128,14 @@ def main() -> None:
             last = env.steps[-1]
             rw = last[side].get("reward")
             won = bool(rw is not None and rw > 0)
-            tag = "first" if side == 0 else "second"
+            tag = tag0
             out = out_dir / f"{args.prefix}_{name}_{tag}.html"
             res = save_cabt_html(env, out, agent_names=(
                 [f"{args.prefix}(自分)", name] if side == 0
                 else [name, f"{args.prefix}(自分)"]))
 
-            rec = {"opponent": name, "opponent_kind": kind, "my_slot": side,
+            rec = {"game": f"{args.prefix}_{name}_{tag}",
+                   "opponent": name, "opponent_kind": kind, "my_slot": side,
                    "expected_turn_order": "先攻" if side == 0 else "後攻",
                    "reward": rw, "result": "WIN" if won else "LOSE",
                    "steps": len(env.steps),

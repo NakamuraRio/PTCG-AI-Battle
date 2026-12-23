@@ -93,3 +93,5 @@ data/*.zip
 scratch_mining/
 .dive_*.py
 .dive_*.json
+# プラン品質ログ（8,100戦で1案あたり約100MB・再生成可。集計結果は results/ に残る）
+data/plan_logs/

@@ -115,7 +115,8 @@ for line in sys.stdin:
         continue
     msg = json.loads(line)
     if msg.get("cmd") == "stats":
-        st = env.get("_NN_STATS") or env.get("STATS") or {}
+        st = (env.get("_NN_STATS") or env.get("_LETHAL_STATS")
+              or env.get("STATS") or {})
         sys.stdout.write(json.dumps({"stats": st}) + "\n")
         sys.stdout.flush()
         continue
@@ -175,6 +176,21 @@ class PackagedAgent:
             self.proc.kill()
 
 
+class _OvView:
+    """オーバーライドのフックへ渡す窓（carrier.DecisionView と同じ契約）。"""
+
+    __slots__ = ("obs", "chosen", "context", "index", "turn", "side")
+
+    def __init__(self, obs, chosen, index, side):
+        cur = (obs or {}).get("current") or {}
+        self.obs = obs
+        self.chosen = list(chosen or [])
+        self.context = int(((obs or {}).get("select") or {}).get("context", -1))
+        self.index = int(index)
+        self.turn = int(cur.get("turn", 0) or 0)
+        self.side = int(side)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--package", required=True)
@@ -183,7 +199,7 @@ def main() -> None:
     ap.add_argument("--opponents", default="@legacy9")
     ap.add_argument("--pool", default="configs/opponent_pool.yaml")
     ap.add_argument("--games", type=int, default=18)
-    ap.add_argument("--expect", choices=["auto", "teacher", "model"],
+    ap.add_argument("--expect", choices=["auto", "teacher", "model", "override"],
                     default="auto",
                     help="照合相手。auto は同梱 agent_config.json の delta_is_zero "
                          "から決める（Δ=0→teacher / 学習済み→model）")
@@ -211,16 +227,35 @@ def main() -> None:
     delta_zero = None
     if cfg_path.exists():
         delta_zero = json.loads(cfg_path.read_text()).get("delta_is_zero")
+    kind = None
+    meta = Path(str(args.package) + ".meta.json")
+    if not meta.exists():
+        meta = Path(str(args.package).replace(".tar.gz", ".meta.json"))
+    if meta.exists():
+        kind = json.loads(meta.read_text()).get("agent_kind")
     expect = args.expect
     if expect == "auto":
-        if delta_zero is None:
+        # **v7（確定リーサル・オーバーライド）は教師と意図的に違う手を打つ**ので、
+        # 照合相手は教師ではなく「同ロジックのローカル実行」でなければならない。
+        if kind == "lethal_override":
+            expect = "override"
+        elif delta_zero is None:
             raise SystemExit("agent_config.json から判定できません。--expect を明示してください")
-        expect = "teacher" if delta_zero else "model"
-    print(f"[verify] Δ=0(未学習の土台)={delta_zero} → 照合相手 = "
-          f"{'教師ルールベース' if expect == 'teacher' else '同じ重みのローカル実行'}")
+        else:
+            expect = "teacher" if delta_zero else "model"
+    _label = {"teacher": "教師ルールベース",
+              "model": "同じ重みのローカル実行",
+              "override": "教師＋確定リーサルのローカル実行"}[expect]
+    print(f"[verify] agent_kind={kind} Δ=0={delta_zero} → 照合相手 = {_label}")
 
     deck, teacher = load_scored_rulebase(args.deck, "verify", args.rulebase_dir)
     reference = None
+    ov_hook = None
+    ov_index = 0
+    if expect == "override":
+        # リポジトリ側のオラクルで同じ判断を作り、梱包物と1手ずつ突き合わせる。
+        from ptcg_rl.board_reading.lethal_override import LethalOverride
+        ov_hook = LethalOverride(enabled=True)
     if expect == "model":
         # 同梱の重みを**リポジトリ側のコード**でローカル実行し、それを正解とする。
         import torch  # noqa: F401
@@ -249,6 +284,10 @@ def main() -> None:
             side = game_id % 2
             if reference is not None:
                 reference.reset()
+            if ov_hook is not None:
+                from ptcg_rl.board_reading.lethal_override import LethalOverride
+                ov_hook = LethalOverride(enabled=True)   # 試合ごとに作り直す
+                ov_index = 0
             g = PTCGGame(deck if side == 0 else opp_deck,
                          opp_deck if side == 0 else deck)
             obs = g.reset()
@@ -265,6 +304,11 @@ def main() -> None:
                         want = list(reference(obs))     # 同じ重みのローカル実行
                     else:
                         want = list(teacher.agent(obs))  # 教師（あるべき手）
+                        if ov_hook is not None:
+                            forced = ov_hook(_OvView(obs, want, ov_index, side))
+                            ov_index += 1
+                            if forced is not None:
+                                want = [int(i) for i in forced]
                     n_dec += 1
                     if sorted(got) != sorted(want):
                         n_diff += 1
@@ -305,11 +349,31 @@ def main() -> None:
     if args.break_torch:
         # torch を殺した状態では NN経路0・教師経路で全決定。照合相手が教師のときのみ
         # 一致0も要求する（学習済みモデルは教師と違って当然なので一致は問わない）。
-        ok = (int(stats.get("nn", 0)) == 0
-              and _rule == n_dec
-              and (n_diff == 0 or expect == "model"))
+        if expect == "override":
+            # v7 は元から torch を使わない。torch を殺しても**通常どおり**
+            # 完走し、ローカル実行と1手も違わないことを要求する（縮退を許さない）。
+            ok = (n_diff == 0
+                  and int(stats.get("build_fail", 0)) == 0
+                  and int(stats.get("call_fail", 0)) == 0
+                  and int(stats.get("rejected", 0)) == 0)
+        else:
+            ok = (int(stats.get("nn", 0)) == 0
+                  and _rule == n_dec
+                  and (n_diff == 0 or expect == "model"))
         print("  （フォールト注入モード: 教師のみで完走できれば合格。"
               "学習済み重みでは教師との一致は問わない）")
+    elif expect == "override":
+        # v7（確定リーサル）の合格条件。NN は載っていないので nn 件数は見ない。
+        #   - ローカル実行と1手も違わない
+        #   - オラクルの組み立て失敗・呼び出し例外・不正手による差し戻しが全て0
+        #   - 決定数の申告がこちらの数え方と一致する（層が全決定を通っている証拠）
+        _bf = int(stats.get("build_fail", 0))
+        _cf2 = int(stats.get("call_fail", 0))
+        _rej = int(stats.get("rejected", 0))
+        ok = (n_diff == 0 and _bf == 0 and _cf2 == 0 and _rej == 0
+              and int(stats.get("decisions", -1)) == n_dec)
+        print(f"  オーバーライド: 強制 {stats.get('forced', 0)} 件 / "
+              f"組み立て失敗 {_bf} / 呼び出し例外 {_cf2} / 不正手で差し戻し {_rej}")
     else:
         ok = (n_diff == 0 and fallback == 0 and int(stats.get("nn", 0)) == n_dec)
     print(f"\n判定: {'PASS' if ok else 'FAIL'}")

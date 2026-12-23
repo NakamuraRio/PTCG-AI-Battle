@@ -1,0 +1,109 @@
+# R4 / 人間データ活用 第2ラウンド — 「PPO経由」設定
+#
+# 筋: 人間データを**模倣の目標**ではなく**探索の起点と拘束**として使い、
+#     勝敗報酬に選別させる。
+#
+#     初期方策 = 人間112試合で学習した LoRA 勝者（merge 済み）
+#     学習     = PPO（相手プールは評価軸 @legacy9 と一致）
+#     拘束     = **人間方策への KL 正則化**（bc_checkpoint が KL アンカーを兼ねる）
+#
+# 根拠（docs/human_v2/decisions.md V3）: ログ同梱 README に
+#   「人間データの PPO 経由の寄与は +6.9pt（2.9σ・対照実験済み）」
+# とあり、データ所有者本人の成果は BC ではなく PPO 経由で出ている。
+#
+# 起動条件（守らないと落ちる／意味が変わる）:
+#   OMP_NUM_THREADS=1  … 教師が全決定で走るのでスレッド爆発を防ぐ（必須）
+#   PTCG_SDK_DIR       … 素の PPO（paired_baseline 無し）なら seeded SDK は不要。
+#                        ただし G0 の再現性検査は seeded で回している。
+#
+# 【重要】この重みは `residual_gate: ""`（ゲート無し）なので
+#   `paired_baseline` は使えない（ppo.py:257-260 が例外にする）。
+#   ボスゲート本走が使っていた分散低減装置がそのまま流用できない点に注意。
+#   → status/R4.md の Q-R4-001。
+seed: 42
+device: auto
+
+# 初期方策 **かつ** KL アンカー。train_soft_ppo.py は bc_checkpoint を
+# 「--init 省略時の初期重み」と「fit(bc_checkpoint=...) の KL アンカー」の
+# 両方に渡すので、この1行で「人間から出発し人間へ引き戻す」が同時に成立する。
+bc_checkpoint: "decks/HydrapplePathA/models/human_lora/best.pt"
+
+# 残差蒸留の教師（decks/ 配下の相対パス）。residual_teacher=True の重みには必須。
+# 席ごと・評価用・ペア並走用に**それぞれ独立インスタンス**として読み直される
+# （ルールベースはモジュール全域変数で試合状態を持つため）。
+residual_rulebase: "HydrapplePathA/rulebase"
+history_events: 96
+
+# 学習中の相手を測定軸と揃える。無指定だと load_all_opponents() の
+# ルールベース4種だけになり、「学習と測定で分布が違う」状態に戻る。
+opponent_pool: "configs/opponent_pool.yaml"
+opponent_pool_set: "legacy9"
+
+# --- ホールドアウト3対面（Q-R4-002 → 親裁定 B・ボスゲート本走と同じ3体） -----------
+# 正準バッテリーは (相手, シード, 先後) の固定リストなので、**後から相手で切るだけ**で
+# 学習内6体／ホールドアウト3体の汎化テストが**追加測定ゼロ**で取れる。
+# 報告は ①全9体 ②学習6体 ③ホールドアウト3体 の3段（親指示）。
+holdout_opponents:
+  - ionos
+  - mega_abomasnow
+  - bc_rockets_mewtwo
+
+ppo:
+  # 短い本走から始める（指令書: 前例は690反復・13時間48分）。
+  # --steps で上書きする運用にし、config 側は短めの既定にしておく。
+  total_steps: 300000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  # 終端報酬しか無く、エピソードは有界（実測 平均11〜16ターン）。
+  # 0.997 だと初手が 0.55 まで減衰し、序盤の判断を不当に軽く見る。
+  # 人間の特徴（無傷での にげる・キチキギスex 展開）は序中盤の判断なので割引しない。
+  gamma: 1.0
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 3.0e-4
+  # 測定は @legacy9 の相手に対して行うので、収集も相手プール一本に揃える。
+  # （自己対戦を混ぜると学習分布が測定分布から離れる）
+  self_play_ratio: 0.0
+  critic_hidden: 256
+  # Critic は人間LoRA重みから引き継げないのでフレッシュ。座るまで方策を止める。
+  critic_warmup_iters: 8
+
+  # paired_baseline は書かない＝無効（この重みにはゲートが無いため使えない）。
+
+  # --- LoRA ---------------------------------------------------------
+  # 人間BC の成果は既に merge 済みの胴体に入っている。PPO はその上へ
+  # **新しい低ランク差分**を積む。B=0 初期化なので**挿入時点の方策は
+  # 人間方策と厳密同一**＝退化検定（学習ステップ0で best.pt と一致）が構造的に成立する。
+  # entity_encoder / candidate_attention を targets に入れてはいけない:
+  # PyTorch の高速経路が linear.weight を直接読むためアダプタが黙って無視される。
+  lora:
+    enabled: true
+    r: 8
+    alpha: 16
+    targets: [candidate_proj, state_fuse, score, count_head, value_head]
+
+eval:
+  # 学習中評価は参考値。**成績の根拠にしない**（指令書 G1: ロールアウトの
+  # サンプリング勝率も、1回40試合で選んだ best も成績に使わない）。
+  eval_every: 10
+  eval_games: 40
+
+# --- KL 正則化（この筋の本体） -------------------------------------------
+# アンカーは **人間方策**（bc_checkpoint = human_lora/best.pt）。
+#   強い → 第1ラウンドの再現（−10.06pt）／弱い → 人間データが消えて素のPPO。
+#   その間に何かあるかを見るのがこの筋の問い。**両端を必ず測って挟む。**
+# 減衰は入れない（係数の意味を掃引の軸として固定するため）。
+# 掃引時は scripts/train_r4.py が --kl でこの値を上書きする。
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.1
+  kl_decay_steps: 0
+
+output:
+  # 別系統 run。既存の soft_ppo_best.pt / boss_gate を上書きしない。
+  save_dir: "decks/HydrapplePathA/models/human_v2"
+  tensorboard: "decks/HydrapplePathA/runs/ppo_human_v2"

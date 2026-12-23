@@ -17,7 +17,13 @@ from ..envs import sdk_adapter
 
 # v3.1: サーチ候補(area=1)を select["deck"] から解決するよう修正。旧データ/旧重みとは
 # 特徴量の意味が変わるため、混在事故を防ぐ目的でスキーマ名を変える。
-SCHEMA_VERSION = "soft_distill_v3_2"
+# v3.3: オラクル特徴（自リーサル算術）を候補6列＋状態2列で注入（REV:13/D15）。
+# 旧重みはゼロ埋めで読め、出力は1ビットも変わらない（test_oracle_features.py で固定）。
+# v3.4: 山札切れオラクル f7（C6納品・D16）を状態レベル4列で追加（REV:15）。
+# レイアウトは [base | f6(2) | f7(4)]。旧重みは末尾ゼロ埋めで出力不変。
+# v3.5(D17): 状態マージン f6c を追加し、打点系の正規化を /340 → /600 に統一。
+# レイアウトは [base | f6(3) | f7(4)]。既存の重みは全て v3_2 以前なので末尾ゼロ埋めで出力不変。
+SCHEMA_VERSION = "soft_distill_v3_5"
 NUM_AREAS = 13                 # AreaType 0..12
 ENTITY_POS_DIM = NUM_AREAS + 1 # area one-hot + slot index
 NUM_ATTACK_IDS = 2048          # 現行SDK max=1556。未知値は末尾へclip。
@@ -34,12 +40,26 @@ HISTORY_CONT_DIM = 8
 # -100000(基本草は-200)する。その述語が
 #   (手札にある同名の枚数) + (自分より前にある同名候補の数) > 0
 # なので、この2成分とその論理和をそのまま特徴にする。
+# v3.3 で末尾に「オラクル特徴」6列を追加する（f1打点/f2マージン/f3確実KO/
+# f4確実リーサル/f5aボス対象マージン/f5bボス対象リーサル）。
+# 打点算術はレベル1で一致率100%（3,262攻撃）を実測した lethal_oracle が出す。
+CAND_ORACLE_DIM = 6
+STATE_ORACLE_DIM = 3          # f6a min床 / f6b 確実帯 / f6c 状態マージン（v3.5）
+# v3.4: f7a 枚数予測 / f7b 校正床 / f7c 警戒 / f7d 回避不能（C6 の deckout_oracle）
+# **f7a は素の D̂/60 のまま渡す**（C6 は差分 (deckCount−D̂)/60 を提案したが、
+# global には既に deckCount/60 が入っており、global_proj は Linear なので
+# 差分は1層で構成可能＝表現力は等価。素のまま渡す方が
+# 「エンコーダ値 == オラクル直接計算」の同一性検査（検証層3）が厳密になる）。
+DECKOUT_STATE_DIM = 4
+GLOBAL_DIM_V3 = base.GLOBAL_DIM + STATE_ORACLE_DIM + DECKOUT_STATE_DIM
+
 CANDIDATE_CONT_DIM = (
     base.OPTION_CONT_DIM
     + 2 * base.ENTITY_CONT_DIM
     + 2 * NUM_AREAS
     + 7
     + 3
+    + CAND_ORACLE_DIM
 )
 
 _AREA_TO_ZONE = {
@@ -286,6 +306,7 @@ def encode_history(events: list[dict], me: int) -> dict[str, np.ndarray]:
 def encode_observation_v3(
     obs: dict,
     history: dict[str, np.ndarray] | None = None,
+    shield_lookup=None,
 ) -> dict[str, np.ndarray | int]:
     cur = obs["current"]
     sel = obs["select"]
@@ -357,6 +378,7 @@ def encode_observation_v3(
                 max_count / 60.0,
             ]
             + [0.0, 0.0, 0.0]      # v3.2: 重複3特徴。全候補を見終えてから後段で埋める
+            + [0.0] * CAND_ORACLE_DIM   # v3.3: オラクル特徴。後段でまとめて埋める
         )
 
         type_ids.append(typ)
@@ -386,11 +408,34 @@ def encode_observation_v3(
     for _i, _sid in enumerate(source_ids):
         _dup = _seen_before.get(_sid, 0)
         _hand = _hand_same_count.get(_sid, 0) if _sid else 0
-        candidate_cont[_i][-3] = min(_dup, 4) / 4.0
-        candidate_cont[_i][-2] = min(_hand, 4) / 4.0
-        candidate_cont[_i][-1] = 1.0 if (_dup + _hand) > 0 else 0.0
+        _o = CAND_ORACLE_DIM        # v3.3 で末尾に6列増えたぶんのオフセット
+        candidate_cont[_i][-3 - _o] = min(_dup, 4) / 4.0
+        candidate_cont[_i][-2 - _o] = min(_hand, 4) / 4.0
+        candidate_cont[_i][-1 - _o] = 1.0 if (_dup + _hand) > 0 else 0.0
         if _sid:
             _seen_before[_sid] = _dup + 1
+
+    # --- v3.3: オラクル特徴（torch 非依存の board_reading.oracle_features が計算） ---
+    try:
+        from ..board_reading import oracle_features as OF
+        _oracle = OF.candidate_oracle_features(obs, shield_lookup=shield_lookup)
+        _state_oracle = OF.state_oracle_features(obs, shield_lookup=shield_lookup)
+    except Exception:
+        # オラクルが落ちても特徴量化は止めない（全ゼロ＝旧挙動と同じ入力に見える）。
+        # 提出経路で SDK が無い等の事故を、無言の全決定失敗にしないための保険。
+        _oracle = np.zeros((len(options), CAND_ORACLE_DIM), dtype=np.float32)
+        _state_oracle = np.zeros(STATE_ORACLE_DIM, dtype=np.float32)
+    # v3.4: 山札切れ特徴（f7）。ctx は渡さない — C6 の実測で
+    # 「ctx 有無でリスクレベルが変わるのは 1.4%・f7d は完全同一・f7c はむしろ
+    # 渡さない方が適合率が高い」ため、配線コストを払わない判断（f7仕様 §4）。
+    try:
+        from ..board_reading import deckout_oracle as DO
+        _deckout = DO.deckout_state_features(obs)
+    except Exception:
+        _deckout = np.zeros(DECKOUT_STATE_DIM, dtype=np.float32)
+    for _i in range(len(candidate_cont)):
+        if _i < len(_oracle):
+            candidate_cont[_i][-CAND_ORACLE_DIM:] = [float(x) for x in _oracle[_i]]
 
     group_table: dict[tuple, int] = {}
     equiv_ids: list[int] = []
@@ -404,7 +449,8 @@ def encode_observation_v3(
         "entity_card_ids": base_obs.entity_card_ids,
         "entity_cont": base_obs.entity_cont,
         "entity_pos": _entity_positions(obs, base_obs),
-        "global_feats": base_obs.global_feats,
+        "global_feats": np.concatenate(
+            [base_obs.global_feats, _state_oracle, _deckout]).astype(np.float32),
         "candidate_type_ids": np.asarray(type_ids, dtype=np.int64),
         "candidate_source_card_ids": np.asarray(source_ids, dtype=np.int64),
         "candidate_target_card_ids": np.asarray(target_ids, dtype=np.int64),

@@ -53,10 +53,14 @@ def load_bc_specs(pool_path: str | None,
 
 def load_rulebase_specs(pool_path: str | None,
                         wanted: set[str] | None = None) -> dict[str, tuple[list[int], str]]:
-    """yaml の rulebase: 節 {name, deck, dir} を {name: (deck_ids, dir)} で返す。
+    """yaml の rulebase: / kaihara_rulebase: 節 {name, deck, dir} を
+    {name: (deck_ids, dir)} で返す。
 
-    dir は decks/<Deck>/<rulebase_dir> 形式（rule_agent_*.py を1つ含むこと）。
-    deck.csv / rule_agent が欠けている相手は警告して除外する。
+    dir は rule_agent_*.py を1つ含むディレクトリ（decks/<Deck>/<rulebase_dir> や
+    opponents/kaihara/<name>）。deck.csv / rule_agent が欠けている相手は警告して除外する。
+
+    `kaihara_rulebase:` はチームメイト由来の取込枠。名前で引ける点は同じだが節を
+    分けてあるので、既定プール（rulebase:）の母集団は取込によって動かない。
     """
     if not pool_path:
         return {}
@@ -64,7 +68,7 @@ def load_rulebase_specs(pool_path: str | None,
 
     spec = yaml.safe_load(Path(pool_path).read_text()) or {}
     out: dict[str, tuple[list[int], str]] = {}
-    for item in (spec.get("rulebase") or []):
+    for item in list(spec.get("rulebase") or []) + list(spec.get("kaihara_rulebase") or []):
         name = str(item.get("name"))
         if wanted is not None and name not in wanted:
             continue
@@ -81,6 +85,25 @@ def load_rulebase_specs(pool_path: str | None,
             continue
         out[name] = (deck, str(rb_dir))
     return out
+
+
+def load_pool_set(pool_path: str | None, name: str) -> list[str]:
+    """yaml の pools: 節から名前付きプール構成を返す。
+
+    評価軸を差し替えるときに、旧構成を消さずに**名前で固定**するための仕組み。
+    「9体プール47.04%」のような過去値は構成が変わると比較不能になるので、測定は
+    どのプール名で取ったかを必ず記録すること（結果JSONの opponents に展開後の
+    名前が入る）。
+    """
+    if not pool_path:
+        raise ValueError("pool yaml が指定されていません")
+    import yaml
+
+    spec = yaml.safe_load(Path(pool_path).read_text()) or {}
+    pools = spec.get("pools") or {}
+    if name not in pools:
+        raise KeyError(f"未知のプール名 {name!r}. 有効: {sorted(pools)}")
+    return [str(x) for x in (pools[name] or [])]
 
 
 def pool_names(pool_path: str | None, include_mirror: bool = True) -> list[str]:

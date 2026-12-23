@@ -1,0 +1,128 @@
+# 対面別RL 第1実験 — HydrapplePathA を 対 Alakazam 対面に特化させる
+#
+# 指令書: docs/対面別ヘッドRL_子への指令書.md（REV 1・G0 APPROVED 2026-08-13）
+# 設計の根拠と実測: results/matchup_rl/m1_report.md
+#
+# 起動条件（守らないと落ちる / 意味が変わる）:
+#   PTCG_SDK_DIR=engine_seeded/sdk  … ペアロールアウトに乱数種の外部指定が要る
+#   OMP_NUM_THREADS=1               … 教師を全決定で呼ぶのでスレッド爆発を防ぐ
+#
+# 既存 configs/ppo_soft_pathA_boss_gate.yaml との差（設計判断はすべてG0で実測済み）:
+#   bc_checkpoint  : ゲートを labeled_contexts にした土台へ（boss_orders は狭すぎる）
+#   rollout_temperature : **新規**。方策を π_T=softmax(logits/T) と定義する
+#   credit_assignment   : **新規**。advantage は制御ブロック単位、Criticは決定単位
+#   opponent_pool_set   : legacy9 → matchup（alakazam 2体だけ）
+#   holdout_opponents   : 廃止（学習相手が2体しかないのでホールドアウトを取れない。
+#                         汎化は @legacy9 の9体を**評価でのみ**測る＝親裁定 Q-2/Q-4）
+seed: 42
+device: cuda:1          # 親裁定 Q-3。cuda:0 は他ラインが使う可能性がある
+
+# Δ=0（教師と厳密同値）＋ゲート宣言つきの土台。
+#   方策  = teacher_alpha*正規化(教師スコア) + Δ・ゲート
+#   Δの最終層は厳密にゼロ（score.3 / count_head.3 の absmax = 0.0 を実測確認）
+bc_checkpoint: "decks/HydrapplePathA/models/matchup/base_delta0_labeled.pt"
+residual_rulebase: "HydrapplePathA/rulebase"
+history_events: 96
+
+# 学習相手（親裁定 Q-2 = (A)）。alakazam 2体のみ。
+# **両方に勝てて初めて「デッキに勝った」と言える**（指令書 §2）。
+opponents:
+  - rb_alakazam
+  - rb_alakazam_dunsparce_meta
+opponent_pool: "configs/opponent_pool.yaml"
+
+ppo:
+  total_steps: 200000        # 第1段。600k→2M は親と相談してから伸ばす
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  # 終端報酬しか無く、エピソードは有界（実測 平均12ターン・自側71.7決定）。
+  # 割引を入れると序盤の組み立てが不当に軽くなる。対面特化で伸ばしたいのは
+  # まさに序中盤なので γ=1 にする。
+  gamma: 1.0
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 3.0e-4
+  self_play_ratio: 0.0       # ペアロールアウトと両立しない
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+  # ---- G0 の実測にもとづく2つの新要素 -------------------------------------
+  #
+  # 1) 温度。**方策そのものを π_T(a|s) = softmax(logits/T) と定義する**。
+  #    収集・更新の logp・エントロピー・BCへのKL を**すべて π_T で取る**ので、
+  #    挙動方策と目標方策が厳密に同一＝PPO比率にバイアスが入らない。
+  #    argmax は T に不変なので、提出時の greedy 方策は T をどう選んでも変わらない。
+  #    実測(results/matchup_rl/m1_exploration_tradeoff.json, n=500ペア):
+  #      T=1.00  探索量0.349  attack_missed +0.586±0.071  勝率 −30.6pt
+  #      T=0.50  探索量0.265  attack_missed +0.134±0.038  勝率 −13.0pt
+  #      T=0.25  探索量0.218  attack_missed +0.008±0.018  勝率 −4.6pt  ← 採用
+  #    T の選択は勝率（低温側では帯に埋もれる）ではなく attack_missed_turns で決めた。
+  rollout_temperature: 0.25
+
+  # 2) 信用割当。**1ステップ = 自分の「制御ブロック」**
+  #    （相手から手番が渡ってから相手へ返すまでの、自分の決定の連続塊）。
+  #    実測: 1,102ブロック/112試合・平均7.29決定・9.84ブロック/試合。
+  #    価値をブロック先頭でのみ**使う**ので、途中局面の価値評価が構造的に起きない
+  #    （このリポジトリで3回死んだ事故がすべて途中局面評価だった）。
+  credit_assignment:
+    unit: "control_block"    # control_block | decision（decisionは旧挙動＝対照用）
+    # ブロック単位 GAE の λ。ブロックは9.84個/試合しかないので、
+    # λ=0.95 でも実効射程20ブロック > 試合長＝ほぼMC。
+    # 「準備の手が2〜3ターン後の成果を受け取れない」問題は
+    # **決定単位で数えていたこと**が原因なので、ここで消える。
+    gae_lambda: 0.95
+    # Critic の学習対象（親の訂正(2)）。
+    #   all  : 全決定を回帰対象にする（サンプル数 8,030 のまま。既定）
+    #   head : ブロック先頭だけ（1,102 = 約1/7）
+    # advantage は**どちらでもブロック先頭の V しか使わない**。
+    # 価値関数の学習量と信用割当の粒度は別問題、という親の指摘どおり分離できる。
+    critic_scope: "all"
+    # ブロック先頭の当てはめが mid-block に薄められていないかを見るため、
+    # 先頭行の vf 損失を重み付けできるようにしておく（既定1.0＝重み付けなし）。
+    # スモークで vf_head / vf_mid を別々にログするので、乖離したらここを上げる。
+    critic_head_weight: 1.0
+
+  # ペアロールアウト baseline。同一 (相手, シード, 先後) で教師決定的プレイを
+  # 並走させ、終端報酬を R_learner − R_teacher にする（共通乱数で引き運を相殺）。
+  paired_baseline:
+    enabled: true
+    drop_zero_gate_episodes: true
+
+  # LoRA = 対面別アダプタ（G0 Q3 の推奨）。ベースは完全凍結、動くのはアダプタだけ。
+  # → Δ=0 初期化が構造的に保証され、対面間の破滅的干渉が原理的に起きない。
+  # entity_encoder / candidate_attention は targets に入れてはいけない
+  # （PyTorchの高速経路が linear.weight を直接読むのでアダプタが黙って無視される）。
+  lora:
+    enabled: true
+    r: 8
+    alpha: 16
+    targets: [candidate_proj, state_fuse, score, count_head, value_head]
+    train_teacher_scale: true
+
+  # PBRS は第1実験では使わない（G0 Q5・親も同意）。
+  # ★ 打ち切り時の Φ の扱い（親の訂正(1)の罠）:
+  #   pbrs_shaped_rewards は最終遷移で next_phi=0 を強制するので、
+  #   **正常終局でも打ち切りでも同じく Φ=0 が入り、不変性は保たれる**。
+  #   本ファイルでは coef=0 なので経路自体が無効。有効化するときは
+  #   train_matchup_rl.py の `--selftest pbrs` で telescoping を実測すること。
+  pbrs_coef: 0.0
+
+eval:
+  eval_every: 10            # 反復ごとの軽量 greedy 評価（曲線用・成績にしない）
+  eval_games: 40
+  # 正式な成績は正準バッテリー（下記）で測る。best選抜はしない。
+  battery: "results/matchup_rl/m1_battery.json"
+
+kl_reg:
+  # LoRAは表現力の制約であって分布の制約ではない。忘却抑止にはKLアンカーが要る。
+  # KL は**ゲート内の決定だけ**で、かつ**π_T と π_BC,T の間**で取る（温度整合）。
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 100000     # total_steps 200k の半分で減衰しきる
+
+output:
+  save_dir: "decks/HydrapplePathA/models/matchup"
+  tensorboard: "decks/HydrapplePathA/runs/matchup_rl_alakazam"

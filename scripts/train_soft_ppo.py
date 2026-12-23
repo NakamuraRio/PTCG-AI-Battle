@@ -34,6 +34,9 @@ def main() -> None:
     ap.add_argument("--opponent-pool", default=None,
                     help="相手プール宣言YAML（既定=config.opponent_pool、"
                          "無指定ならルールベース4種）。例 configs/opponent_pool.yaml")
+    ap.add_argument("--pool-set", default=None,
+                    help="相手プールを名前付き評価軸へ絞る（既定=config."
+                         "opponent_pool_set）。例 legacy9")
     ap.add_argument("--require-all-opponents", action="store_true",
                     help="プール内のBC checkpointが1つでも欠けていたら失敗させる"
                          "（既定は警告してスキップ）")
@@ -77,6 +80,11 @@ def main() -> None:
         # 残差蒸留の教師（decks/ 配下の相対パス）。residual_teacher=True の重みで必須。
         "residual_rulebase": cfg_all.get("residual_rulebase"),
     }
+    # 決定クラス・ゲートは**重み側(model_config.residual_gate)**に書いてあるので
+    # ここでは何も渡さない（設定ファイルと重みでゲートが食い違う余地を作らない）。
+    if getattr(net.config, "residual_gate", ""):
+        print(f"[soft-ppo] 決定クラス・ゲート: {net.config.residual_gate}"
+              "（ゲート外はΔ強制ゼロ＝教師と厳密一致）")
     trainer = SoftPPOTrainer(net, deck, cfg)
     if args.resume:
         trainer.resume_from(payload)
@@ -94,6 +102,32 @@ def main() -> None:
             history_events=int(cfg_all.get("history_events", 96)),
             skip_missing=not args.require_all_opponents,
         )
+        # 名前付き評価軸へ絞る。load_opponent_pool は宣言ファイル内の**全員**を
+        # 読むので、指定しないと軸(@legacy9)の外の相手まで学習に混ざり、
+        # 「学習と測定で分布が違う」状態に戻る。
+        pool_set = args.pool_set or cfg_all.get("opponent_pool_set")
+        if pool_set:
+            from ptcg_rl.eval.opponent_pool import load_pool_set
+            want = list(load_pool_set(pool_cfg, pool_set))
+            missing = [n for n in want if n not in opponents]
+            if missing:
+                raise SystemExit(
+                    f"評価軸 @{pool_set} の相手がプールにありません: {missing}")
+            opponents = {n: opponents[n] for n in want}
+            print(f"[soft-ppo] 評価軸 @{pool_set} に限定: {list(opponents)}")
+        # ホールドアウト（プロトコル §4「評価用の相手で学習するな」）。
+        # 正準バッテリーは (相手, シード, 先後) の固定リストなので、後から
+        # 相手で切るだけで汎化テストが再測定なしに取れる。
+        holdout = list(cfg_all.get("holdout_opponents") or [])
+        if holdout:
+            unknown = [n for n in holdout if n not in opponents]
+            if unknown:
+                raise SystemExit(
+                    f"holdout_opponents にプール外の名前があります: {unknown}")
+            opponents = {k: v for k, v in opponents.items() if k not in holdout}
+            if not opponents:
+                raise SystemExit("ホールドアウトで学習相手が空になりました")
+            print(f"[soft-ppo] ホールドアウト（学習から除外）: {holdout}")
         print(f"[soft-ppo] 相手プール({pool_cfg}): {list(opponents)}")
 
     # run名（版）ごとに runs/<run> を分ける → TBでデッキ/版フィルタが効く

@@ -116,6 +116,31 @@ def _make_arm(spec: str, deck: list[int]):
         finally:
             os.chdir(old)
         return mod.agent
+    if kind == "res":
+        # 残差蒸留（教師同梱NN）の腕。`res:<ckpt>@<deck>/<rulebase_dir>`。
+        # compare_behavior_paired.py の同名仕様と同じ形。教師は**この腕専用の
+        # 独立インスタンス**として読む（ルールベースはモジュール全域変数で試合状態を
+        # 持つので、腕どうし・相手と共有すると簿記を踏み合う）。
+        sys.path.insert(0, str(_HERE / "src"))
+        from ptcg_rl.envs import sdk_adapter
+        from ptcg_rl.soft_distill_v3.model import (SoftDistillPolicy,
+                                                   load_checkpoint)
+        from ptcg_rl.soft_distill_v3.residual_teacher import \
+            load_teacher_instances
+        sdk_adapter.load_sdk()
+        ckpt_path, _, rb_rel = ref.partition("@")
+        if not rb_rel:
+            raise ValueError("res: は <ckpt>@<deck>/<rulebase_dir> の形で書くこと")
+        net, _ = load_checkpoint(ckpt_path, "cpu")
+        pol = SoftDistillPolicy(net, device="cpu", history_events=96,
+                                teacher=load_teacher_instances(rb_rel, n=1)[0])
+
+        def policy(obs_dict):
+            if obs_dict.get("select") is None:
+                return list(deck)
+            return pol(obs_dict)
+        policy.reset = pol.reset
+        return policy
     if kind == "sd":
         # soft_distill_v3 の重みを**教師入力なし**で動かす腕（NN単体の実力を測る）。
         # 残差重み(residual_teacher=True)を教師なしで読むと、教師バイアスが消えて
@@ -172,7 +197,8 @@ def _make_arm(spec: str, deck: list[int]):
         from ptcg_rl.eval.opponent_pool import load_any_opponent
         _, pol = load_any_opponent(ref, pool_path=str(_HERE / "configs/opponent_pool.yaml"))
         return pol
-    raise ValueError(f"未知の腕仕様: {spec!r}（nn:/rb:/pool:/pkg: のいずれか）")
+    raise ValueError(
+        f"未知の腕仕様: {spec!r}（nn:/rb:/sd:/res:/pool:/pkg: のいずれか）")
 
 
 def _seed_agent_rng(seed: int) -> None:
@@ -382,7 +408,8 @@ def pair_up(records: list[dict], la: str, lb: str) -> tuple[list[tuple[int, int]
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arm-a", help="nn:<pth> / rb:<dir> / pool:<name> / pkg:<tar.gz> / sd:<v3ckpt>")
+    ap.add_argument("--arm-a", help="nn:<pth> / rb:<dir> / pool:<name> / pkg:<tar.gz>"
+                                    " / sd:<v3ckpt> / res:<v3ckpt>@<deck>/<rulebase>")
     ap.add_argument("--arm-b", default=None)
     ap.add_argument("--label-a", default="A")
     ap.add_argument("--label-b", default="B")
@@ -391,6 +418,10 @@ def main() -> None:
     ap.add_argument("--pairs", type=int, default=100, help="相手あたりのペア数")
     ap.add_argument("--base-seed", type=int, default=20260807)
     ap.add_argument("--battery", default=None, help="既存バッテリーjsonを受験する")
+    ap.add_argument("--battery-per-opponent", type=int, default=0,
+                    help="バッテリーの**先頭N件/相手**だけを受験する（0=全件）。"
+                         "定義ファイルは書き換えないので、後日の全件受験と"
+                         "エントリが一致する＝過去の数値と突き合わせできる")
     ap.add_argument("--make-battery", default=None, help="バッテリー定義を生成して保存")
     ap.add_argument("--shard", type=int, default=25, help="1シャードのペア数")
     ap.add_argument("--workers", type=int, default=12)
@@ -407,6 +438,16 @@ def main() -> None:
         bat = json.loads(Path(args.battery).read_text())
         entries, bmeta = bat["entries"], bat["meta"]
         opponents = bmeta["opponents"]
+        if args.battery_per_opponent > 0:
+            taken: dict[str, int] = defaultdict(int)
+            sub = []
+            for e in entries:
+                if taken[e["opponent"]] < args.battery_per_opponent:
+                    taken[e["opponent"]] += 1
+                    sub.append(e)
+            entries = sub
+            bmeta = {**bmeta, "subset_per_opponent": args.battery_per_opponent,
+                     "subset_n_games": len(entries)}
     else:
         if args.opponents.startswith("@"):
             from ptcg_rl.eval.opponent_pool import load_pool_set

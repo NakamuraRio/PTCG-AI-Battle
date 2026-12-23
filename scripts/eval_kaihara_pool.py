@@ -114,7 +114,14 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
-    opponents = [s.strip() for s in args.opponents.split(",") if s.strip()]
+    if args.opponents.startswith("@"):
+        # `@legacy9` / `@v2` は configs/opponent_pool.yaml の pools: 節を参照する。
+        sys.path.insert(0, str(_HERE / "src"))
+        from ptcg_rl.eval.opponent_pool import load_pool_set
+        opponents = load_pool_set(str(_HERE / "configs/opponent_pool.yaml"),
+                                  args.opponents[1:])
+    else:
+        opponents = [s.strip() for s in args.opponents.split(",") if s.strip()]
     tasks = []
     for opp in opponents:
         for start in range(0, args.games, args.shard_games):

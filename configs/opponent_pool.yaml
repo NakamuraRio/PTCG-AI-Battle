@@ -24,6 +24,74 @@ rulebase:
     deck: decks/Hydrapple/deck.csv
     dir: decks/Hydrapple/rulebase
 
+# チームメイト(KaiharaJP/ptcg-ai-battle)の評価カーネル由来の追加相手（2026-08-07 取込）。
+# 出所は kaihara-ptcg-ai-battle/kernels/ の5本で、公式サンプル4種(kiyotah)とは別物の
+# コミュニティ製ルールエージェント。公式4種(rule_based:)はこちらの opponents/ 側が
+# 新しい（Kaihara側スナップショットはカードID改番前で 144/322/323/337 = Kyurem/
+# Lilligant/Nymble/Lugia を参照する壊れた状態）ため、公式4種は取り込まない。
+# 採否は「同一パネルに対する勝率」で決めた（scripts/eval_pool_matrix.py・400戦×105ペア・
+# results/pool_matrix/pool15_20260807.json・クラッシュ0/42,000戦）。
+kaihara_rulebase:
+  - name: rb_alakazam                 # フーディン         平均46.10% → v2採用
+    deck: opponents/kaihara/alakazam/deck.csv
+    dir: opponents/kaihara/alakazam
+  - name: rb_cynthia_garchomp         # シロナのガブリアスex 平均23.93% → v2不採用（最弱・登録のみ）
+    deck: opponents/kaihara/cynthia_garchomp/deck.csv
+    dir: opponents/kaihara/cynthia_garchomp
+  - name: rb_marnie_grimmsnarl        # マリィのオーロンゲex 平均38.89% → 当方BC(61.29%)に敗北・不採用
+    deck: opponents/kaihara/marnie_grimmsnarl/deck.csv
+    dir: opponents/kaihara/marnie_grimmsnarl
+  - name: rb_archaludon_meta          # アーケルドンex     平均64.22% → 当方BC(51.05%)を破り採用
+    deck: opponents/kaihara/archaludon_meta/deck.csv
+    dir: opponents/kaihara/archaludon_meta
+  - name: rb_alakazam_dunsparce_meta  # フーディン/ヌケニン 平均53.54%・実メタ19.0% → v2採用
+    deck: opponents/kaihara/alakazam_dunsparce_meta/deck.csv
+    dir: opponents/kaihara/alakazam_dunsparce_meta
+
+# ─────────────────────────────────────────────────────────────────────
+# 名前付き評価軸。`--opponents @<名前>` で指定する（eval_rulebase_pool.py /
+# eval_kaihara_pool.py）。**過去値と比較するときは必ず同じ名前で測ること**。
+# 構成が違えば平均勝率は比較不能で、これを混ぜたのが過去の誤判定の主因だった。
+pools:
+  # 従来軸。2026-08-06 までの「9体プール○○%」は全てこれ。--opponents 省略時と同じ。
+  legacy9:
+    [mega_lucario, ionos, dragapult, mega_abomasnow,
+     bc_archaludon, bc_dudunsparce, bc_marnies_grimmsnarl,
+     bc_mega_kangaskhan, bc_rockets_mewtwo]
+  # 従来軸 + 自作Hydrapple。「10体プール」表記の測定はこれ。
+  legacy10:
+    [mega_lucario, ionos, dragapult, mega_abomasnow, rb_hydrapple,
+     bc_archaludon, bc_dudunsparce, bc_marnies_grimmsnarl,
+     bc_mega_kangaskhan, bc_rockets_mewtwo]
+  # 強化軸（2026-08-07）。legacy9 から3点変更:
+  #   - bc_archaludon → rb_archaludon_meta に差替（直接対決 36.8% vs 63.2%）
+  #   - rb_alakazam_dunsparce_meta を追加（実メタ19.0%・当方プールに欠けていた枠）
+  #   - rb_alakazam を追加（bc_rockets_mewtwo/bc_mega_kangaskhan に極端に弱く、
+  #     mega_abomasnow に極端に強い＝相性の振れが大きく識別力が高い）
+  # rb_cynthia_garchomp(23.93%) は最弱で「ほぼ無料の勝ち」になるため入れない。
+  # rb_marnie_grimmsnarl は当方 bc_marnies_grimmsnarl に H2H 22.5% で負けたため入れない。
+  v2:
+    [mega_lucario, ionos, dragapult, mega_abomasnow,
+     bc_dudunsparce, bc_marnies_grimmsnarl, bc_mega_kangaskhan, bc_rockets_mewtwo,
+     rb_archaludon_meta, rb_alakazam_dunsparce_meta, rb_alakazam]
+  # 難度軸（2026-08-07）。v2 のうち **2種類の被験体（rb_hydrapple / NN mb_s501）の
+  # 双方に対して勝ち越している相手だけ**を残した7体。弱い相手を混ぜると平均勝率が
+  # 底上げされて改善が埋もれるため、「本当に強くなったか」の判定にはこちらを使う。
+  # 除外したのは bc_dudunsparce(68.8%) / bc_marnies_grimmsnarl(75.4%) /
+  # bc_rockets_mewtwo(77.1%) / rb_alakazam(61.5%)（カッコ内は被験体2体の平均勝率＝
+  # 高いほど弱い相手）。ただし**実メタのシェアは無視している**ので、
+  # 本番との相関を見る用途には v2 を使うこと。
+  v2_hard:
+    [bc_mega_kangaskhan, rb_archaludon_meta, ionos, mega_lucario, dragapult,
+     mega_abomasnow, rb_alakazam_dunsparce_meta]
+  # legacy9 ∪ legacy10 ∪ v2 ∪ v2_hard の和集合（13体）。これを1回測れば
+  # 4つの軸の値が全て部分集合として取り出せる（LB相関の測定で使用）。
+  union_all:
+    [mega_lucario, ionos, dragapult, mega_abomasnow, rb_hydrapple,
+     bc_archaludon, bc_dudunsparce, bc_marnies_grimmsnarl,
+     bc_mega_kangaskhan, bc_rockets_mewtwo,
+     rb_archaludon_meta, rb_alakazam_dunsparce_meta, rb_alakazam]
+
 bc:
   - name: bc_marnies_grimmsnarl   # シェア 20.6% / 長期盤面操作（マシマシラ+ユキメノコ）
     deck: decks/MarniesGrimmsnarl/deck.csv

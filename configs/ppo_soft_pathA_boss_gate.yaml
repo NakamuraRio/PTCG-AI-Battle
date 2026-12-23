@@ -1,0 +1,107 @@
+# HydrapplePathA 残差蒸留 → 決定クラス・ゲート付き LoRA-PPO
+#
+# 派生元: configs/ppo_soft_pathA_residual_lora.yaml（起動スモークが通っている既知良状態）。
+# 元ファイルは温存し、こちらだけを変更する。差分は下の「元設定との差」を参照。
+#
+# 前提: 初期重みは decks/HydrapplePathA/models/bc_residual_pathA_bossgate.pt。
+#       bc_residual_pathA.pt に `model_config.residual_gate: "boss_orders"` を
+#       足しただけのもので（scripts/build_gated_residual.py）、**重みは同一**。
+#         方策  = alpha*正規化(教師スコア) + Δ・ゲート、Δ最終層=0 → 教師と厳密一致
+#         Critic = 複製NNから移植済み
+#
+# 起動条件（守らないと落ちる/意味が変わる）:
+#   PTCG_SDK_DIR=engine_seeded/sdk  … ペアロールアウトに乱数種の外部指定が要る
+#   OMP_NUM_THREADS=1               … 教師呼び出しが全決定で走るためスレッド爆発を防ぐ
+seed: 42
+device: auto
+
+bc_checkpoint: "decks/HydrapplePathA/models/bc_residual_pathA_bossgate.pt"
+# 教師ルールベース（decks/ 配下の相対パス）。残差モデルには必須。
+# 席ごと・評価用・ペア並走用に**それぞれ独立インスタンス**として読み直す
+# （モジュール全域変数で試合状態を持つため、共有すると互いの簿記を壊す）。
+residual_rulebase: "HydrapplePathA/rulebase"
+history_events: 96
+
+opponent_pool: "configs/opponent_pool.yaml"
+# 評価軸 @legacy9 に揃える（既定の load_opponent_pool は宣言ファイル内の全員を
+# 読むので、明示しないと軸の外の相手まで学習に混ざる）。
+opponent_pool_set: "legacy9"
+
+# --- ホールドアウト3対面（プロトコル §4「評価用の相手で学習するな」） -----------
+# 正準バッテリーは (相手, シード, 先後) の固定リストなので、**後から相手で切るだけ**で
+# 学習内5,400ペア / ホールドアウト2,700ペアの汎化テストが再測定なしで手に入る。
+# センサスの対面別勝率（教師腕・40ペア/対面）から強・中・弱を1つずつ選んだ:
+#   強 ionos 22.5%  /  中 mega_abomasnow 52.5%  /  弱 bc_rockets_mewtwo 80.0%
+# bc_mega_kangaskhan(15.0%) は最難関だが伸び代が最も大きい相手なので学習側に残す。
+# 残る学習6対面は 15.0〜85.0% を張っており、難度の幅は保たれている。
+holdout_opponents:
+  - ionos
+  - mega_abomasnow
+  - bc_rockets_mewtwo
+
+ppo:
+  total_steps: 2000000
+  games_per_iter: 48
+  epochs: 3
+  minibatch_size: 512
+  # 終端報酬しか無く、エピソードは有界（実測 平均11ターン・200決定程度）。
+  # 0.997 だと初手が 0.55 まで減衰し、序盤の判断を不当に軽く見る。ボスの
+  # 「打ち時」は序中盤の判断なので、割引を入れると狙いそのものが薄まる。
+  gamma: 1.0
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  lr: 3.0e-4
+  # ペアロールアウトは「同一条件の教師プレイ」を対照にする設計なので、
+  # 2席とも学習側になる自己対戦とは両立しない（ppo.py が起動時に例外にする）。
+  self_play_ratio: 0.0
+  critic_hidden: 256
+  critic_warmup_iters: 8
+
+  # --- ペアロールアウト baseline ----------------------------------------
+  # 同一 (相手, シード, 先後) で教師決定的プレイを並走させ、終端報酬を
+  # R_learner − R_teacher にする。共通乱数で山札シャッフルの分散が相殺される。
+  # ロールアウトコストは2倍だが分散低減がそれを大きく上回る（ペア評価が
+  # 8,100ペアで ±1.1pt の解像度を出しているのと同じ原理）。
+  paired_baseline:
+    enabled: true
+    # ゲート内決定が0だったエピソードは方策勾配を1つも生まない（想定21.9%）。
+    # 破棄するが、破棄数は毎反復ログに出す（大きく外れたらゲート述語のバグ）。
+    drop_zero_gate_episodes: true
+
+  # --- LoRA ---------------------------------------------------------
+  # entity_encoder / candidate_attention を targets に入れてはいけない:
+  # PyTorchの高速経路が linear.weight を直接読むため、アダプタが黙って無視される
+  # （src/ptcg_rl/soft_distill_v3/lora.py の注記参照）。
+  lora:
+    enabled: true
+    r: 8
+    alpha: 16
+    targets: [candidate_proj, state_fuse, score, count_head, value_head]
+
+eval:
+  eval_every: 10
+  eval_games: 40
+
+# LoRAは表現力の制約であって分布の制約ではない。忘却抑止にはKLアンカーが必要。
+# ゲート有効時、KLは**ゲート内の決定だけ**で平均する（ゲート外は定義上 KL=0 で、
+# 全決定平均にすると密度8.5%ぶんアンカーが薄まり kl_coef の意味が変わるため）。
+kl_reg:
+  kl_coef: 0.1
+  kl_coef_end: 0.01
+  kl_decay_steps: 500000
+
+output:
+  save_dir: "decks/HydrapplePathA/models/boss_gate"
+  tensorboard: "decks/HydrapplePathA/runs/soft_ppo_pathA_boss_gate"
+
+# --- 元設定(ppo_soft_pathA_residual_lora.yaml)との差 ---------------------------
+#   bc_checkpoint        : ゲート宣言つきの土台へ
+#   opponent_pool_set    : 追加（@legacy9 に限定）
+#   holdout_opponents    : 追加（3対面を学習から外す）
+#   gamma                : 0.997 -> 1.0
+#   self_play_ratio      : 0.4 -> 0.0（ペアロールアウトと両立しない）
+#   paired_baseline      : 追加
+#   output.save_dir      : 別系統runなので専用サブディレクトリへ（既存重みを守る）
